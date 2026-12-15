@@ -554,16 +554,16 @@ position = Vector2(-0.5, -10)
 shape = SubResource("BinFootprintShape")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/WasteSortingBin"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/WasteSortingBin/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-38, 0, -34, -1, 34, -1, 38, 0, 34, 2, -34, 2)
+color = Color(0.039, 0.063, 0.102, 0.22)
+polygon = PackedVector2Array(-42, 0, -40, -3, 40, -3, 42, 0, 40, 3, -40, 3)
 
 [node name="FootContact" type="Polygon2D" parent="Furnishings/WasteSortingBin/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-36, -1, 36, -1, 36, 1, -36, 1)
+color = Color(0.031, 0.047, 0.078, 0.38)
+polygon = PackedVector2Array(-39, -1, 39, -1, 40, 1, 38, 2, -38, 2, -40, 1)
 
 [node name="BinSprite" type="Sprite2D" parent="Furnishings/WasteSortingBin"]
 texture_filter = 1
@@ -606,20 +606,28 @@ scale = Vector2(1, 1)
 texture = ExtResource("6_table")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/StudyDesk"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.28)
-polygon = PackedVector2Array(-42, 0, -36, -2, 36, -2, 42, 0, 36, 2, -36, 2)
+color = Color(0.039, 0.063, 0.102, 0.18)
+polygon = PackedVector2Array(-38, 0, -30, -3, 30, -3, 38, 0, 30, 3, -30, 3)
+
+[node name="InnerAmbient" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
+color = Color(0.031, 0.047, 0.078, 0.14)
+polygon = PackedVector2Array(-28, 0, -21, -2, 21, -2, 28, 0, 21, 2, -21, 2)
 
 [node name="LeftFoot" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-41, -1, -33, -1, -33, 1, -41, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-29, -1, -20, -1, -19, 1, -21, 2, -28, 2, -30, 1)
+
+[node name="CenterFoot" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-5, -1, 3, -1, 4, 1, 2, 2, -4, 2, -6, 1)
 
 [node name="RightFoot" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(33, -1, 41, -1, 41, 1, 33, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(22, -1, 31, -1, 32, 1, 30, 2, 23, 2, 21, 1)
 
 [node name="LeftLeg" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=1993382434]
 visible = false
@@ -693,20 +701,24 @@ position = Vector2(0, -2)
 shape = SubResource("ChairFootShape")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/Chair"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-17, 0, -13, -2, 13, -2, 17, 0, 13, 1, -13, 1)
+color = Color(0.039, 0.063, 0.102, 0.20)
+polygon = PackedVector2Array(-20, 0, -15, -3, 17, -3, 22, 0, 17, 3, -15, 3)
 
 [node name="LeftFoot" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-17, -1, -11, -1, -10, 1, -18, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-19, -1, -11, -1, -10, 1, -12, 2, -18, 2, -20, 1)
 
 [node name="RightFoot" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(16, -1, 20, -1, 21, 1, 15, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(13, -1, 21, -1, 22, 1, 20, 2, 14, 2, 12, 1)
+
+[node name="BackpackShadow" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
+color = Color(0.039, 0.063, 0.102, 0.26)
+polygon = PackedVector2Array(-32, 1, -29, -1, -15, -1, -12, 1, -15, 3, -29, 3)
 
 [node name="ChairSprite" type="Sprite2D" parent="Furnishings/Chair"]
 texture_filter = 1
@@ -1282,16 +1294,12 @@ horizontal_alignment = 1
 z_index = 14
 position = Vector2(1227, 315)
 
-[node name="FootShadow" type="Sprite2D" parent="Furnishings/Cashier"]
-texture_filter = 1
-z_index = -1
-position = Vector2(0, 3)
-texture = ExtResource("foot_shadow")
-
 [node name="CashierSprite" type="Sprite2D" parent="Furnishings/Cashier"]
 texture_filter = 1
-position = Vector2(0, -59)
+position = Vector2(0, -65)
 texture = ExtResource("cashier_m24_idle")
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 116)
 
 [node name="Head" type="Polygon2D" parent="Furnishings/Cashier" unique_id=117674611]
 visible = false
@@ -1675,16 +1683,16 @@ scale = Vector2(1, 1)
 texture = ExtResource("water_dispenser")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/HotWaterStation"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/HotWaterStation/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-19, 0, -16, -1, 16, -1, 19, 0, 16, 2, -16, 2)
+color = Color(0.039, 0.063, 0.102, 0.22)
+polygon = PackedVector2Array(-21, 0, -19, -3, 19, -3, 21, 0, 19, 3, -19, 3)
 
 [node name="FootContact" type="Polygon2D" parent="Furnishings/HotWaterStation/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-17, -1, 17, -1, 17, 1, -17, 1)
+color = Color(0.031, 0.047, 0.078, 0.38)
+polygon = PackedVector2Array(-18, -1, 18, -1, 19, 1, 17, 2, -17, 2, -19, 1)
 
 [node name="WindowBarCounter" type="Node2D" parent="Furnishings"]
 z_index = 54
@@ -1696,10 +1704,46 @@ position = Vector2(0, -54)
 scale = Vector2(1, 1)
 texture = ExtResource("window_bar_counter")
 
-[node name="NpcBarStudentShadow" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+[node name="BarShadows" type="Node2D" parent="Furnishings/WindowBarCounter"]
+z_index = -2
+z_as_relative = false
+
+[node name="BarAmbient" type="Polygon2D" parent="Furnishings/WindowBarCounter/BarShadows"]
+color = Color(0.039, 0.063, 0.102, 0.15)
+polygon = PackedVector2Array(-124, 0, -120, -2, 120, -2, 124, 0, 120, 2, -120, 2)
+
+[node name="LeftLegFoot" type="Polygon2D" parent="Furnishings/WindowBarCounter/BarShadows"]
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-123, -1, -115, -1, -114, 1, -116, 2, -122, 2, -124, 1)
+
+[node name="RightLegFoot" type="Polygon2D" parent="Furnishings/WindowBarCounter/BarShadows"]
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(114, -1, 122, -1, 123, 1, 121, 2, 115, 2, 113, 1)
+
+[node name="StoolShadow1" type="Sprite2D" parent="Furnishings/WindowBarCounter/BarShadows"]
+modulate = Color(1, 1, 1, 0.85)
 texture_filter = 1
-z_index = 0
-position = Vector2(92, -1)
+position = Vector2(-93, 0)
+texture = ExtResource("foot_shadow")
+
+[node name="StoolShadow2" type="Sprite2D" parent="Furnishings/WindowBarCounter/BarShadows"]
+modulate = Color(1, 1, 1, 0.85)
+texture_filter = 1
+position = Vector2(-19, 0)
+texture = ExtResource("foot_shadow")
+
+[node name="StoolShadow3" type="Sprite2D" parent="Furnishings/WindowBarCounter/BarShadows"]
+modulate = Color(1, 1, 1, 0.85)
+texture_filter = 1
+position = Vector2(18, 0)
+texture = ExtResource("foot_shadow")
+
+[node name="NpcBarStudentShadow" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+modulate = Color(1, 1, 1, 0.85)
+texture_filter = 1
+z_index = -2
+z_as_relative = false
+position = Vector2(92, 0)
 texture = ExtResource("foot_shadow")
 
 [node name="NpcBarStudentBody" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
