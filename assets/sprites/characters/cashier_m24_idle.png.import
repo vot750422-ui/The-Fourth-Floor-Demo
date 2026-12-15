@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bubhwevshdopj"
-path="res://.godot/imported/cashier_gs25_idle.png-1472a8a4865753dcf8872f0fab35f779.ctex"
+path="res://.godot/imported/cashier_m24_idle.png-6d3b2a3dcc4e8f3748ad612c16cb6815.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/characters/cashier_gs25_idle.png"
-dest_files=["res://.godot/imported/cashier_gs25_idle.png-1472a8a4865753dcf8872f0fab35f779.ctex"]
+source_file="res://assets/sprites/characters/cashier_m24_idle.png"
+dest_files=["res://.godot/imported/cashier_m24_idle.png-6d3b2a3dcc4e8f3748ad612c16cb6815.ctex"]
 
 [params]
 

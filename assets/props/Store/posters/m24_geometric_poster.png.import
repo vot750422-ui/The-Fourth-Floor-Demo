@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ymu164mydd3e"
-path="res://.godot/imported/gs25_storefront_poster.png-4b3e479b0324ba02ae317364667632e7.ctex"
+uid="uid://d0pgf6hdvkfs0"
+path="res://.godot/imported/m24_geometric_poster.png-7521375f44b704db53d81cb7ff0bd7eb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/Store/posters/gs25_storefront_poster.png"
-dest_files=["res://.godot/imported/gs25_storefront_poster.png-4b3e479b0324ba02ae317364667632e7.ctex"]
+source_file="res://assets/props/Store/posters/m24_geometric_poster.png"
+dest_files=["res://.godot/imported/m24_geometric_poster.png-7521375f44b704db53d81cb7ff0bd7eb.ctex"]
 
 [params]
 

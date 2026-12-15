@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://io28notxtddh"
-path="res://.godot/imported/store_exit_door_gs25.png-e8825745a3405055901568af39da68d5.ctex"
+uid="uid://ymu164mydd3e"
+path="res://.godot/imported/m24_storefront_poster.png-d852215e6fe3a970ac5f5a921945d447.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/Store/store_exit_door_gs25.png"
-dest_files=["res://.godot/imported/store_exit_door_gs25.png-e8825745a3405055901568af39da68d5.ctex"]
+source_file="res://assets/props/Store/posters/m24_storefront_poster.png"
+dest_files=["res://.godot/imported/m24_storefront_poster.png-d852215e6fe3a970ac5f5a921945d447.ctex"]
 
 [params]
 
