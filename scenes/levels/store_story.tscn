@@ -10,20 +10,23 @@
 
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_study.png" id="17_sit_study"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_frustrated.png" id="18_sit_frustrated"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_eat.png" id="sit_eat_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_backpack_worn.png" id="backpack_worn_tex"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/hot_water_stream_sheet.png" id="hot_water_stream_tex"]
 
 [ext_resource type="Texture2D" path="res://assets/props/noodle_cup_closed.png" id="19_cup_closed"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_style_c_bg_960x540.png" id="20_desk_pov_bg"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_style_c_right_hand_sheet.png" id="21_desk_pov_hand"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/npc_cooler_customer_pov_hd1080_sheet.png" id="22_npc_cooler_pov"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/npc_freshfood_customer_pov_hd1080_sheet.png" id="23_npc_freshfood_pov"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_eat_bg_960x540.png" id="24_eat_pov_bg"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_phone_on_table_960x540.png" id="25_phone_table"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_phone_on_table_lit_2217_960x540.png" id="26_phone_table_lit"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_noodle_cup_empty_960x540.png" id="27_empty_cup_pov"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_eat_hands_v2_sheet.png" id="28_eat_hands_pov"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_hand_phone_2217_final_sheet.png" id="29_phone_2217_hand_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/desk_bg_640.png" id="20_desk_pov_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/writing_hand_640_sheet.png" id="21_desk_pov_hand"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/npc_cooler_640_sheet.png" id="22_npc_cooler_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/npc_freshfood_640_sheet.png" id="23_npc_freshfood_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/eat_bg_640.png" id="24_eat_pov_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/phone_table_640.png" id="25_phone_table"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/phone_lit_640.png" id="26_phone_table_lit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/empty_cup_640.png" id="27_empty_cup_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/eat_hands_640_sheet.png" id="28_eat_hands_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/phone_2217_640_sheet.png" id="29_phone_2217_hand_pov"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/ending_4f_elevator_hook.png" id="30_hook_4f"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/eat_chicken_flavor_overlay_sheet.png" id="31_chicken_pov_overlay"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/eat_chicken_640_sheet.png" id="31_chicken_pov_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_picker"]
 bg_color = Color(0.018, 0.032, 0.052, 0.92)
@@ -64,25 +67,13 @@ position = Vector2(-46, -59)
 scale = Vector2(1, 1)
 texture = ExtResource("18_sit_frustrated")
 
-[node name="Legs" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
-polygon = PackedVector2Array(-6, -16, 7, -16, 7, -10, 15, -10, 15, 0, 10, 0, 10, -5, -6, -5)
-color = Color(0.16, 0.24, 0.29, 1)
-
-[node name="Body" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
-polygon = PackedVector2Array(-7, -29, 6, -29, 8, -14, -7, -14)
-color = Color(0.56, 0.65, 0.65, 1)
-
-[node name="Head" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
-polygon = PackedVector2Array(-5, -40, 6, -40, 6, -30, -5, -30)
-color = Color(0.74, 0.65, 0.56, 1)
-
-[node name="Hair" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
-polygon = PackedVector2Array(-6, -42, 6, -42, 6, -37, -6, -37)
-color = Color(0.09, 0.15, 0.18, 1)
-
-[node name="Arm" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
-polygon = PackedVector2Array(3, -27, 15, -27, 15, -23, 3, -23)
-color = Color(0.74, 0.65, 0.56, 1)
+[node name="EatSprite" type="Sprite2D" parent="Player/Visuals/SeatedPose"]
+visible = false
+texture_filter = 1
+z_index = 2
+position = Vector2(-46, -59)
+scale = Vector2(1, 1)
+texture = ExtResource("sit_eat_tex")
 
 [node name="NoodleCup" type="Sprite2D" parent="Player/Visuals"]
 visible = false
@@ -92,16 +83,20 @@ position = Vector2(12, -31)
 scale = Vector2(1, 1)
 texture = ExtResource("19_cup_closed")
 
-[node name="Backpack" type="Polygon2D" parent="Player/Visuals"]
+[node name="Backpack" type="Sprite2D" parent="Player/Visuals"]
 visible = false
-polygon = PackedVector2Array(-14, -30, -7, -30, -7, -12, -14, -12)
-color = Color(0.36, 0.45, 0.55, 1)
+texture_filter = 1
+z_index = 1
+position = Vector2(-10, -40)
+texture = ExtResource("backpack_worn_tex")
 
-[node name="PourStream" type="Line2D" parent="Player/Visuals"]
+[node name="PourStream" type="Sprite2D" parent="Player/Visuals"]
 visible = false
-points = PackedVector2Array(12, -41, 12, -31)
-width = 2.0
-default_color = Color(0.30, 0.72, 0.89, 1)
+texture_filter = 1
+z_index = 2
+position = Vector2(12, -28)
+texture = ExtResource("hot_water_stream_tex")
+hframes = 3
 
 [node name="PoseNote" type="Label" parent="Player" index="4" unique_id=560964006]
 visible = false
@@ -263,16 +258,16 @@ stretch_mode = 6
 
 [node name="NpcFreshFoodCustomerPov" type="Sprite2D" parent="PovLayer/RootControl"]
 texture_filter = 1
-position = Vector2(172.66667, 30)
-scale = Vector2(0.33333334, 0.33333334)
+position = Vector2(173, 30)
+scale = Vector2(1, 1)
 texture = ExtResource("23_npc_freshfood_pov")
 centered = false
 hframes = 3
 
 [node name="NpcCoolerCustomerPov" type="Sprite2D" parent="PovLayer/RootControl"]
 texture_filter = 1
-position = Vector2(100.666664, 31.333334)
-scale = Vector2(0.33333334, 0.33333334)
+position = Vector2(101, 31)
+scale = Vector2(1, 1)
 texture = ExtResource("22_npc_cooler_pov")
 centered = false
 hframes = 3
@@ -286,8 +281,8 @@ color = Color(0.75, 0.94, 1, 0)
 
 [node name="WritingHand" type="Sprite2D" parent="PovLayer/RootControl"]
 texture_filter = 1
-position = Vector2(346.6667, 200)
-scale = Vector2(0.6666667, 0.6666667)
+position = Vector2(347, 200)
+scale = Vector2(1, 1)
 texture = ExtResource("21_desk_pov_hand")
 centered = false
 hframes = 4
@@ -337,8 +332,8 @@ stretch_mode = 6
 [node name="EatHandsPov" type="Sprite2D" parent="PovLayer/RootControl"]
 visible = false
 texture_filter = 1
-position = Vector2(153.33333, 135.33333)
-scale = Vector2(0.6666667, 0.6666667)
+position = Vector2(153, 135)
+scale = Vector2(1, 1)
 texture = ExtResource("28_eat_hands_pov")
 centered = false
 hframes = 6
@@ -346,8 +341,8 @@ hframes = 6
 [node name="EatChickenOverlay" type="Sprite2D" parent="PovLayer/RootControl"]
 visible = false
 texture_filter = 1
-position = Vector2(153.33333, 135.33333)
-scale = Vector2(0.6666667, 0.6666667)
+position = Vector2(153, 135)
+scale = Vector2(1, 1)
 texture = ExtResource("31_chicken_pov_overlay")
 centered = false
 hframes = 6
@@ -356,7 +351,7 @@ hframes = 6
 visible = false
 texture_filter = 1
 position = Vector2(0, 96)
-scale = Vector2(0.6666667, 0.6666667)
+scale = Vector2(1, 1)
 texture = ExtResource("29_phone_2217_hand_pov")
 centered = false
 hframes = 2
@@ -404,10 +399,11 @@ text = "[E] Gắp mì"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="EmptyCup" type="Polygon2D" parent="." index="11" unique_id=1357721765]
+[node name="EmptyCup" type="Sprite2D" parent="." index="11" unique_id=1357721765]
 visible = false
-color = Color(0.9, 0.86, 0.75, 1)
-polygon = PackedVector2Array(-4, -8, 4, -8, 3, 0, -3, 0)
+texture_filter = 1
+position = Vector2(0, -10)
+texture = ExtResource("19_cup_closed")
 
 [node name="StoryOverlay" type="CanvasLayer" parent="." index="12" unique_id=189114965]
 layer = 20

@@ -57,9 +57,9 @@ func _process(_delta: float) -> void:
 		_camera.position.x = roundf(_player.position.x)
 	if is_instance_valid(_player):
 		if _player.planar_movement_enabled:
-			_player.z_index = 0 if _player.position.y < 320.0 else 2
+			_player.z_index = clampi(int(round(_player.position.y)) - 300, 1, 80)
 		else:
-			_player.z_index = 2
+			_player.z_index = 15
 	_sync_interaction_permission()
 
 

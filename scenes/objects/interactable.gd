@@ -26,7 +26,8 @@ static var _seen_categories: Dictionary = {}
 
 
 func _ready() -> void:
-	_prompt_anchor.position = Vector2(prompt_offset.x, minf(prompt_offset.y, -116.0))
+	_prompt_anchor.z_index = 120
+	_prompt_anchor.position = Vector2(prompt_offset.x, minf(prompt_offset.y, -138.0))
 	if interaction_size != Vector2.ZERO and _shape.shape is RectangleShape2D:
 		var cloned: RectangleShape2D = _shape.shape.duplicate() as RectangleShape2D
 		cloned.size = interaction_size
@@ -41,6 +42,12 @@ func _ready() -> void:
 		oh = 38.0
 		_focus_outline.position = Vector2(0.0, -4.0)
 		_prompt_anchor.position.x = 12.0
+	elif interaction_id == &"store_exit":
+		ox = 18.0
+		ow = 44.0
+		oh = 156.0
+		_focus_outline.position = Vector2(0.0, 0.0)
+		_prompt_anchor.position.x = 18.0
 	_focus_outline.points = PackedVector2Array([
 		Vector2(ox - ow, 0.0), Vector2(ox - ow, -oh), Vector2(ox + ow, -oh), Vector2(ox + ow, 0.0), Vector2(ox - ow, 0.0)
 	])

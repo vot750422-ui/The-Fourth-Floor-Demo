@@ -1,8 +1,8 @@
 extends Node2D
-## Option A (Bright & Wide Scatter) — Natural 24/7 GS25 convenience-store lighting:
+## Option A (Bright & Wide Scatter) — Natural 24/7 M24 convenience-store lighting:
 ## wide diffused ceiling LED panels + glowing glass beverage coolers + warm bun warmer + EXIT sign.
 
-@export var ambient_tint: Color = Color(0.72, 0.76, 0.82, 1.0)
+@export var ambient_tint: Color = Color(0.84, 0.87, 0.90, 1.0)
 
 # Exact measured X_world centers of the 8 recessed LED ceiling panels in store_ceiling_led_panels.png
 const LED_PANEL_XS: Array[float] = [57.5, 293.0, 525.0, 700.5, 898.0, 1074.0, 1306.0, 1536.0]
@@ -22,8 +22,9 @@ var _pos_history: Array[Vector2] = []
 var _cctv_delayed_world_x: float = 476.0
 var _cctv_screen: Control = null
 var _cctv_dot: ColorRect = null
-var _exit_reflection: Polygon2D = null
+var _exit_reflection: Sprite2D = null
 var _refl_history: Array[Vector2] = []
+var _outside_night_tint: ColorRect = null
 var _world_clock: float = 0.0
 var _night_stage: StringName = &"normal"
 var _bun_light: PointLight2D = null
@@ -255,15 +256,29 @@ func _build_cctv_and_reflection_anomalies() -> void:
 	bezel.add_child(dot)
 	_cctv_dot = dot
 
-	# Subtle exit glass ghost silhouette reflecting Minh with 0.6s lag near right exit door
-	var refl := Polygon2D.new()
-	refl.name = "GlassReflectionLag"
-	refl.polygon = PackedVector2Array([-4, -38, 4, -38, 5, 0, -5, 0])
-	refl.color = Color(0.75, 0.90, 0.98, 0.0)
-	refl.position = Vector2(1490, 294)
-	refl.z_index = 1
-	add_child(refl)
-	_exit_reflection = refl
+	# Subtle exit glass pixel silhouette reflecting Minh with 0.6s lag near right exit door
+	var refl_tex := load("res://assets/props/Store/glass_reflection_minh.png") as Texture2D
+	if refl_tex != null:
+		var refl := Sprite2D.new()
+		refl.name = "GlassReflectionLag"
+		refl.texture = refl_tex
+		refl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		refl.modulate = Color(0.85, 0.94, 1.0, 0.0)
+		refl.position = Vector2(1490, 246)
+		refl.z_index = 1
+		add_child(refl)
+		_exit_reflection = refl
+
+	# Exterior glass darkness overlay clipped cleanly inside lower exit door glass panes (below EXIT header)
+	var glass_dark := ColorRect.new()
+	glass_dark.name = "ExteriorNightGlass"
+	glass_dark.position = Vector2(1466, 154)
+	glass_dark.size = Vector2(84, 138)
+	glass_dark.color = Color(0.02, 0.05, 0.12, 0.0)
+	glass_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass_dark.z_index = 0
+	add_child(glass_dark)
+	_outside_night_tint = glass_dark
 
 
 func set_player_ref(p: Node2D) -> void:
@@ -275,12 +290,18 @@ func set_night_stage(stage: StringName) -> void:
 	if _ambient_node == null:
 		return
 	var target_col: Color = ambient_tint
+	var target_glass_alpha: float = 0.0
 	if stage == &"eating":
 		target_col = Color(0.68, 0.72, 0.78, 1.0)
+		target_glass_alpha = 0.24
 	elif stage == &"after_2217":
-		target_col = Color(0.62, 0.68, 0.76, 1.0)
+		target_col = Color(0.58, 0.65, 0.74, 1.0)
+		target_glass_alpha = 0.42
 	var tw := create_tween()
+	tw.set_parallel(true)
 	tw.tween_property(_ambient_node, "color", target_col, 1.4)
+	if is_instance_valid(_outside_night_tint):
+		tw.tween_property(_outside_night_tint, "color:a", target_glass_alpha, 1.4)
 
 
 func kill_led_panel(index: int, play_sound: bool = true) -> void:
@@ -370,7 +391,7 @@ func _process(delta: float) -> void:
 					lag_x = r_item.y
 			var near_glass: bool = px > 1360.0 and px < 1545.0
 			_exit_reflection.position.x = clampf(lag_x + 12.0, 1468.0, 1516.0)
-			_exit_reflection.color.a = 0.22 if near_glass else 0.0
+			_exit_reflection.modulate.a = 0.34 if near_glass else 0.0
 		_update_npc_proximity_reactions(delta, px)
 
 	# Subtle breathing/music body-bob + phone scroll + blink on NPC #1 bar student (4.2s loop)
@@ -402,41 +423,47 @@ func _process(delta: float) -> void:
 			if is_instance_valid(spr):
 				spr.frame = npc_frame
 
-	# Subtle breathing + hair sway + reaching to browse drink cooler on NPC #2 (5.6s loop)
+	# Subtle breathing + hair sway + reaching to browse drink cooler on NPC #2 (5.6s loop; freezes unnaturally post-22:17)
 	if is_instance_valid(_cooler_npc_sprite):
-		var c_t: float = fposmod(_blink_time + 1.35, 5.6)
-		var c_frame: int = 0
-		if c_t < 1.25:
-			c_frame = 0
-		elif c_t < 2.15:
-			c_frame = 1
-		elif c_t < 2.95:
-			c_frame = 0
-		elif c_t < 4.25:
-			c_frame = 2
-		elif c_t < 4.95:
-			c_frame = 3
+		if _night_stage == &"after_2217" and fposmod(_world_clock, 11.0) > 4.0:
+			_cooler_npc_sprite.frame = 0
 		else:
-			c_frame = 0
-		_cooler_npc_sprite.frame = c_frame
+			var c_t: float = fposmod(_blink_time + 1.35, 5.6)
+			var c_frame: int = 0
+			if c_t < 1.25:
+				c_frame = 0
+			elif c_t < 2.15:
+				c_frame = 1
+			elif c_t < 2.95:
+				c_frame = 0
+			elif c_t < 4.25:
+				c_frame = 2
+			elif c_t < 4.95:
+				c_frame = 3
+			else:
+				c_frame = 0
+			_cooler_npc_sprite.frame = c_frame
 
 	# Subtle breathing + reaching to browse Fresh Food display on NPC #3 (6.2s loop, staggered phase)
 	if is_instance_valid(_freshfood_npc_sprite):
-		var f_t: float = fposmod(_blink_time + 3.10, 6.2)
-		var f_frame: int = 0
-		if f_t < 1.45:
-			f_frame = 0
-		elif f_t < 2.40:
-			f_frame = 1
-		elif f_t < 3.30:
-			f_frame = 0
-		elif f_t < 4.75:
-			f_frame = 2
-		elif f_t < 5.50:
-			f_frame = 3
+		if _night_stage == &"after_2217" and fposmod(_world_clock, 13.0) > 4.5:
+			_freshfood_npc_sprite.frame = 0
 		else:
-			f_frame = 0
-		_freshfood_npc_sprite.frame = f_frame
+			var f_t: float = fposmod(_blink_time + 3.10, 6.2)
+			var f_frame: int = 0
+			if f_t < 1.45:
+				f_frame = 0
+			elif f_t < 2.40:
+				f_frame = 1
+			elif f_t < 3.30:
+				f_frame = 0
+			elif f_t < 4.75:
+				f_frame = 2
+			elif f_t < 5.50:
+				f_frame = 3
+			else:
+				f_frame = 0
+			_freshfood_npc_sprite.frame = f_frame
 
 
 func _add_point_light(

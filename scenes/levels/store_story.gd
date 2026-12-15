@@ -40,8 +40,6 @@ var _pose_elapsed: float = 0.0
 var _stand_from: Vector2
 var _stand_to: Vector2
 var _study_writing: bool = false
-var _pov_scale_active: bool = false
-var _saved_scale_mode: Window.ContentScaleMode = Window.CONTENT_SCALE_MODE_VIEWPORT
 var _pov_mode: StringName = &"off"
 var _meal_dark_hold_left: float = 0.0
 var _phone_table_lit_timer: float = 0.0
@@ -86,10 +84,10 @@ var _pos_scan_left: float = 0.0
 @onready var _seated_pose: Node2D = $Player/Visuals/SeatedPose
 @onready var _study_sprite: Sprite2D = $Player/Visuals/SeatedPose/StudySprite
 @onready var _frustrated_sprite: Sprite2D = $Player/Visuals/SeatedPose/FrustratedSprite
-@onready var _arm: Polygon2D = $Player/Visuals/SeatedPose/Arm
+@onready var _eat_sprite: Sprite2D = $Player/Visuals/SeatedPose/EatSprite
 @onready var _cup: Sprite2D = $Player/Visuals/NoodleCup
-@onready var _backpack: Polygon2D = $Player/Visuals/Backpack
-@onready var _pour_stream: Line2D = $Player/Visuals/PourStream
+@onready var _backpack: Sprite2D = $Player/Visuals/Backpack
+@onready var _pour_stream: Sprite2D = $Player/Visuals/PourStream
 @onready var _pose_note: Label = $Player/PoseNote
 @onready var _staff_anchor: Marker2D = $StaffDialogueAnchor
 @onready var _clock: Label = $StoryOverlay/Clock
@@ -242,7 +240,7 @@ func _process(delta: float) -> void:
 				_pov_eat_hands.frame = frame_idx
 			if is_instance_valid(_pov_chicken_overlay) and _pov_chicken_overlay.visible:
 				_pov_chicken_overlay.frame = frame_idx
-			_arm.position.y = roundf(sin(_eat_anim_timer * 6.0) * 2.0)
+			_eat_sprite.offset.y = roundf(sin(_eat_anim_timer * 6.0) * 1.5)
 			if _eat_anim_timer >= EAT_BITE_DURATION:
 				_eat_anim_playing = false
 				_eat_anim_timer = 0.0
@@ -271,8 +269,9 @@ func _process(delta: float) -> void:
 		_process_interactive_pour(delta)
 	if _router.is_explore() and is_instance_valid(_player):
 		_check_crossing_beats(_player.global_position.x)
-	if _presentation == &"pour":
-		_pour_stream.modulate.a = 0.65 + sin(_pose_elapsed * 8.0) * 0.25
+	if _pour_active or _presentation == &"pour":
+		_pour_stream.frame = int(floor(_game_clock * 10.0)) % 3
+		_pour_stream.modulate.a = 0.72 + sin(_game_clock * 9.0) * 0.22
 	if _presentation == &"stand":
 		var stand_frac: float = clampf(_pose_elapsed / STAND_TIME, 0.0, 1.0)
 		_standing_sprite.position = STANDING_SPRITE_POSITION + Vector2(
@@ -318,9 +317,8 @@ func _set_seated(seated: bool) -> void:
 	_standing_sprite.visible = not seated
 	_study_sprite.hide()
 	_frustrated_sprite.hide()
-	for child: Node in _seated_pose.get_children():
-		if child is Polygon2D:
-			child.visible = seated
+	_eat_sprite.visible = seated
+	_eat_sprite.offset = Vector2.ZERO
 	_player.get_node("DialogueAnchor").position = Vector2(0, -44.0 if seated else -54.0)
 	_player.get_node("Visuals").scale.x = 1.0
 
@@ -331,9 +329,7 @@ func set_study_pose(pose: StringName) -> void:
 	_study_sprite.texture = STUDY_IDLE_TEX
 	_study_sprite.visible = pose == &"sit_study"
 	_frustrated_sprite.visible = pose == &"sit_frustrated"
-	for child: Node in _seated_pose.get_children():
-		if child is Polygon2D:
-			child.hide()
+	_eat_sprite.hide()
 	_player.get_node("DialogueAnchor").position = Vector2(-46, -112)
 
 
@@ -370,7 +366,6 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 				_phone_table_lit_timer = 0.0
 				_set_pov_mode(&"off")
 				_pov.hide()
-				_set_pov_high_res_scaling(false)
 				_ui.set_dialogue_bottom_mode(false)
 			_set_seated(false)
 			if sequence_id == PrologueSequence.STORE_STAND:
@@ -397,7 +392,6 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 			_last_slurp_cycle = -1
 			_player.global_position = _marker(&"EatSeat")
 			_set_seated(true)
-			_set_pov_high_res_scaling(true)
 			_set_pov_mode(&"eat")
 			_pov.show()
 			_ui.set_dialogue_bottom_mode(true)
@@ -530,7 +524,6 @@ func apply_checkpoint(data: Dictionary) -> void:
 	_receipt_2217_printed = bool(data.get("receipt_2217", false))
 	_set_pov_mode(&"off")
 	_pov.hide()
-	_set_pov_high_res_scaling(false)
 	_ui.set_dialogue_bottom_mode(false)
 	_set_seated(false)
 	_standing_sprite.position = STANDING_SPRITE_POSITION
@@ -564,7 +557,6 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 	match _fade_purpose:
 		&"pov_enter_out":
 			if faded_out:
-				_set_pov_high_res_scaling(true)
 				_set_pov_mode(&"study")
 				_pov.show()
 				_play_sfx(&"page_turn", -7.0)
@@ -578,7 +570,6 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 			if faded_out:
 				_set_pov_mode(&"off")
 				_pov.hide()
-				_set_pov_high_res_scaling(false)
 				_ui.set_dialogue_bottom_mode(false)
 				_start_fade(&"pov_exit_in", false)
 		&"pov_exit_in":
@@ -609,7 +600,6 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 				_phone_table_lit_timer = 0.0
 				_set_pov_mode(&"off")
 				_pov.hide()
-				_set_pov_high_res_scaling(false)
 				_ui.set_dialogue_bottom_mode(false)
 				_start_fade(&"silence_enter_in", false)
 		&"silence_enter_in":
@@ -782,7 +772,6 @@ func _exit_tree() -> void:
 	var sm_exit: Node = get_node_or_null("/root/SoundManager")
 	if sm_exit != null:
 		sm_exit.call("stop_all_ambience")
-	_set_pov_high_res_scaling(false)
 
 
 func _play_sfx(sfx_name: StringName, volume_db: float = -4.0, pitch: float = 1.0) -> void:
@@ -860,20 +849,6 @@ func _set_pov_mode(mode: StringName) -> void:
 		_pov_phone_2217_hand.frame = 0
 
 
-func _set_pov_high_res_scaling(enabled: bool) -> void:
-	if _pov_scale_active == enabled:
-		return
-	var win: Window = get_window()
-	if win == null:
-		return
-	if enabled:
-		_saved_scale_mode = win.content_scale_mode
-		win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	else:
-		win.content_scale_mode = _saved_scale_mode
-	_pov_scale_active = enabled
-
-
 func _restart_story() -> void:
 	if _router.exiting:
 		return
@@ -939,7 +914,6 @@ func _start_interactive_eat() -> void:
 	_measured_timings["eat_start_sec"] = _game_clock
 	_player.global_position = _marker(&"EatSeat")
 	_set_seated(true)
-	_set_pov_high_res_scaling(true)
 	_set_pov_mode(&"eat")
 	_pov.show()
 	_ui.set_dialogue_bottom_mode(true)

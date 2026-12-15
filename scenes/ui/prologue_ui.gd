@@ -102,7 +102,7 @@ func update_phone_state(noodle_state: int, flavor_title: String, price_text: Str
 	_phone_notes_str = "GHI CHÚ TỐI NAY\n--------------------\n%s" % note_task
 
 	if paid or receipt_printed:
-		_phone_receipt_str = "HÓA ĐƠN BÁN LẺ\n--------------------\nCửa hàng tiện lợi đêm\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: 22:17" % [flavor_title, price_text]
+		_phone_receipt_str = "HÓA ĐƠN BÁN LẺ · M24\n--------------------\nCửa hàng tiện lợi M24\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: 22:17" % [flavor_title, price_text]
 	else:
 		_phone_receipt_str = "Chưa có hóa đơn mới nào tối nay."
 

@@ -9,15 +9,21 @@ extends CharacterBody2D
 @export var planar_min_feet_y: float = 307.0
 @export var planar_max_feet_y: float = 358.0
 
+const ACCEL_RATE := 900.0
+const DECEL_RATE := 1100.0
+
 var idle_holding_enabled: bool = false
+var facing_dir: StringName = &"right"
 
 @onready var _visuals: Node2D = $Visuals
 @onready var _sprite: AnimatedSprite2D = $Visuals/Sprite2D
+@onready var _foot_shadow: Sprite2D = $Visuals/FootShadow
 @onready var _body_shape: CollisionShape2D = $BodyShape
 @onready var _foot_shape: CollisionShape2D = $FootShape
 
 var _planar_shapes_active: bool = false
 var _last_walk_step_frame: int = -1
+var _turn_pause: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -30,19 +36,20 @@ func _physics_process(delta: float) -> void:
 		if movement_enabled:
 			direction = Input.get_axis("move_left", "move_right")
 
-		velocity.x = direction * move_speed
+		velocity.x = move_toward(velocity.x, direction * move_speed, (ACCEL_RATE if not is_zero_approx(direction) else DECEL_RATE) * delta)
 		if not is_zero_approx(direction):
 			_visuals.scale.x = -1.0 if direction < 0.0 else 1.0
+			facing_dir = &"right"
 
 		move_and_slide()
 		if _sprite.animation == &"stand_up" and _sprite.is_playing():
 			return
-		if not is_zero_approx(velocity.x):
+		if absf(velocity.x) > 8.0:
 			_sprite.play(&"walk_right")
 		else:
 			_sprite.play(&"idle_holding" if idle_holding_enabled else &"idle_right")
 	else:
-		# 2D Planar movement with depth in Store floor
+		# 2D Planar 4-directional movement with smooth accel/decel and turn-before-move beat
 		var input_vec := Vector2.ZERO
 		if movement_enabled:
 			var h := Input.get_axis("move_left", "move_right")
@@ -51,28 +58,63 @@ func _physics_process(delta: float) -> void:
 			if input_vec.length_squared() > 1.0:
 				input_vec = input_vec.normalized()
 
-		velocity = input_vec * move_speed
+		if input_vec.length_squared() > 0.01:
+			var next_dir: StringName = facing_dir
+			if absf(input_vec.x) >= absf(input_vec.y) * 1.15:
+				next_dir = &"right"
+				var next_flip: float = -1.0 if input_vec.x < 0.0 else 1.0
+				if not is_zero_approx(_visuals.scale.x - next_flip) and velocity.length() < 18.0:
+					_turn_pause = 0.045
+				_visuals.scale.x = next_flip
+			else:
+				var vert_dir: StringName = &"up" if input_vec.y < 0.0 else &"down"
+				if vert_dir != facing_dir and velocity.length() < 18.0:
+					_turn_pause = 0.045
+				next_dir = vert_dir
+				_visuals.scale.x = 1.0
+			if next_dir != facing_dir:
+				facing_dir = next_dir
 
-		# When moving horizontally, update facing direction; when purely vertical, keep current facing
-		if not is_zero_approx(input_vec.x):
-			_visuals.scale.x = -1.0 if input_vec.x < 0.0 else 1.0
+		if _turn_pause > 0.0:
+			_turn_pause = maxf(0.0, _turn_pause - delta)
+			velocity = velocity.move_toward(Vector2.ZERO, DECEL_RATE * delta)
+		else:
+			var rate: float = ACCEL_RATE if input_vec.length_squared() > 0.01 else DECEL_RATE
+			velocity = velocity.move_toward(input_vec * move_speed, rate * delta)
 
 		move_and_slide()
 		position.y = clampf(position.y, planar_min_feet_y, planar_max_feet_y)
 		if _sprite.animation == &"stand_up" and _sprite.is_playing():
 			return
-		if not velocity.is_zero_approx():
-			_sprite.play(&"walk_right")
-			if _sprite.frame in [1, 4] and _sprite.frame != _last_walk_step_frame:
+		var speed_mag: float = velocity.length()
+		if speed_mag > 12.0:
+			var walk_anim: StringName = &"walk_right"
+			var step_frames: Array[int] = [1, 4]
+			if facing_dir == &"down":
+				walk_anim = &"walk_down"
+				step_frames = [0, 2]
+			elif facing_dir == &"up":
+				walk_anim = &"walk_up"
+				step_frames = [0, 2]
+			_sprite.play(walk_anim)
+			if _sprite.frame in step_frames and _sprite.frame != _last_walk_step_frame:
 				_last_walk_step_frame = _sprite.frame
 				var sm: Node = get_node_or_null("/root/SoundManager")
 				if sm != null:
-					sm.call("play_footstep", clampf(velocity.length() / maxf(move_speed, 1.0), 0.7, 1.3))
-			elif _sprite.frame not in [1, 4]:
+					sm.call("play_footstep", clampf(speed_mag / maxf(move_speed, 1.0), 0.75, 1.25))
+			elif _sprite.frame not in step_frames:
 				_last_walk_step_frame = -1
 		else:
 			_last_walk_step_frame = -1
-			_sprite.play(&"idle_holding" if idle_holding_enabled else &"idle_right")
+			if idle_holding_enabled:
+				_visuals.scale.x = 1.0 if facing_dir != &"right" or _visuals.scale.x >= 0.0 else -1.0
+				_sprite.play(&"idle_holding")
+			elif facing_dir == &"down":
+				_sprite.play(&"idle_down")
+			elif facing_dir == &"up":
+				_sprite.play(&"idle_up")
+			else:
+				_sprite.play(&"idle_right")
 
 
 func play_stand_up() -> void:
