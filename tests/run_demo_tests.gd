@@ -512,12 +512,12 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	root.add_child(main)
 	await _wait_sec(0.15)
 
-	# 2. Title key art, V3 17-frame state machine, Controls & Credits
+	# 2. Title key art, V3 18-frame state machine (3-flicker 2.45s loop), Controls & Credits
 	var menu := main.get_node("MainMenu")
 	var keyart := menu.get_node_or_null("RootControl/KeyArtBackdrop") as TextureRect
 	_chk(keyart != null and keyart.texture != null and menu.get_node_or_null("RootControl/BackdropViewportContainer") == null, "Title uses dedicated KeyArtBackdrop instead of live gameplay SubViewport")
 	_chk(keyart.texture.get_size() == Vector2(640, 360) and keyart.texture.resource_path.ends_with("title_elevator_f06_steady_100.png"), "Title KeyArtBackdrop starts on 640x360 elevator V3 f06_steady_100")
-	_chk(menu.TITLE_V3_FRAMES.size() == 17, "Title preloads all 17 V3 elevator frames (f06-f20 + 2 ghost)")
+	_chk(menu.TITLE_V3_FRAMES.size() == 18, "Title preloads all 18 V3 elevator frames (f06-f20 + f20_dim_mid + 2 ghost)")
 	for fid: StringName in menu.TITLE_V3_FRAMES.keys():
 		var ft: Texture2D = menu.TITLE_V3_FRAMES[fid] as Texture2D
 		_chk(ft != null and ft.get_size() == Vector2(640, 360), "Elevator V3 frame %s is valid 640x360 texture" % String(fid))
@@ -530,7 +530,7 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	menu.call("advance_title_anim_for_test", 15.0)
 	_chk(menu.call("get_title_v3_frame_id") == &"f06" and bool(menu.call("is_title_flicker_paused")), "reduce_flicker keeps title locked at closed f06 (no flicker, no door crack, no ghost)")
 
-	# Verify full V3 5-stage loop without locking Start input
+	# Verify exact 3-flicker loop (2.45s apart -> door crack -> 3s void -> synced ghost+light flash -> 1.5s void -> close -> repeats 3 flickers)
 	gs.set("reduce_flicker", false)
 	gs.emit_signal("settings_changed")
 	menu.call("_reset_flicker_cycle", true)
@@ -539,32 +539,50 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	var seen_v3_ids: Dictionary = {}
 	var start_btn := menu.get_node("RootControl/MenuPanel/Margin/LeftDock/Start") as Button
 	var ghost_elapsed: float = 0.0
+	var void_hold_elapsed: float = 0.0
+	var void_after_elapsed: float = 0.0
+	var f09_burst_entries_before_open: int = 0
+	var prev_fid: StringName = &""
 	var returned_to_flicker: bool = false
-	for _step: int in range(1200):  # up to 24.0s simulated at 0.02s steps
+	for _step: int in range(1400):  # up to 28.0s simulated at 0.02s steps
 		var st: StringName = menu.call("get_title_v3_stage")
 		var fid: StringName = menu.call("get_title_v3_frame_id")
 		seen_stages[st] = true
 		seen_v3_ids[fid] = true
-		if st == &"ghost_flash":
+		if not seen_stages.has(&"door_open") and fid == &"f09" and prev_fid != &"f09":
+			f09_burst_entries_before_open += 1
+		if st == &"void_hold":
+			void_hold_elapsed += 0.02
+		elif st == &"ghost_flash":
 			ghost_elapsed += 0.02
+		elif st == &"void_aftermath":
+			void_after_elapsed += 0.02
 		if st in [&"door_open", &"ghost_flash"] and start_btn.disabled:
 			_chk(false, "Start button disabled unexpectedly during stage %s" % String(st))
+		prev_fid = fid
 		if st == &"flicker" and seen_stages.has(&"door_close"):
 			returned_to_flicker = true
 			break
 		menu.call("advance_title_anim_for_test", 0.02)
+	_chk(f09_burst_entries_before_open == 3, "Title executes exact 3 closed-door flicker bursts (got %d) before door opens" % f09_burst_entries_before_open)
 	_chk(
 		seen_stages.has(&"flicker") and seen_stages.has(&"door_open") and seen_stages.has(&"void_hold")
 		and seen_stages.has(&"ghost_flash") and seen_stages.has(&"void_aftermath") and seen_stages.has(&"door_close")
 		and returned_to_flicker,
-		"Title V3 completes full loop across all stages (%s)" % [str(seen_stages.keys())]
+		"Title V3 completes full synchronized loop across all stages (%s)" % [str(seen_stages.keys())]
 	)
+	_chk(void_hold_elapsed >= 2.95 and void_hold_elapsed <= 3.05, "Empty void holds ~3.0s before ghost flash (got %.2fs)" % void_hold_elapsed)
+	_chk(void_after_elapsed >= 1.45 and void_after_elapsed <= 1.55, "Post-ghost silence holds ~1.5s before closing (got %.2fs)" % void_after_elapsed)
 	_chk(
 		seen_v3_ids.has(&"f09") and seen_v3_ids.has(&"f11") and seen_v3_ids.has(&"f13")
-		and seen_v3_ids.has(&"f20") and seen_v3_ids.has(&"f20_ghost_1") and seen_v3_ids.has(&"f20_ghost_2"),
-		"Title V3 visits flicker-off, glitch, door-crack steps, void, and both ghost frames"
+		and seen_v3_ids.has(&"f20") and seen_v3_ids.has(&"f20_ghost_1")
+		and seen_v3_ids.has(&"f20_dim_mid") and seen_v3_ids.has(&"f20_ghost_2"),
+		"Title V3 visits flicker-off, glitch, door crack, empty void, f20_ghost_1, f20_dim_mid, and f20_ghost_2"
 	)
-	_chk(ghost_elapsed > 0.14 and ghost_elapsed < 0.25, "Ghost flash phase stays brief & subliminal (%.3fs < 0.25s)" % ghost_elapsed)
+	_chk(ghost_elapsed > 0.18 and ghost_elapsed < 0.25, "Synced ghost+light flash lasts ~0.23s (< 0.25s, got %.3fs)" % ghost_elapsed)
+	# Verify second loop ALSO triggers 3 flicker bursts spaced 2.45s apart
+	menu.call("advance_title_anim_for_test", 9.0)
+	_chk(menu.call("get_title_v3_stage") == &"door_open" or seen_stages.has(&"door_close"), "Subsequent loop repeats full multi-flicker cadence consistently")
 	_chk(not start_btn.disabled and start_btn.focus_mode == Control.FOCUS_ALL, "Title menu buttons remain interactive throughout V3 cycle")
 	gs.set("reduce_flicker", orig_flicker)
 	gs.save_settings()

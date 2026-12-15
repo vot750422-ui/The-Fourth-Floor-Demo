@@ -30,9 +30,11 @@ const TITLE_V3_FRAMES: Dictionary = {
 	&"f19": preload("res://assets/sprites/ui/title_elevator_f19_gap_69.png"),
 	&"f20": preload("res://assets/sprites/ui/title_elevator_f20_gap_93.png"),
 	&"f20_ghost_1": preload("res://assets/sprites/ui/title_elevator_f20_ghost_1.png"),
+	&"f20_dim_mid": preload("res://assets/sprites/ui/title_elevator_f20_dim_mid.png"),
 	&"f20_ghost_2": preload("res://assets/sprites/ui/title_elevator_f20_ghost_2.png"),
 }
 
+const FLICKER_HOLD_SEC: float = 2.45
 const FLICKER_SEQ: Array[StringName] = [&"f06", &"f07", &"f08", &"f09", &"f10", &"f11", &"f12"]
 const DOOR_OPEN_SEQ: Array[StringName] = [&"f13", &"f14", &"f15", &"f16", &"f17", &"f18", &"f19"]
 const DOOR_OPEN_DURS: Array[float] = [0.26, 0.24, 0.24, 0.26, 0.30, 0.34, 0.42]
@@ -44,12 +46,12 @@ const DOOR_CLOSE_DURS: Array[float] = [0.22, 0.20, 0.18, 0.16, 0.14, 0.13, 0.14]
 var _base_labels: Dictionary = {}
 var _last_menu_btn: Button = null
 var _flicker_frame_idx: int = 0
-var _flicker_timer: float = 2.70
+var _flicker_timer: float = FLICKER_HOLD_SEC
 var _flicker_paused: bool = false
 var _v3_stage: StringName = &"flicker"
 var _v3_substep: int = 0
 var _v3_frame_id: StringName = &"f06"
-var _flicker_cycles_remaining: int = 2
+var _flicker_cycles_remaining: int = 3
 var _ambience_ducked: bool = false
 
 @onready var _keyart_backdrop: TextureRect = $RootControl/KeyArtBackdrop
@@ -170,19 +172,19 @@ func _is_reduce_flicker_enabled() -> bool:
 func _lock_reduce_flicker() -> void:
 	_v3_stage = &"flicker"
 	_v3_substep = 0
-	_flicker_cycles_remaining = 2
+	_flicker_cycles_remaining = 3
 	_apply_v3_frame(&"f06")
 	_flicker_paused = true
 	_set_title_ambience_ducked(false, 0.4)
 
 
-func _reset_flicker_cycle(is_initial: bool = false) -> void:
+func _reset_flicker_cycle(_is_initial: bool = false) -> void:
 	_v3_stage = &"flicker"
 	_v3_substep = 0
-	_flicker_cycles_remaining = 2 if is_initial else 1
+	_flicker_cycles_remaining = 3
 	_apply_v3_frame(&"f06")
 	_flicker_paused = _is_reduce_flicker_enabled()
-	_flicker_timer = 2.70 if is_initial else randf_range(2.60, 3.20)
+	_flicker_timer = FLICKER_HOLD_SEC
 	_set_title_ambience_ducked(false, 0.4)
 
 
@@ -190,7 +192,7 @@ func _advance_v3_state() -> void:
 	match _v3_stage:
 		&"flicker":
 			_v3_substep += 1
-			if _v3_substep < FLICKER_SEQ.size():
+			if _v3_substep <= 5:
 				var fid: StringName = FLICKER_SEQ[_v3_substep]
 				_apply_v3_frame(fid)
 				match _v3_substep:
@@ -206,21 +208,22 @@ func _advance_v3_state() -> void:
 						_flicker_timer += 0.07
 					5:  # f11 surge+glitch 106%
 						_flicker_timer += 0.11
-					6:  # f12 settle 100%
-						_flicker_timer += randf_range(0.60, 0.90)
-			else:
+			elif _v3_substep == 6:
 				_flicker_cycles_remaining -= 1
 				if _flicker_cycles_remaining > 0:
 					_v3_substep = 0
 					_apply_v3_frame(&"f06")
-					_flicker_timer += randf_range(2.60, 3.20)
+					_flicker_timer += FLICKER_HOLD_SEC
 				else:
-					_v3_stage = &"door_open"
-					_v3_substep = 0
-					_apply_v3_frame(DOOR_OPEN_SEQ[0])
-					_flicker_timer += DOOR_OPEN_DURS[0]
-					if not _is_warning_open():
-						_play_title_door_slide(false)
+					_apply_v3_frame(&"f12")
+					_flicker_timer += 0.45
+			else:
+				_v3_stage = &"door_open"
+				_v3_substep = 0
+				_apply_v3_frame(DOOR_OPEN_SEQ[0])
+				_flicker_timer += DOOR_OPEN_DURS[0]
+				if not _is_warning_open():
+					_play_title_door_slide(false)
 		&"door_open":
 			_v3_substep += 1
 			if _v3_substep < DOOR_OPEN_SEQ.size():
@@ -230,7 +233,7 @@ func _advance_v3_state() -> void:
 				_v3_stage = &"void_hold"
 				_v3_substep = 0
 				_apply_v3_frame(&"f20")
-				_flicker_timer += randf_range(2.40, 3.00)
+				_flicker_timer += 3.00
 				if not _is_warning_open():
 					_play_title_door_stop()
 				_set_title_ambience_ducked(true, 1.2)
@@ -238,20 +241,22 @@ func _advance_v3_state() -> void:
 			_v3_stage = &"ghost_flash"
 			_v3_substep = 0
 			_apply_v3_frame(&"f20_ghost_1")
-			_flicker_timer += randf_range(0.08, 0.095)
+			_flicker_timer += 0.09
+			if not _is_warning_open():
+				_play_title_flicker_buzz()
 		&"ghost_flash":
 			_v3_substep += 1
 			if _v3_substep == 1:
-				_apply_v3_frame(&"f20")
-				_flicker_timer += randf_range(0.06, 0.075)
+				_apply_v3_frame(&"f20_dim_mid")
+				_flicker_timer += 0.07
 			elif _v3_substep == 2:
 				_apply_v3_frame(&"f20_ghost_2")
-				_flicker_timer += randf_range(0.06, 0.075)
+				_flicker_timer += 0.07
 			else:
 				_v3_stage = &"void_aftermath"
 				_v3_substep = 0
 				_apply_v3_frame(&"f20")
-				_flicker_timer += randf_range(1.20, 1.60)
+				_flicker_timer += 1.50
 		&"void_aftermath":
 			_v3_stage = &"door_close"
 			_v3_substep = 0
@@ -267,9 +272,9 @@ func _advance_v3_state() -> void:
 			else:
 				_v3_stage = &"flicker"
 				_v3_substep = 0
-				_flicker_cycles_remaining = 1
+				_flicker_cycles_remaining = 3
 				_apply_v3_frame(&"f06")
-				_flicker_timer += randf_range(2.60, 3.20)
+				_flicker_timer += FLICKER_HOLD_SEC
 				_set_title_ambience_ducked(false, 1.4)
 
 

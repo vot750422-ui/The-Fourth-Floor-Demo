@@ -830,17 +830,19 @@ V3_FLICKER_SPECS = [
     },
 ]
 
+# Gap specs: (filename, qa_label, gap_w, base_key, void_scale, ghost_mode)
 V3_GAP_SPECS = [
-    ("title_elevator_f13_gap_02.png", "f13_gap_02", 2, None),
-    ("title_elevator_f14_gap_05.png", "f14_gap_05", 5, None),
-    ("title_elevator_f15_gap_11.png", "f15_gap_11", 11, None),
-    ("title_elevator_f16_gap_19.png", "f16_gap_19", 19, None),
-    ("title_elevator_f17_gap_31.png", "f17_gap_31", 31, None),
-    ("title_elevator_f18_gap_48.png", "f18_gap_48", 48, None),
-    ("title_elevator_f19_gap_69.png", "f19_gap_69", 69, None),
-    ("title_elevator_f20_gap_93.png", "f20_gap_93", 93, None),
-    ("title_elevator_f20_ghost_1.png", "f20_ghost_1", 93, "ghost_1"),
-    ("title_elevator_f20_ghost_2.png", "f20_ghost_2", 93, "ghost_2"),
+    ("title_elevator_f13_gap_02.png", "f13_gap_02", 2, "f06", 1.00, None),
+    ("title_elevator_f14_gap_05.png", "f14_gap_05", 5, "f06", 1.00, None),
+    ("title_elevator_f15_gap_11.png", "f15_gap_11", 11, "f06", 1.00, None),
+    ("title_elevator_f16_gap_19.png", "f16_gap_19", 19, "f06", 1.00, None),
+    ("title_elevator_f17_gap_31.png", "f17_gap_31", 31, "f06", 1.00, None),
+    ("title_elevator_f18_gap_48.png", "f18_gap_48", 48, "f06", 1.00, None),
+    ("title_elevator_f19_gap_69.png", "f19_gap_69", 69, "f06", 1.00, None),
+    ("title_elevator_f20_gap_93.png", "f20_gap_93", 93, "f06", 1.00, None),
+    ("title_elevator_f20_ghost_1.png", "f20_ghost_1", 93, "f09", 0.68, "ghost_1"),
+    ("title_elevator_f20_dim_mid.png", "f20_dim_mid", 93, "f08", 0.82, None),
+    ("title_elevator_f20_ghost_2.png", "f20_ghost_2", 93, "f11", 1.08, "ghost_2"),
 ]
 
 VOID_WARM_RAMP = np.array(
@@ -856,142 +858,112 @@ VOID_WARM_RAMP = np.array(
 )
 
 
+def _ghost_left_edge_at_y(py: float) -> float | None:
+    """Return left x-offset (negative from right door edge x_open_r) tracing user's tall organic silhouette."""
+    if py < 44.0 or py > 358.0:
+        return None
+    # Trace media_1797367267073_76153e79.jpg red curve on 640x360 (~12.2% top to bottom edge ~99.5%):
+    # 44..94: crown/head curving smoothly out to ~-26
+    # 94..178: long hair/shoulder curving smoothly out to ~-44
+    # 178..224: subtle waist tuck back to ~-35
+    # 224..306: lower shroud swelling gently out to ~-47 (~half of 93px crack)
+    # 306..358: curving cleanly back inward to bottom-right door edge (~-2)
+    if py <= 94.0:
+        t = (py - 44.0) / 50.0
+        return -3.0 - 23.0 * (np.sin(t * np.pi * 0.5) ** 0.80)
+    if py <= 178.0:
+        t = (py - 94.0) / 84.0
+        return -26.0 - 18.0 * (np.sin(t * np.pi * 0.5) ** 0.88) + 1.4 * np.sin(t * np.pi * 2.0)
+    if py <= 224.0:
+        t = (py - 178.0) / 46.0
+        return -44.0 + 8.5 * np.sin(t * np.pi * 0.65)
+    if py <= 306.0:
+        t = (py - 224.0) / 82.0
+        return -36.5 - 10.5 * np.sin(t * np.pi * 0.78)
+    t = (py - 306.0) / 52.0
+    return -44.0 * (1.0 - t ** 1.15) - 2.0
+
+
 def _paint_distant_half_ghost(
     arr_np: np.ndarray,
     x_open_r: int,
     bayer: np.ndarray,
     mode: str,
 ) -> None:
-    """Paint distant faceless half-body female silhouette peeking strictly from right door edge."""
+    """Paint tall, faceless, very faint/misty right-edge silhouette matching user's red contour (NO bright rim)."""
     is_g2 = mode == "ghost_2"
     x_shift = -1 if is_g2 else 0
-    cx = 379 + x_shift
 
-    c_body_hi = np.array([76, 82, 86] if not is_g2 else [46, 50, 53], dtype=np.uint8)
-    c_body_mid = np.array([62, 67, 70] if not is_g2 else [36, 39, 42], dtype=np.uint8)
-    c_body_lo = np.array([44, 48, 51] if not is_g2 else [26, 28, 30], dtype=np.uint8)
-    c_hair = np.array([34, 36, 39] if not is_g2 else [22, 23, 25], dtype=np.uint8)
-    c_rim_hi = np.array([174, 158, 124] if not is_g2 else [100, 91, 72], dtype=np.uint8)
-    c_rim_soft = np.array([124, 112, 88] if not is_g2 else [72, 66, 54], dtype=np.uint8)
+    if not is_g2:
+        mist_ramp = np.array(
+            [
+                [18, 17, 17],
+                [26, 27, 28],
+                [35, 37, 39],
+                [44, 47, 50],
+            ],
+            dtype=np.float32,
+        )
+    else:
+        mist_ramp = np.array(
+            [
+                [17, 16, 16],
+                [23, 24, 25],
+                [30, 32, 34],
+                [37, 39, 42],
+            ],
+            dtype=np.float32,
+        )
 
-    sil_solid = np.zeros((H, W), dtype=bool)
-    sil_mask = np.zeros((H, W), dtype=bool)
-    hair_mask = np.zeros((H, W), dtype=bool)
-
-    for py in range(126, 260):
-        # Subtle non-periodic micro-shift bands for ghost_2 instead of Venetian stripes
-        row_dx = float(x_shift)
-        if is_g2:
-            if 176 <= py <= 181:
-                row_dx -= 1.0
-            elif 206 <= py <= 209:
-                row_dx += 1.0
-        cur_cx = 379.0 + row_dx
-
-        for px in range(344, x_open_r):
-            dx = float(px) - cur_cx
-            if dx >= 0.0:
-                continue
-
-            in_head = False
-            if 128 <= py <= 150:
-                ny = (py - 139.0) / 11.2
-                nx = (dx + 0.5) / 10.2
-                if nx * nx + ny * ny <= 1.0:
-                    in_head = True
-
-            in_hair = False
-            if 132 <= py <= 198:
-                if py <= 152:
-                    outer_x = -8.5 - 3.8 * np.sin((py - 132.0) / 20.0 * np.pi * 0.65)
-                elif py <= 176:
-                    outer_x = -12.3 - 3.5 * ((py - 152.0) / 24.0) ** 0.85
-                else:
-                    outer_x = -15.8 + 2.4 * ((py - 176.0) / 22.0) ** 1.3
-                inner_x = -6.0 if py >= 154 else -4.0
-                if outer_x <= dx <= inner_x:
-                    if py < 184 or ((px + py * 2) % 3 != 0 and dx > outer_x + 0.8):
-                        in_hair = True
-
-            in_torso = False
-            if 148 <= py <= 156:
-                if -5.0 <= dx <= 0.0:
-                    in_torso = True
-            elif 156 < py <= 174:
-                t_s = (py - 156.0) / 18.0
-                left_edge = -5.0 - 13.5 * (1.0 - (1.0 - t_s) ** 1.7)
-                if left_edge <= dx <= 0.0:
-                    in_torso = True
-            elif 174 < py <= 258:
-                t_t = (py - 174.0) / 84.0
-                # Taper gently back inward below y=220 so bottom edge never looks boxy
-                taper_in = 5.5 * max(0.0, (py - 220.0) / 38.0) ** 1.35
-                left_edge = -18.5 - 3.0 * (t_t ** 1.0) + taper_in + 0.6 * np.sin(t_t * np.pi * 2.0)
-                if left_edge <= dx <= 0.0:
-                    in_torso = True
-
-            if not (in_head or in_hair or in_torso):
-                continue
-
-            sil_solid[py, px] = True
-
-            # Progressive organic Bayer fade into darkness from y=216..258 (100% -> 50% -> 25% -> 12% -> 0)
-            if py >= 216:
-                fade_p = (py - 216.0) / 42.0
-                edge_bias = max(0.0, (-dx - 6.0) / 18.0) * 0.22
-                bayer_01 = float(bayer[py, px] + 0.5)  # [0..1)
-                if (fade_p + edge_bias) > bayer_01 * 0.92 + 0.04:
-                    continue
-
-            # Irregular partial signal breakup in ghost_2 (non-periodic)
-            if is_g2 and (
-                (142 <= py <= 144 and (px % 2 == 0))
-                or (191 <= py <= 192 and (px + py) % 3 != 0)
-                or (214 <= py <= 216 and (px % 2 == 1))
-            ):
-                continue
-
-            sil_mask[py, px] = True
-            if in_hair and not in_head:
-                hair_mask[py, px] = True
-
-    ys, xs = np.where(sil_mask)
-    for py, px in zip(ys, xs):
-        dist_from_door = float(x_open_r - px)
-        # Check outer contour strictly against UN-DITHERED solid silhouette so holes never spawn inner rim speckles
-        is_left_contour = (px == 0) or (not sil_solid[py, px - 1])
-        is_near_contour = (px > 1) and (not sil_solid[py, px - 2])
-
-        if hair_mask[py, px]:
-            if is_left_contour and py <= 190:
-                arr_np[py, px] = c_rim_soft
-            elif is_near_contour and py <= 178 and ((px + py) % 2 == 0):
-                arr_np[py, px] = c_rim_soft
-            else:
-                arr_np[py, px] = c_hair
+    for py in range(44, 359):
+        left_off = _ghost_left_edge_at_y(float(py))
+        if left_off is None:
             continue
 
-        if is_left_contour and 130 <= py <= 214:
-            arr_np[py, px] = c_rim_hi
-        elif is_near_contour and 136 <= py <= 210 and ((px + py) % 2 == 0):
-            arr_np[py, px] = c_rim_soft
-        else:
-            depth_t = np.clip((dist_from_door - 2.0) / 18.0 + bayer[py, px] * 0.35, 0.0, 1.0)
-            if depth_t > 0.62:
-                arr_np[py, px] = c_body_hi
-            elif depth_t > 0.28:
-                arr_np[py, px] = c_body_mid
-            else:
-                arr_np[py, px] = c_body_lo
+        row_dx = float(x_shift)
+
+        # Gentle vertical feathering at very top/bottom edge
+        v_fade = 1.0
+        if py < 56:
+            v_fade = (py - 43.0) / 13.0
+        elif py > 342:
+            v_fade = (359.0 - py) / 17.0
+
+        x_edge_f = float(x_open_r) + left_off + row_dx
+        x_start = max(284, int(np.floor(x_edge_f)))
+        for px in range(x_start, x_open_r):
+            dist_in = float(px) - x_edge_f
+            if dist_in <= 0.0:
+                continue
+
+            edge_soft = np.clip(dist_in / 7.5, 0.0, 1.0)
+            door_depth = 0.82 + 0.18 * np.clip(float(x_open_r - px) / 14.0, 0.0, 1.0)
+            height_shade = 1.0 - 0.18 * np.clip((float(py) - 180.0) / 178.0, 0.0, 1.0)
+
+            alpha = np.clip(edge_soft * v_fade, 0.0, 1.0)
+            bayer_01 = float(bayer[py, px] + 0.5)
+            if alpha < (bayer_01 * 0.78 + 0.12):
+                continue
+
+            mist_lum = np.clip(alpha * door_depth * height_shade, 0.0, 1.0)
+            max_idx = float(len(mist_ramp) - 1)
+            idx_f = mist_lum * max_idx + float(bayer[py, px]) * 0.75
+            idx = int(np.clip(np.rint(idx_f), 0, len(mist_ramp) - 1))
+            mist_col = mist_ramp[idx]
+
+            under = arr_np[py, px].astype(np.float32)
+            blended = np.maximum(under, mist_col)
+            arr_np[py, px] = np.clip(np.rint(blended), 0, 255).astype(np.uint8)
 
 
 def _apply_door_gap(
     closed_arr: np.ndarray,
     gap_w: int,
     bayer: np.ndarray,
+    void_scale: float = 1.0,
     ghost_mode: str | None = None,
 ) -> np.ndarray:
-    """Slide steel doors open by gap_w pixels at center CX=330, render warm-lit dark void & optional ghost."""
+    """Slide steel doors open by gap_w pixels at center CX=330, render lighting-scaled dark void & optional mist ghost."""
     out = closed_arr.copy()
     cx = 330
     x_open_l = cx - (gap_w // 2)
@@ -1025,7 +997,7 @@ def _apply_door_gap(
         in_beam = rel_x <= beam_half_w
         beam_intensity = np.where(in_beam, 0.20 * (1.0 - 0.72 * (yy / float(H))) * (1.0 - rel_x / beam_half_w), 0.0)
 
-        void_lum = np.clip((0.76 * edge_spill + 0.14) * top_falloff + beam_intensity, 0.0, 0.94)
+        void_lum = np.clip(((0.76 * edge_spill + 0.14) * top_falloff + beam_intensity) * void_scale, 0.0, 0.96)
         if gap_w <= 5:
             void_lum *= 0.45
         void_rgb = _quantize_to_ramp(void_lum, VOID_WARM_RAMP, bayer)
@@ -1036,16 +1008,16 @@ def _apply_door_gap(
 
     if gap_w >= 5:
         if x_open_l - 2 >= 144:
-            out[:, x_open_l - 2] = np.array([82, 80, 68], dtype=np.uint8)
-            out[:, x_open_l - 1] = np.array([198, 186, 152], dtype=np.uint8)
+            out[:, x_open_l - 2] = _scale_color((82, 80, 68), void_scale)
+            out[:, x_open_l - 1] = _scale_color((198, 186, 152), void_scale)
         if x_open_r + 1 < 512:
-            out[:, x_open_r] = np.array([168, 158, 128], dtype=np.uint8)
-            out[:, x_open_r + 1] = np.array([72, 70, 58], dtype=np.uint8)
+            out[:, x_open_r] = _scale_color((168, 158, 128), void_scale)
+            out[:, x_open_r + 1] = _scale_color((72, 70, 58), void_scale)
     else:
         if x_open_l - 1 >= 144:
-            out[:, x_open_l - 1] = np.array([148, 140, 116], dtype=np.uint8)
+            out[:, x_open_l - 1] = _scale_color((148, 140, 116), void_scale)
         if x_open_r < 512:
-            out[:, x_open_r] = np.array([132, 125, 104], dtype=np.uint8)
+            out[:, x_open_r] = _scale_color((132, 125, 104), void_scale)
 
     return out
 
@@ -1084,17 +1056,22 @@ def main() -> None:
         _save_frame_and_qa(arr, spec["filename"], f"raw_f{i}_{spec['label']}.png", qa_dir, f"[{i}/5]")
 
     print("--- V3 Group A: Smooth 7-Step Flicker (F06-F12) ---")
-    f06_arr = None
+    v3_bases: dict[str, np.ndarray] = {}
     for idx, spec in enumerate(V3_FLICKER_SPECS, start=6):
         arr = _render_frame(spec, base_field, bayer)
-        if idx == 6:
-            f06_arr = arr.copy()
-        _save_frame_and_qa(arr, spec["filename"], f"raw_{spec['label']}.png", qa_dir, f"[F{idx:02d}]")
+        key = f"f{idx:02d}"
+        v3_bases[key] = arr.copy()
+        _save_frame_and_qa(arr, spec["filename"], f"raw_{spec['label']}.png", qa_dir, f"[{key.upper()}]")
 
-    print("--- V3 Group B/C: 8-Step Door Crack (F13-F20) & 2 Ghost Flashes ---")
-    assert f06_arr is not None
-    for filename, qa_label, gap_w, ghost_mode in V3_GAP_SPECS:
-        arr = _apply_door_gap(f06_arr, gap_w, bayer, ghost_mode=ghost_mode)
+    print("--- V3 Group B/C: 8-Step Door Crack (F13-F20) & Synced Flicker Ghost Flashes ---")
+    for filename, qa_label, gap_w, base_key, void_scale, ghost_mode in V3_GAP_SPECS:
+        arr = _apply_door_gap(
+            v3_bases[base_key],
+            gap_w,
+            bayer,
+            void_scale=void_scale,
+            ghost_mode=ghost_mode,
+        )
         _save_frame_and_qa(arr, filename, f"raw_{qa_label}.png", qa_dir, f"[{qa_label}]")
 
 
