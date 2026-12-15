@@ -9,7 +9,6 @@ const POUR_HOLD_TIME: float = 1.90
 const POUR_GRACE_TIME: float = 0.14
 const REQUIRED_EAT_BITES: int = 5
 const MEAL_DARK_HOLD_TIME: float = 1.15
-const SILENCE_HOLD_TIME: float = 6.00
 const PHONE_TABLE_LIT_DELAY: float = 0.50
 const POS_SCAN_DURATION: float = 0.50
 const PICKUP_CUE_DURATION: float = 0.50
@@ -43,7 +42,6 @@ var _npc_talk_counts: Dictionary = {}
 var _npc_used_entries: Dictionary = {}
 var _eat_active: bool = false
 var _eat_bites_done: int = 0
-var _silence_hold_left: float = 0.0
 var _game_clock: float = 0.0
 var _measured_timings: Dictionary = {}
 var _pour_active: bool = false
@@ -159,12 +157,6 @@ func _process(delta: float) -> void:
 					_pov_ctrl.set_bite_hint_visible(true)
 		elif Input.is_action_pressed("interact") or Input.is_action_pressed("dialogue_advance"):
 			_try_start_eat_bite()
-	if _presentation == &"silence_hold" and _silence_hold_left > 0.0:
-		_silence_hold_left = maxf(0.0, _silence_hold_left - delta)
-		if _silence_hold_left <= 0.0:
-			_measured_timings["silence_end_sec"] = _game_clock
-			_presentation = &""
-			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
 	if _pos_scan_left > 0.0:
 		_pos_scan_left = maxf(0.0, _pos_scan_left - delta)
 		if _pos_scan_left <= 0.0:
@@ -451,6 +443,7 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 			_start_fade(&"silence_enter_out", true)
 		PrologueSequence.STORE_PACK:
 			_player.global_position = _stand_to
+			_measured_timings["ready_to_leave_sec"] = _game_clock
 			_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
 
 
@@ -516,9 +509,8 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 		&"silence_enter_in":
 			if not faded_out:
 				_fade_purpose = &""
-				_presentation = &"silence_hold"
-				_silence_hold_left = SILENCE_HOLD_TIME
-				_measured_timings["silence_start_sec"] = _game_clock
+				_measured_timings["pack_start_sec"] = _game_clock
+				_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
 		&"demo_end_out":
 			if faded_out:
 				_fade_purpose = &""
@@ -833,7 +825,6 @@ func _restart_story() -> void:
 		_pour_hud.hide()
 	if is_instance_valid(_pos_badge):
 		_pos_badge.hide()
-	_silence_hold_left = 0.0
 	_meal_dark_hold_left = 0.0
 	_phone_table_lit_timer = 0.0
 	_examine_counts.clear()

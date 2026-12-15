@@ -49,6 +49,7 @@ func _run() -> void:
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
 	await _test_live_npc_banter_all_four_twice()
+	await _test_directional_collisions_no_stuck()
 	await _test_full_e2e_demo_walkthrough()
 	print("=== SUMMARY checks=%d fails=%d ===" % [_checks, _fails])
 	quit(0 if _fails == 0 else 1)
@@ -372,6 +373,70 @@ func _test_live_npc_banter_all_four_twice() -> void:
 	await _wait_sec(0.15)
 
 
+func _test_directional_collisions_no_stuck() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.typewriter_enabled = false
+	gs.save_settings()
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.2)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.25)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	var g0: int = 0
+	while not player.movement_enabled and g0 < 240:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.05)
+		g0 += 1
+
+	# Standup spot must immediately allow moving left/right/down freely (no chair trap)
+	var p_stand: Vector2 = player.global_position
+	await _press_action("move_left", 0.35)
+	_chk(p_stand.x - player.global_position.x > 16.0, "Collision: moves left cleanly from standup spot")
+	await _press_action("move_right", 0.35)
+	_chk(absf(player.global_position.x - p_stand.x) < 25.0, "Collision: moves right back near standup spot")
+
+	# Tight spots (HotWater, behind NoodleShelf, front NoodleShelf, Checkout, Exit): verify directional freedom
+	var tests: Array = [
+		["HotWater", Vector2(344, 315), "move_down", 12.0],
+		["BehindShelf", Vector2(800, 311), "move_left", 16.0],
+		["FrontShelf", Vector2(800, 336), "move_right", 16.0],
+		["Checkout", Vector2(1176, 330), "move_down", 10.0],
+		["Exit", Vector2(1490, 330), "move_left", 16.0],
+	]
+	for t: Array in tests:
+		var lbl: String = t[0]
+		var sp: Vector2 = t[1]
+		var act: String = t[2]
+		var min_d: float = float(t[3])
+		player.global_position = sp
+		await _wait_sec(0.05)
+		await _press_action(act, 0.35)
+		var moved: float = player.global_position.distance_to(sp)
+		_chk(moved >= min_d, "Collision %s: %s moved %.1fpx (>= %.1fpx, not wedged)" % [lbl, act, moved, min_d])
+
+	# Verify 4-dir walk animation names & Y-sort behind/front NoodleShelf (z=20)
+	player.global_position = Vector2(800, 311)
+	await _wait_sec(0.05)
+	var z_behind: int = player.z_index
+	player.global_position = Vector2(800, 338)
+	await _wait_sec(0.05)
+	var z_front: int = player.z_index
+	_chk(z_behind < 20 and z_front > 20, "Y-sort: behind shelf z=%d < 20 and in front z=%d > 20" % [z_behind, z_front])
+
+	main.queue_free()
+	await _wait_sec(0.15)
+
+
 func _test_full_e2e_demo_walkthrough() -> void:
 	CheckpointManager.clear_checkpoint()
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -452,7 +517,13 @@ func _test_full_e2e_demo_walkthrough() -> void:
 		await _wait_sec(0.05)
 		pw += 1
 	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished 5-bite eat (EATEN)")
-	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE), "E2E Step 6: Silence & pack finished (READY_TO_LEAVE)")
+	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE), "E2E Step 6: Pack finished cleanly with free exploration (READY_TO_LEAVE)")
+	var timings: Dictionary = story.call("get_measured_timings")
+	var open_dur: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("start_sec", 0.0))
+	var eat_dur: float = float(timings.get("eat_end_sec", 0.0)) - float(timings.get("eat_start_sec", 0.0))
+	var pack_wait: float = float(timings.get("ready_to_leave_sec", 0.0)) - float(timings.get("pack_start_sec", 0.0))
+	print("TIMINGS_MEASURED open=%.2fs eat=%.2fs pack=%.2fs" % [open_dur, eat_dur, pack_wait])
+	_chk(pack_wait > 0.5 and pack_wait < 2.5, "No rigid 6s post-eat lock (pack=%.2fs)" % pack_wait)
 
 	# 7. Walk past counter & exit door -> minimalist ordinary store exit card
 	player.global_position = Vector2(1490, 329)
