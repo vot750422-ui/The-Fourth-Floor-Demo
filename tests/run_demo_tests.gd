@@ -499,16 +499,15 @@ func _test_phase3_walk_camera_spatial_audio_typewriter_sfx() -> void:
 			await _press_action("dialogue_advance")
 		await _wait_sec(0.04)
 
-	# Walk hold speed ramp (96 -> 126 px/s) & camera look-ahead smoothing
+	# Crisp v3 constant walk speed (120 px/s) & direct camera tracking
 	player.global_position = Vector2(540, 329)
 	story.call("snap_camera_to_player")
 	await _wait_sec(0.05)
-	var spd0: float = float(player.call("get_current_target_speed"))
-	await _press_action("move_right", 1.35)
-	var spd1: float = float(player.call("get_current_target_speed"))
-	await _wait_sec(0.35)
-	_chk(spd0 <= 100.0 and spd1 > spd0 + 10.0, "Walking speed ramps gently on hold (%.1f -> %.1f px/s)" % [spd0, spd1])
-	_chk(cam.position.x > player.position.x + 8.0, "Smooth camera settles gently ahead of walking direction (cam=%.1f player=%.1f)" % [cam.position.x, player.position.x])
+	_chk(is_equal_approx(float(player.get("move_speed")), 120.0), "Player uses crisp v3 constant move_speed (120 px/s)")
+	await _press_action("move_right", 0.35)
+	await _wait_sec(0.15)
+	_chk(player.position.x > 565.0, "Player moves crisply right at v3 speed (x=%.1f)" % player.position.x)
+	_chk(is_equal_approx(cam.position.x, roundf(player.position.x)), "Camera tracks player X directly without look-ahead lag (cam=%.1f player=%.1f)" % [cam.position.x, player.position.x])
 
 	# Spatial audio 3 zones: Study (350), Coolers (850), Exit (1500)
 	var sm := root.get_node_or_null("SoundManager")
