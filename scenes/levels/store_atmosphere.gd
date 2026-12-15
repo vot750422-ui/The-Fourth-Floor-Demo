@@ -52,19 +52,25 @@ func _ready() -> void:
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
-	# --- Layer A: True PointLight2D illumination (12 lights total, safe for Compatibility renderer) ---
-	# 1. 8 wide-diffused 600x600 LED ceiling panels (broad 160-deg scatter, no harsh spotlight/headlight beams)
-	for i: int in range(LED_PANEL_XS.size()):
-		var lx: float = LED_PANEL_XS[i]
-		var energy: float = 0.24 if (i == 0 or i == 7) else 0.27
+	# --- Layer A: True PointLight2D illumination (8 lights total — optimized for iGPU 60 FPS) ---
+	# 1. 4 wide-diffused ceiling LED pair lights (covers all 8 ceiling panels without overlapping pass cost;
+	#    individual panel blooms & kill_led_panel dimming stay mapped per-panel via _led_blooms & _led_lights)
+	const CEILING_LIGHT_XS: Array[float] = [175.0, 612.5, 965.0, 1421.0]
+	var pair_lights: Array[PointLight2D] = []
+	for i: int in range(CEILING_LIGHT_XS.size()):
+		var lx: float = CEILING_LIGHT_XS[i]
+		var energy: float = 0.36 if (i == 0 or i == 3) else 0.42
 		var pl: PointLight2D = _add_point_light(
 			wide_panel_tex,
 			Vector2(lx, 178.0),
-			Vector2(3.75, 3.05),
+			Vector2(5.40, 3.25),
 			Color(0.96, 0.98, 1.0, 1.0),
 			energy
 		)
-		_led_lights.append(pl)
+		pair_lights.append(pl)
+	# Map all 8 panel indices onto their 4 enclosing PointLight2Ds (index // 2)
+	for j: int in range(LED_PANEL_XS.size()):
+		_led_lights.append(pair_lights[j / 2])
 
 	# 2. Bright backlit glass beverage coolers + Fresh Food case (giant glowing cold lightboxes)
 	_add_point_light(
@@ -309,7 +315,7 @@ func kill_led_panel(index: int, play_sound: bool = true) -> void:
 		return
 	_led_dead[index] = true
 	if index >= 0 and index < _led_lights.size() and is_instance_valid(_led_lights[index]):
-		_led_lights[index].energy = 0.0
+		_led_lights[index].energy = maxf(0.14, _led_lights[index].energy * 0.42)
 	if index >= 0 and index < _led_blooms.size() and is_instance_valid(_led_blooms[index]):
 		_led_blooms[index].visible = false
 	if play_sound:

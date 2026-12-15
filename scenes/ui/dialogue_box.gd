@@ -151,7 +151,7 @@ func _show_line() -> void:
 	var line: DialogueLine = _sequence.lines[_line_index]
 	var spk_id: StringName = line.speaker_id
 	if spk_id.is_empty():
-		spk_id = &"staff" if line.speaker == "Nhân viên" else &"minh"
+		spk_id = &"minh"
 	_current_speaker_id = spk_id
 	_current_silent = line.silent_typewriter
 

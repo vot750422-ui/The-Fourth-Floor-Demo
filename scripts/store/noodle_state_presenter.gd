@@ -1,0 +1,127 @@
+class_name NoodleStatePresenter
+extends RefCounted
+## Synchronizes Minh's 2D world sprites (carried cup, table cup, backpack, notebook, seated pose, pour stream).
+
+const STUDY_IDLE_TEX: Texture2D = preload("res://assets/sprites/characters/minh_sit_study.png")
+const STUDY_WRITE2_TEX: Texture2D = preload("res://assets/sprites/characters/minh_sit_study_write2.png")
+const CUP_CLOSED_TEX: Texture2D = preload("res://assets/props/noodle_cup_closed.png")
+const CUP_OPEN_TEX: Texture2D = preload("res://assets/props/noodle_cup_open.png")
+const CUP_EMPTY_TEX: Texture2D = preload("res://assets/props/noodle_cup_empty_2d.png")
+const STANDING_SPRITE_POSITION: Vector2 = Vector2(0, -59)
+
+var _player: CharacterBody2D
+var _standing_sprite: AnimatedSprite2D
+var _seated_pose: Node2D
+var _study_sprite: Sprite2D
+var _frustrated_sprite: Sprite2D
+var _eat_sprite: Sprite2D
+var _cup: Sprite2D
+var _backpack: Sprite2D
+var _pour_stream: Sprite2D
+var _empty_cup: Sprite2D
+
+
+func bind(story_root: Node2D) -> void:
+	_player = story_root.get_node("Player")
+	_standing_sprite = story_root.get_node("Player/Visuals/Sprite2D")
+	_seated_pose = story_root.get_node("Player/Visuals/SeatedPose")
+	_study_sprite = story_root.get_node("Player/Visuals/SeatedPose/StudySprite")
+	_frustrated_sprite = story_root.get_node("Player/Visuals/SeatedPose/FrustratedSprite")
+	_eat_sprite = story_root.get_node("Player/Visuals/SeatedPose/EatSprite")
+	_cup = story_root.get_node("Player/Visuals/NoodleCup")
+	_backpack = story_root.get_node("Player/Visuals/Backpack")
+	_pour_stream = story_root.get_node("Player/Visuals/PourStream")
+	_empty_cup = story_root.get_node("EmptyCup")
+
+
+func set_seated(seated: bool) -> void:
+	_seated_pose.visible = seated
+	_standing_sprite.visible = not seated
+	_study_sprite.hide()
+	_frustrated_sprite.hide()
+	_eat_sprite.visible = seated
+	_eat_sprite.offset = Vector2.ZERO
+	_player.get_node("DialogueAnchor").position = Vector2(0, -44.0 if seated else -54.0)
+	_player.get_node("Visuals").scale.x = 1.0
+
+
+func set_study_pose(pose: StringName) -> void:
+	if pose not in [&"sit_study", &"sit_frustrated"] or not _seated_pose.visible:
+		return
+	_study_sprite.texture = STUDY_IDLE_TEX
+	_study_sprite.visible = pose == &"sit_study"
+	_frustrated_sprite.visible = pose == &"sit_frustrated"
+	_eat_sprite.hide()
+	_player.get_node("DialogueAnchor").position = Vector2(-46, -112)
+
+
+func update_writing_pose(writing: bool, clock: float) -> void:
+	if _study_sprite.visible:
+		var write_tick: bool = writing and fposmod(clock, 0.56) < 0.28
+		_study_sprite.texture = STUDY_WRITE2_TEX if write_tick else STUDY_IDLE_TEX
+
+
+func update_eat_bob(anim_timer: float) -> void:
+	if is_instance_valid(_eat_sprite):
+		_eat_sprite.offset.y = roundf(sin(anim_timer * 6.0) * 1.5)
+
+
+func set_pour_stream_visible(vis: bool) -> void:
+	if is_instance_valid(_pour_stream):
+		_pour_stream.visible = vis
+
+
+func update_pour_stream_anim(clock: float) -> void:
+	if is_instance_valid(_pour_stream):
+		_pour_stream.frame = int(floor(clock * 10.0)) % 3
+		_pour_stream.modulate.a = 0.72 + sin(clock * 9.0) * 0.22
+
+
+func reset_standing_visual() -> void:
+	_standing_sprite.scale = Vector2.ONE
+	_standing_sprite.position = STANDING_SPRITE_POSITION
+
+
+func refresh_cup_and_belongings(
+		store_area: Node2D,
+		progress: PrologueProgress,
+		presentation: StringName,
+		fade_purpose: StringName
+) -> void:
+	if not is_instance_valid(store_area) or store_area.area_id != &"store":
+		_player.idle_holding_enabled = false
+		_cup.hide()
+		return
+	var state: PrologueProgress.NoodleState = progress.get_noodle_state()
+	var has_cup: bool = state > PrologueProgress.NoodleState.NONE and state < PrologueProgress.NoodleState.EATEN
+	var on_table: bool = presentation == &"eat" or fade_purpose in [&"meal_out", &"meal_in"]
+	var table_cup: Sprite2D = store_area.get_node("Furnishings/StudyDesk/TableNoodleCup")
+	if state == PrologueProgress.NoodleState.EATEN:
+		table_cup.visible = true
+		table_cup.texture = CUP_EMPTY_TEX
+	else:
+		table_cup.visible = has_cup and on_table
+		table_cup.texture = CUP_OPEN_TEX
+	_player.idle_holding_enabled = (
+		has_cup and not on_table and presentation != &"pour"
+		and state in [PrologueProgress.NoodleState.UNPAID, PrologueProgress.NoodleState.PAID]
+		and _standing_sprite.visible
+	)
+	var hide_carried_cup: bool = (
+		_standing_sprite.animation == &"idle_holding"
+		or String(_standing_sprite.animation).begins_with("walk")
+	)
+	_cup.visible = has_cup and not on_table and not hide_carried_cup
+	_cup.texture = CUP_OPEN_TEX if state == PrologueProgress.NoodleState.PREPARED or presentation == &"pour" else CUP_CLOSED_TEX
+	_cup.position = Vector2(12, -29) if presentation == &"pour" else Vector2(12, -31)
+	var cup_tint := Color(0.92, 1.0, 0.56, 1.0) if progress.selected_noodle_flavor == &"chicken" else Color.WHITE
+	_cup.modulate = cup_tint
+	table_cup.modulate = cup_tint
+
+	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	_backpack.visible = ready
+	store_area.get_node("Furnishings/Chair/Backpack").visible = not ready
+	store_area.get_node("Furnishings/StudyDesk/Notebook").visible = not ready
+	store_area.get_node("Furnishings/StudyDesk/Pen").hide()
+	if is_instance_valid(_empty_cup):
+		_empty_cup.hide()

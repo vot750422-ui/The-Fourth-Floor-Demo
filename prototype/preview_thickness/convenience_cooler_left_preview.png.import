@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://21bkxfgw8ss0"
-path="res://.godot/imported/convenience_cooler_right_preview.png-a7cd9746f078e5e2d242f205474ef7d2.ctex"
+uid="uid://bian8vr0nqn53"
+path="res://.godot/imported/convenience_cooler_left_preview.png-667a1b5b690eff548b17e23a977cd783.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/Store/preview_thickness/convenience_cooler_right_preview.png"
-dest_files=["res://.godot/imported/convenience_cooler_right_preview.png-a7cd9746f078e5e2d242f205474ef7d2.ctex"]
+source_file="res://prototype/preview_thickness/convenience_cooler_left_preview.png"
+dest_files=["res://.godot/imported/convenience_cooler_left_preview.png-667a1b5b690eff548b17e23a977cd783.ctex"]
 
 [params]
 

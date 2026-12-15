@@ -1,0 +1,279 @@
+extends SceneTree
+## Headless automated verification suite covering progression, dialogue data, settings, replay, pause safety, and full E2E demo flow.
+
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _chk(cond: bool, msg: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+		push_error("TEST FAIL: " + msg)
+		print("FAIL: ", msg)
+	else:
+		print("PASS: ", msg)
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _wait_sec(sec: float) -> void:
+	var t: float = 0.0
+	while t < sec:
+		await process_frame
+		t += 1.0 / 60.0
+
+
+func _press_action(action_name: String, hold_sec: float = 0.03) -> void:
+	var ev_dn := InputEventAction.new()
+	ev_dn.action = action_name
+	ev_dn.pressed = true
+	Input.parse_input_event(ev_dn)
+	await _wait_sec(hold_sec)
+	var ev_up := InputEventAction.new()
+	ev_up.action = action_name
+	ev_up.pressed = false
+	Input.parse_input_event(ev_up)
+	await process_frame
+
+
+func _run() -> void:
+	print("=== T4F Demo Headless Automated Test Suite ===")
+	_test_progress_ordering()
+	_test_dialogue_resources()
+	_test_settings_persistence()
+	await _test_replay_title_and_pause_safety()
+	await _test_full_e2e_demo_walkthrough()
+	print("=== SUMMARY checks=%d fails=%d ===" % [_checks, _fails])
+	quit(0 if _fails == 0 else 1)
+
+
+func _test_progress_ordering() -> void:
+	var p := PrologueProgress.new()
+	root.add_child(p)
+	_chk(not p.can_complete(PrologueProgress.STORE_PAID), "Progress rejects skipping directly to STORE_PAID")
+	_chk(not p.can_complete(PrologueProgress.STORE_EATEN), "Progress rejects skipping directly to STORE_EATEN")
+	_chk(not p.can_complete(PrologueProgress.STORE_EXITED), "Progress rejects skipping directly to STORE_EXITED")
+
+	var ordered: Array[StringName] = [
+		PrologueProgress.STORE_INTRO_DONE,
+		PrologueProgress.STORE_NOODLES_TAKEN,
+		PrologueProgress.STORE_PAID,
+		PrologueProgress.STORE_PREPARED,
+		PrologueProgress.STORE_EATEN,
+		PrologueProgress.STORE_READY_TO_LEAVE,
+		PrologueProgress.STORE_EXITED,
+	]
+	for idx: int in range(ordered.size()):
+		var step: StringName = ordered[idx]
+		var ok: bool = p.can_complete(step)
+		_chk(ok, "Progress allows step #%d (%s) strictly in order" % [idx + 1, String(step)])
+		p._completed_steps.append(step)
+		_chk(not p.can_complete(step), "Progress forbids duplicate completion of %s" % String(step))
+	p.queue_free()
+
+
+func _test_dialogue_resources() -> void:
+	var paths: Array[String] = [
+		"res://data/dialogues/store_study.tres",
+		"res://data/dialogues/store_study_pov.tres",
+		"res://data/dialogues/store_hunger.tres",
+		"res://data/dialogues/store_checkout.tres",
+		"res://data/dialogues/store_departure.tres",
+	]
+	for path: String in paths:
+		var dlg := load(path) as DialogueSequence
+		_chk(dlg != null, "Loaded %s" % path.get_file())
+		if dlg == null:
+			continue
+		var err: String = dlg.get_validation_error()
+		_chk(err.is_empty(), "Dialogue %s valid (%s)" % [path.get_file(), err])
+		for line: DialogueLine in dlg.lines:
+			_chk(not line.text.strip_edges().is_empty(), "%s line %s has non-empty text" % [path.get_file(), String(line.line_id)])
+			_chk(line.speaker_id in [&"minh", &"staff"], "%s line %s uses valid role speaker_id (%s)" % [path.get_file(), String(line.line_id), String(line.speaker_id)])
+
+
+func _test_settings_persistence() -> void:
+	var gs := root.get_node("GameSettings")
+	var orig_master: float = gs.master_volume
+	var orig_typewriter: bool = gs.typewriter_enabled
+	gs.seen_epilepsy_warning = true
+	gs.master_volume = 62.0
+	gs.music_volume = 40.0
+	gs.sfx_volume = 80.0
+	gs.typewriter_enabled = false
+	gs.rebind_action("phone", KEY_G)
+	gs.save_settings()
+	gs.master_volume = 10.0
+	gs.load_settings()
+	_chk(absf(gs.master_volume - 62.0) < 0.5, "Settings round-trip restored master_volume=62")
+	_chk(not gs.typewriter_enabled, "Settings round-trip restored typewriter_enabled=false")
+	_chk(gs.get_action_key_label("phone") == "G", "Settings round-trip restored rebound phone key G")
+
+	# Clean defaults for subsequent gameplay checks
+	gs.master_volume = orig_master
+	gs.music_volume = 80.0
+	gs.sfx_volume = 85.0
+	gs.typewriter_enabled = orig_typewriter
+	gs.reset_controls_to_default()
+	gs.save_settings()
+
+
+func _test_replay_title_and_pause_safety() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.typewriter_enabled = false
+	gs.save_settings()
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.2)
+
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.25)
+	var sc := main.get_node("SessionContainer")
+	_chk(sc.get_child_count() == 1, "Main spawned exactly 1 session after Start")
+
+	# Wait until opening dialogue is actually active (cue_duration is 0.75s)
+	var story := sc.get_child(0)
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	var w: int = 0
+	while not dlg.is_active() and w < 60:
+		await _wait_sec(0.05)
+		w += 1
+	await _press_action("pause")
+	await _wait_sec(0.08)
+	_chk(self.paused and story.get_node("PauseLayer/RootControl").visible, "Pause opens cleanly during opening dialogue")
+	await _press_action("pause")
+	await _wait_sec(0.08)
+	_chk(not self.paused and dlg.is_active(), "Unpausing preserves dialogue active state cleanly without lock")
+
+	# Advance into POV study and test Pause safety inside POV
+	for _i: int in range(6):
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.15)
+		if story.get_node("PovLayer/RootControl").visible:
+			break
+	if story.get_node("PovLayer/RootControl").visible:
+		await _press_action("pause")
+		await _wait_sec(0.06)
+		_chk(self.paused, "Pause opens cleanly inside Study POV")
+		await _press_action("pause")
+		await _wait_sec(0.06)
+		_chk(not self.paused and story.get_node("PovLayer/RootControl").visible, "Unpausing preserves Study POV cleanly")
+
+	# Replay -> must keep child_count == 1 and clean progress
+	story.call("_restart_story")
+	await _wait_sec(0.25)
+	_chk(sc.get_child_count() == 1, "Replay keeps SessionContainer child_count == 1 (no duplicates)")
+	var story2 := sc.get_child(0)
+	_chk(story2.get_node("Progress").get_noodle_state() == PrologueProgress.NoodleState.NONE, "Replay session starts with clean NONE progress")
+
+	# Return to Title -> Replay clean
+	story2.call("_on_title_requested")
+	await _wait_sec(0.2)
+	_chk(sc.get_child_count() == 0 and main.get_node("MainMenu").visible, "Return to title frees session and shows MainMenu")
+	main.queue_free()
+	await _wait_sec(0.25)
+
+
+func _test_full_e2e_demo_walkthrough() -> void:
+	CheckpointManager.clear_checkpoint()
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.2)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.2)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	var progress := story.get_node("Progress") as PrologueProgress
+
+	# 1. Advance opening to free exploration
+	var guard: int = 0
+	while not player.movement_enabled and guard < 240:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.05)
+		guard += 1
+	if not player.movement_enabled:
+		push_error("E2E_STEP1 timeout")
+	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_INTRO_DONE), "E2E Step 1: Opening reached exploration")
+
+	# 2. Pick chicken noodle flavor (15.000d)
+	player.global_position = Vector2(800, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.12)
+	story.get_node("InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn").emit_signal("pressed")
+	await _wait_sec(0.7)
+	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID, "E2E Step 2: Chicken cup picked up (UNPAID)")
+
+	# 3. Checkout at counter
+	player.global_position = Vector2(1176, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.85)
+	while dlg.is_active() or not player.movement_enabled:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.05)
+	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PAID, "E2E Step 3: POS checkout completed (PAID)")
+
+	# 4. Pour hot water (hold E 1.9s)
+	player.global_position = Vector2(344, 329)
+	await _wait_sec(0.1)
+	story.call("set_pour_test_hold", true)
+	await _press_action("interact")
+	await _wait_sec(2.3)
+	story.call("set_pour_test_hold", false)
+	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED, "E2E Step 4: Hot water poured (PREPARED)")
+
+	# 5. Interactive Eat (5 bites) + Pause safety mid-eat
+	player.global_position = Vector2(484, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.2)
+	_chk(story.call("is_eating_active"), "E2E Step 5a: Eating POV started")
+	await _press_action("pause")
+	await _wait_sec(0.06)
+	_chk(self.paused, "Pause works mid-eat POV")
+	await _press_action("pause")
+	await _wait_sec(0.06)
+	_chk(not self.paused and story.call("is_eating_active"), "Unpause resumes mid-eat cleanly")
+
+	for _b: int in range(5):
+		await _press_action("interact", 0.08)
+		await _wait_sec(1.9)
+	var pw: int = 0
+	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 360:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.05)
+		pw += 1
+	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished 5-bite eat (EATEN)")
+	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE), "E2E Step 6: Silence & pack finished (READY_TO_LEAVE)")
+
+	# 7. Walk past counter & exit door -> 4th floor ending hook
+	player.global_position = Vector2(1490, 329)
+	await _wait_sec(0.12)
+	await _press_action("interact")
+	await _wait_sec(7.2)
+	var end_title: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Title").text
+	_chk(progress.has_completed(PrologueProgress.STORE_EXITED), "E2E Step 7a: STORE_EXITED recorded")
+	_chk(story.get_node("CompletionLayer/RootControl/Center").visible and end_title == "THE FOURTH FLOOR", "E2E Step 7b: Minimalist THE FOURTH FLOOR ending reached")
+
+	main.queue_free()
+	CheckpointManager.clear_checkpoint()
+	await _wait_sec(0.1)

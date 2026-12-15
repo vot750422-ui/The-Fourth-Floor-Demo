@@ -1,4 +1,4 @@
-extends "res://scenes/levels/player_test.gd"
+extends StoreSessionBase
 ## Standalone P7.1 review session. All movement/input/UI still belong to P1–P6.
 
 

@@ -1,0 +1,190 @@
+class_name PovController
+extends RefCounted
+## Owns first-person Desk / Eat / 22:17 Phone POV layers, frame animation, and cooler flicker.
+
+const EAT_BITE_DURATION: float = 1.72
+const EAT_FRAME_DURATIONS: Array[float] = [0.29, 0.26, 0.32, 0.33, 0.26, 0.26]
+const POV_HAND_BASE: Vector2 = Vector2(347.0, 200.0)
+const POV_HAND_FRAMES: Array[int] = [0, 1, 2, 3]
+const HAND_WRITE_RATE_HZ: float = 3.8
+const PHONE_2217_BREATH_TIME: float = 0.95
+
+var mode: StringName = &"off"
+
+var _root: Control
+var _study_bg: TextureRect
+var _eat_bg: TextureRect
+var _hand: Sprite2D
+var _phone_table: TextureRect
+var _phone_table_lit: TextureRect
+var _empty_cup: TextureRect
+var _eat_hands: Sprite2D
+var _chicken_overlay: Sprite2D
+var _phone_2217_hand: Sprite2D
+var _npc_cooler: Sprite2D
+var _npc_freshfood: Sprite2D
+var _flicker: ColorRect
+var _eat_hint: Label
+var _ui: PrologueUI
+
+var _eat_anim_playing: bool = false
+var _eat_anim_timer: float = 0.0
+var _last_pen_sfx_t: float = -10.0
+
+
+func bind(pov_root: Control, ui_layer: PrologueUI) -> void:
+	_root = pov_root
+	_ui = ui_layer
+	_study_bg = pov_root.get_node("DeskBackground")
+	_eat_bg = pov_root.get_node("EatBackground")
+	_hand = pov_root.get_node("WritingHand")
+	_phone_table = pov_root.get_node("PhoneOnTablePov")
+	_phone_table_lit = pov_root.get_node("PhoneOnTableLit2217Pov")
+	_empty_cup = pov_root.get_node("EmptyCupPov")
+	_eat_hands = pov_root.get_node("EatHandsPov")
+	_chicken_overlay = pov_root.get_node("EatChickenOverlay")
+	_phone_2217_hand = pov_root.get_node("Phone2217HandPov")
+	_npc_cooler = pov_root.get_node("NpcCoolerCustomerPov")
+	_npc_freshfood = pov_root.get_node("NpcFreshFoodCustomerPov")
+	_flicker = pov_root.get_node("CoolerFlicker")
+	_eat_hint = pov_root.get_node("EatBiteHint")
+
+
+func set_mode(new_mode: StringName, flavor: StringName) -> void:
+	mode = new_mode
+	if is_instance_valid(_study_bg):
+		_study_bg.visible = new_mode == &"study"
+	if is_instance_valid(_hand):
+		_hand.visible = new_mode == &"study"
+	if is_instance_valid(_eat_bg):
+		_eat_bg.visible = new_mode in [&"eat", &"after_eat", &"after_eat_phone_lit", &"phone_2217"]
+	if is_instance_valid(_phone_table):
+		_phone_table.visible = new_mode in [&"eat", &"after_eat"]
+	if is_instance_valid(_phone_table_lit):
+		_phone_table_lit.visible = new_mode == &"after_eat_phone_lit"
+	if is_instance_valid(_empty_cup):
+		_empty_cup.visible = new_mode in [&"after_eat", &"after_eat_phone_lit", &"phone_2217"]
+	if is_instance_valid(_eat_hands):
+		_eat_hands.visible = new_mode == &"eat"
+		_eat_hands.frame = 0
+	if is_instance_valid(_chicken_overlay):
+		_chicken_overlay.visible = (new_mode == &"eat" and flavor == &"chicken")
+		_chicken_overlay.frame = 0
+	if is_instance_valid(_phone_2217_hand):
+		_phone_2217_hand.visible = new_mode == &"phone_2217"
+		_phone_2217_hand.frame = 0
+
+
+func show_pov(new_mode: StringName, flavor: StringName, bottom_subtitle: bool) -> void:
+	set_mode(new_mode, flavor)
+	if is_instance_valid(_root):
+		_root.show()
+	if is_instance_valid(_ui):
+		_ui.set_dialogue_bottom_mode(bottom_subtitle)
+
+
+func hide_pov() -> void:
+	set_mode(&"off", &"spicy")
+	if is_instance_valid(_root):
+		_root.hide()
+	if is_instance_valid(_eat_hint):
+		_eat_hint.hide()
+	if is_instance_valid(_ui):
+		_ui.set_dialogue_bottom_mode(false)
+
+
+func start_eat_bite() -> void:
+	_eat_anim_playing = true
+	_eat_anim_timer = 0.0
+	if is_instance_valid(_eat_hint):
+		_eat_hint.hide()
+	var sm: Node = _get_sm()
+	if sm != null:
+		sm.call("play_slurp")
+
+
+func is_bite_playing() -> bool:
+	return _eat_anim_playing
+
+
+func reset_eat_anim() -> void:
+	_eat_anim_playing = false
+	_eat_anim_timer = 0.0
+
+
+func get_eat_anim_timer() -> float:
+	return _eat_anim_timer
+
+
+func set_bite_hint_visible(vis: bool) -> void:
+	if is_instance_valid(_eat_hint):
+		_eat_hint.visible = vis
+
+
+func set_customers_visible(show_customers: bool) -> void:
+	if is_instance_valid(_npc_cooler):
+		_npc_cooler.visible = show_customers
+		_npc_cooler.modulate.a = 1.0 if show_customers else 0.0
+	if is_instance_valid(_npc_freshfood):
+		_npc_freshfood.visible = show_customers
+		_npc_freshfood.modulate.a = 1.0 if show_customers else 0.0
+
+
+func process_ambient(pose_elapsed: float, study_writing: bool) -> void:
+	if not is_instance_valid(_root) or not _root.visible:
+		return
+	if is_instance_valid(_hand) and _hand.visible:
+		_hand.position = POV_HAND_BASE
+		_hand.frame = POV_HAND_FRAMES[int(pose_elapsed * HAND_WRITE_RATE_HZ) % POV_HAND_FRAMES.size()]
+		var write_tick: bool = study_writing and int(pose_elapsed * HAND_WRITE_RATE_HZ) % 2 == 1
+		if write_tick and pose_elapsed - _last_pen_sfx_t >= 0.65:
+			_last_pen_sfx_t = pose_elapsed
+			var sm: Node = _get_sm()
+			if sm != null:
+				sm.call("play_sfx", &"pen_write", -11.0, randf_range(0.92, 1.08))
+	if is_instance_valid(_phone_2217_hand) and _phone_2217_hand.visible:
+		_phone_2217_hand.frame = int(pose_elapsed / PHONE_2217_BREATH_TIME) % 2
+	if is_instance_valid(_npc_cooler) and _npc_cooler.visible:
+		var npc_t: float = fposmod(pose_elapsed, 5.6)
+		_npc_cooler.frame = 0 if npc_t < 1.30 else (1 if npc_t < 2.25 else (0 if npc_t < 3.25 else (2 if npc_t < 4.55 else 0)))
+	if is_instance_valid(_npc_freshfood) and _npc_freshfood.visible:
+		var ff_t: float = fposmod(pose_elapsed + 2.4, 6.4)
+		_npc_freshfood.frame = 0 if ff_t < 1.60 else (1 if ff_t < 2.65 else (0 if ff_t < 3.70 else (2 if ff_t < 5.20 else 0)))
+	if is_instance_valid(_flicker):
+		var gs_f: Node = _root.get_node_or_null("/root/GameSettings")
+		var red_f: bool = false if gs_f == null else bool(gs_f.get("reduce_flicker"))
+		var cycle: float = fmod(pose_elapsed, 4.6)
+		var flicker_alpha: float = 0.015 if red_f else (0.015 + 0.015 * sin(pose_elapsed * 2.4))
+		if not red_f and cycle > 4.35 and cycle < 4.48:
+			flicker_alpha = 0.075
+		_flicker.color.a = flicker_alpha
+
+
+func step_eat_bite(delta: float) -> bool:
+	## Advances bite animation frames; returns true when bite completes.
+	if not _eat_anim_playing:
+		return false
+	_eat_anim_timer += delta
+	var eat_t: float = minf(_eat_anim_timer, EAT_BITE_DURATION)
+	var acc: float = 0.0
+	var frame_idx: int = 0
+	for idx: int in range(EAT_FRAME_DURATIONS.size()):
+		acc += EAT_FRAME_DURATIONS[idx]
+		if eat_t < acc:
+			frame_idx = idx
+			break
+	if is_instance_valid(_eat_hands):
+		_eat_hands.frame = frame_idx
+	if is_instance_valid(_chicken_overlay) and _chicken_overlay.visible:
+		_chicken_overlay.frame = frame_idx
+	if _eat_anim_timer >= EAT_BITE_DURATION:
+		_eat_anim_playing = false
+		_eat_anim_timer = 0.0
+		if is_instance_valid(_eat_hands):
+			_eat_hands.frame = 0
+		return true
+	return false
+
+
+func _get_sm() -> Node:
+	return null if not is_instance_valid(_root) else _root.get_node_or_null("/root/SoundManager")

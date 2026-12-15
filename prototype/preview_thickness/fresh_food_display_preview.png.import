@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://s1u5g5pclul4"
-path="res://.godot/imported/store_shelf_drinks_thickness.png-6af7a6d32b138baeb113cbd65fb86875.ctex"
+uid="uid://xpn5acrhfimo"
+path="res://.godot/imported/fresh_food_display_preview.png-a51bb1ec63348ff89b5232f21f669e75.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/Store/preview_thickness/store_shelf_drinks_thickness.png"
-dest_files=["res://.godot/imported/store_shelf_drinks_thickness.png-6af7a6d32b138baeb113cbd65fb86875.ctex"]
+source_file="res://prototype/preview_thickness/fresh_food_display_preview.png"
+dest_files=["res://.godot/imported/fresh_food_display_preview.png-a51bb1ec63348ff89b5232f21f669e75.ctex"]
 
 [params]
 

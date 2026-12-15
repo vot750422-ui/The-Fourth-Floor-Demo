@@ -19,21 +19,9 @@ const STORE_EAT: StringName = &"store_eat"
 const STORE_DEPARTURE: StringName = &"store_departure"
 const STORE_SILENCE_HOLD: StringName = &"store_silence_hold"
 const STORE_PACK: StringName = &"store_pack"
-const ELEVATOR_INTRO: StringName = &"elevator_intro"
-const ELEVATOR_CLOSE: StringName = &"elevator_close"
-const ELEVATOR_ASCEND: StringName = &"elevator_ascend"
-const ELEVATOR_SURPRISE: StringName = &"elevator_surprise"
-const ELEVATOR_OPEN: StringName = &"elevator_open"
-const CORRIDOR_STAIRS: StringName = &"corridor_stairs"
-const CORRIDOR_WOMAN: StringName = &"corridor_woman"
-const CORRIDOR_KNOCKS: StringName = &"corridor_knocks"
-const CORRIDOR_FLICKER: StringName = &"corridor_flicker"
-const CORRIDOR_REACTION: StringName = &"corridor_reaction"
 const STORE_SEQUENCES: Array[StringName] = [
 	STORE_STUDY, STORE_STUDY_POV, STORE_HUNGER, STORE_STAND, STORE_PICKUP, STORE_CHECKOUT,
 	STORE_POUR, STORE_EAT, STORE_DEPARTURE, STORE_SILENCE_HOLD, STORE_PACK,
-	ELEVATOR_INTRO, ELEVATOR_CLOSE, ELEVATOR_ASCEND, ELEVATOR_SURPRISE, ELEVATOR_OPEN,
-	CORRIDOR_STAIRS, CORRIDOR_WOMAN, CORRIDOR_KNOCKS, CORRIDOR_FLICKER, CORRIDOR_REACTION,
 ]
 
 @export_range(0.1, 5.0, 0.1) var cue_duration: float = 0.75

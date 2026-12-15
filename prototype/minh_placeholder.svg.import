@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhbaptvvyu8yu"
-path="res://.godot/imported/minh_placeholder.svg-83ceee8068cd74c9a559442703e95961.ctex"
+uid="uid://bs2lhy6bkn3k2"
+path="res://.godot/imported/minh_placeholder.svg-013182bf63890175a927819d211acd69.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/characters/minh_placeholder.svg"
-dest_files=["res://.godot/imported/minh_placeholder.svg-83ceee8068cd74c9a559442703e95961.ctex"]
+source_file="res://prototype/minh_placeholder.svg"
+dest_files=["res://.godot/imported/minh_placeholder.svg-013182bf63890175a927819d211acd69.ctex"]
 
 [params]
 

@@ -34,3 +34,7 @@ scratch/
 # Python venv if ever added for tooling
 venv/
 __pycache__/
+
+# Test logs & temporary test runs
+*.log
+tests/*.tmp*

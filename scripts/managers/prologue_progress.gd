@@ -19,18 +19,6 @@ const STORE_STEPS: Array[StringName] = [
 	STORE_EATEN, STORE_READY_TO_LEAVE, STORE_EXITED,
 ]
 
-const ELEVATOR_FIVE_SELECTED: StringName = &"elevator_five_selected"
-const ELEVATOR_STOPPED_AT_FOUR: StringName = &"elevator_stopped_at_four"
-const ELEVATOR_STEPS: Array[StringName] = [
-	ELEVATOR_FIVE_SELECTED, ELEVATOR_STOPPED_AT_FOUR,
-]
-
-const FOURTH_FLOOR_STAIRS_CHECKED: StringName = &"fourth_floor_stairs_checked"
-const PROLOGUE_COMPLETED: StringName = &"prologue_completed"
-const CORRIDOR_STEPS: Array[StringName] = [
-	FOURTH_FLOOR_STAIRS_CHECKED, PROLOGUE_COMPLETED,
-]
-
 enum NoodleState { NONE, UNPAID, PAID, PREPARED, EATEN }
 
 var _completed_steps: Array[StringName] = []
@@ -57,18 +45,6 @@ func can_complete(step_id: StringName) -> bool:
 	var store_index: int = STORE_STEPS.find(step_id)
 	if store_index >= 0:
 		return store_index == 0 or has_completed(STORE_STEPS[store_index - 1])
-	var elevator_index: int = ELEVATOR_STEPS.find(step_id)
-	if elevator_index >= 0:
-		return (
-			has_completed(STORE_EXITED) if elevator_index == 0
-			else has_completed(ELEVATOR_STEPS[elevator_index - 1])
-		)
-	var corridor_index: int = CORRIDOR_STEPS.find(step_id)
-	if corridor_index >= 0:
-		return (
-			has_completed(ELEVATOR_STOPPED_AT_FOUR) if corridor_index == 0
-			else has_completed(CORRIDOR_STEPS[corridor_index - 1])
-		)
 	return step_id == BOX_CHECKED and has_completed(TABLE_READ)
 
 

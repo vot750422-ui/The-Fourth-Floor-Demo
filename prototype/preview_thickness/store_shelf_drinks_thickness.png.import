@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bian8vr0nqn53"
-path="res://.godot/imported/convenience_cooler_left_preview.png-332dd8020857b02c3d572a86b7a2b16e.ctex"
+uid="uid://s1u5g5pclul4"
+path="res://.godot/imported/store_shelf_drinks_thickness.png-2ccb8d9f68ed2cf490b33944b8586084.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/Store/preview_thickness/convenience_cooler_left_preview.png"
-dest_files=["res://.godot/imported/convenience_cooler_left_preview.png-332dd8020857b02c3d572a86b7a2b16e.ctex"]
+source_file="res://prototype/preview_thickness/store_shelf_drinks_thickness.png"
+dest_files=["res://.godot/imported/store_shelf_drinks_thickness.png-2ccb8d9f68ed2cf490b33944b8586084.ctex"]
 
 [params]
 
