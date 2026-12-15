@@ -225,10 +225,33 @@ func _test_audio_license_and_speaker_bgm() -> void:
 	_chk(FileAccess.file_exists("res://assets/audio/licenses/Kenney_RPG_Audio_License.txt"), "Kenney RPG License.txt exists")
 	var lic_txt: String = FileAccess.get_file_as_string("res://assets/audio/AUDIO_LICENSE.txt")
 	_chk(lic_txt.contains("bgm_store_speaker_lofi.ogg") and not lic_txt.contains("BY-NC"), "AUDIO_LICENSE lists speaker BGM and excludes BY-NC")
+	for req_cred: String in ["zebragrrl", "Taira Komori", "CC BY 4.0", "zapsplat.com", "Breviceps", "macdaddyno1", "Qvantor", "fthgurdy", "sfx_backpack_zip_close.wav"]:
+		_chk(lic_txt.contains(req_cred), "AUDIO_LICENSE contains required Sound V5 credit/entry: %s" % req_cred)
+	for replaced_wav: String in ["sfx_chair_scrape.wav", "sfx_pen_write.wav", "sfx_water_pour.wav", "sfx_noodle_slurp_01.wav", "sfx_stomach_rumble.wav"]:
+		_chk(FileAccess.file_exists("res://assets/audio/sfx/" + replaced_wav), "Replaced Sound V5 WAV exists: %s" % replaced_wav)
+		for ln: String in lic_txt.split("\n"):
+			if ln.contains(replaced_wav):
+				_chk(not ln.contains("Procedural placeholder"), "Replaced %s no longer marked procedural" % replaced_wav)
+	for s_i: int in range(1, 6):
+		_chk(FileAccess.file_exists("res://assets/audio/sfx/sfx_noodle_slurp_0%d.wav" % s_i), "Slurp variant 0%d WAV exists" % s_i)
+	for extra_wav: String in ["sfx_door_chime.wav", "sfx_barcode_beep.wav", "sfx_cup_lid_open.wav", "sfx_backpack_zip_close.wav"]:
+		_chk(FileAccess.file_exists("res://assets/audio/sfx/" + extra_wav), "Sound V5 WAV exists: %s" % extra_wav)
+	var menu_src: String = FileAccess.get_file_as_string("res://scenes/ui/main_menu.gd")
+	_chk(menu_src.contains("zebragrrl") and menu_src.contains("zapsplat.com"), "Main menu credits include CC BY 4.0 and ZapSplat attribution")
 	var sm := root.get_node_or_null("SoundManager")
 	_chk(sm != null, "SoundManager autoload exists")
 	if sm != null:
-		_chk(int(sm.call("get_loaded_stream_count")) >= 36, "SoundManager loaded all >=36 streams cleanly")
+		_chk(int(sm.call("get_loaded_stream_count")) >= 42, "SoundManager loaded all >=42 streams cleanly (including 5 slurps + backpack_zip_close)")
+		var pour_info: Dictionary = sm.call("get_water_pour_loop_info")
+		_chk(bool(pour_info.get("valid", false)) and int(pour_info.get("loop_begin", 0)) > 0 and int(pour_info.get("loop_end", 0)) < int(pour_info.get("total_samples", 0)), "Water pour loop bounds valid inside new WAV (%s)" % str(pour_info))
+		var bite_slurps: Array = []
+		for b_idx: int in range(1, 6):
+			var sk: StringName = sm.call("play_slurp", b_idx)
+			_chk(not bite_slurps.has(sk), "Slurp bite %d uses distinct variant (%s)" % [b_idx, String(sk)])
+			bite_slurps.append(sk)
+		var r1: StringName = sm.call("play_slurp")
+		var r2: StringName = sm.call("play_slurp")
+		_chk(r1 != r2, "Random play_slurp avoids consecutive repeat (%s -> %s)" % [String(r1), String(r2)])
 		sm.call("start_store_ambience")
 		await _wait_sec(1.05)
 		_chk(bool(sm.call("is_speaker_music_playing")), "Diegetic store speaker music starts inside store")
