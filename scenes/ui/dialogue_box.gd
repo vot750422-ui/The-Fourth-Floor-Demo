@@ -5,7 +5,7 @@ extends PanelContainer
 signal dialogue_finished(dialogue_id: StringName)
 signal line_changed(line: DialogueLine)
 
-enum PresentationMode { SPOKEN_BAR, THOUGHT_FLOAT, STAFF_BUBBLE, POV_SUBTITLE }
+enum PresentationMode { SPOKEN_BAR, THOUGHT_FLOAT, STAFF_BUBBLE, POV_SUBTITLE, BLACK_NARRATION }
 
 @export var speech_style: StyleBox
 @export var thought_style: StyleBox
@@ -14,6 +14,7 @@ enum PresentationMode { SPOKEN_BAR, THOUGHT_FLOAT, STAFF_BUBBLE, POV_SUBTITLE }
 static var _first_hint_shown: bool = false
 
 var _sequence: DialogueSequence
+var _playback_mode: DialogueSequence.PlaybackMode = DialogueSequence.PlaybackMode.INTERACTIVE
 var _line_index: int = -1
 var _anchor: Node2D
 var _bottom_mode: bool = false
@@ -25,8 +26,12 @@ var _typing: bool = false
 var _char_accum: float = 0.0
 var _total_chars: int = 0
 var _last_blip_char: int = -1
+var _non_space_since_blip: int = 0
+var _blip_cooldown: float = 0.0
 var _auto_advance_timer: float = 0.0
 var _pre_pause_left: float = 0.0
+var _punct_pause_left: float = 0.0
+var _line_hold_extra: float = 0.0
 var _speed_mult: float = 1.0
 var _shake_intensity: float = 0.0
 var _shake_clock: float = 0.0
@@ -35,6 +40,8 @@ var _current_silent: bool = false
 var _npc_entry: NpcChatEntry = null
 var _choice_resolved: bool = false
 var _optional_flavor: bool = false
+var _window_focused: bool = true
+var _empty_style := StyleBoxEmpty.new()
 
 var _blip_player: AudioStreamPlayer
 var _blip_minh: AudioStreamWAV
@@ -65,34 +72,60 @@ static func reset_session_hints() -> void:
 	_first_hint_shown = false
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_window_focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_window_focused = true
+
+
 func _process(delta: float) -> void:
-	if not is_active():
+	if not is_active() or get_tree().paused or not _window_focused:
 		return
+	_blip_cooldown = maxf(0.0, _blip_cooldown - delta)
 	if _pre_pause_left > 0.0:
 		_pre_pause_left = maxf(0.0, _pre_pause_left - delta)
 	elif _typing:
-		var speed: float = _get_typewriter_speed() * _speed_mult
-		_char_accum += delta * speed
-		var next_count: int = mini(int(_char_accum), _total_chars)
-		if next_count > _text.visible_characters:
-			_text.visible_characters = next_count
-			if next_count - _last_blip_char >= 2 and not _current_silent:
+		if _punct_pause_left > 0.0:
+			_punct_pause_left = maxf(0.0, _punct_pause_left - delta)
+		else:
+			var speed: float = _get_typewriter_speed() * _speed_mult
+			_char_accum += delta * speed
+			while _char_accum >= 1.0 and _text.visible_characters < _total_chars and _punct_pause_left <= 0.0:
+				_char_accum -= 1.0
+				var next_count: int = _text.visible_characters + 1
+				_text.visible_characters = next_count
 				var glyph: String = _text.text.substr(next_count - 1, 1)
-				if glyph != " " and glyph != "\n":
-					_last_blip_char = next_count
-					_play_type_blip()
-		if next_count >= _total_chars:
+				if glyph in [".", "?", "!", "…"]:
+					var has_more_dots: bool = next_count < _total_chars and _text.text.substr(next_count, 1) == "."
+					if has_more_dots:
+						_punct_pause_left = 0.16
+						_char_accum = 0.0
+					elif next_count < _total_chars:
+						_punct_pause_left = 0.24
+						_char_accum = 0.0
+				elif glyph in [",", ";", ":"]:
+					_punct_pause_left = 0.14
+					_char_accum = 0.0
+				elif glyph not in [" ", "\n", "\t", "\r"] and not _current_silent:
+					_non_space_since_blip += 1
+					if _non_space_since_blip >= 2 and _blip_cooldown <= 0.0:
+						_non_space_since_blip = 0
+						_blip_cooldown = 0.085
+						_last_blip_char = next_count
+						_play_type_blip()
+		if _text.visible_characters >= _total_chars:
 			_typing = false
 			_text.visible_characters = -1
 			_auto_advance_timer = 0.0
 			_maybe_show_choices()
 			queue_redraw()
-	elif not has_active_choices() and _is_auto_advance_enabled():
+	elif not has_active_choices() and (_playback_mode != DialogueSequence.PlaybackMode.INTERACTIVE or _is_auto_advance_enabled()):
 		_auto_advance_timer += delta
-		var hold_dur: float = clampf(1.1 + float(_total_chars) * 0.025, 1.4, 2.5)
+		var hold_dur: float = _compute_hold_duration()
 		if _auto_advance_timer >= hold_dur:
 			_auto_advance_timer = 0.0
-			advance()
+			_advance_internal()
 			return
 	_update_position()
 	if _shake_intensity > 0.05 and _typing:
@@ -113,7 +146,7 @@ func _draw() -> void:
 		var border_col := Color(0.36, 0.72, 0.84, 0.92)
 		draw_line(Vector2(_tail_x - 5.0, edge_y), tip, border_col, 1.0)
 		draw_line(Vector2(_tail_x + 5.0, edge_y), tip, border_col, 1.0)
-	if not _typing and not has_active_choices() and _mode in [PresentationMode.STAFF_BUBBLE, PresentationMode.SPOKEN_BAR]:
+	if not _typing and not has_active_choices() and not is_cinematic_mode() and _mode in [PresentationMode.STAFF_BUBBLE, PresentationMode.SPOKEN_BAR]:
 		var cx: float = size.x - 10.0
 		var cy: float = size.y - 7.0
 		draw_colored_polygon(
@@ -144,8 +177,10 @@ func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, 
 		return false
 	var cloned := DialogueSequence.new()
 	cloned.dialogue_id = sequence.dialogue_id
+	cloned.playback_mode = sequence.playback_mode
 	cloned.lines = sequence.lines.duplicate()
 	_sequence = cloned
+	_playback_mode = cloned.playback_mode
 	_line_index = 0
 	_npc_entry = npc_entry
 	_choice_resolved = (npc_entry == null or npc_entry.choice_a_label.is_empty())
@@ -181,6 +216,21 @@ func finish_typing() -> void:
 	_maybe_show_choices()
 
 
+func is_cinematic_mode() -> bool:
+	return is_active() and _playback_mode == DialogueSequence.PlaybackMode.CINEMATIC
+
+
+func get_playback_mode() -> DialogueSequence.PlaybackMode:
+	return _playback_mode
+
+
+func force_close_dialogue() -> void:
+	if not is_active():
+		return
+	_clear_dialogue_state()
+	hide()
+
+
 func cancel_optional_dialogue() -> void:
 	if not is_active() or not _optional_flavor:
 		return
@@ -190,7 +240,15 @@ func cancel_optional_dialogue() -> void:
 	dialogue_finished.emit(finished_id)
 
 
-func advance() -> void:
+func advance(from_player_input: bool = true) -> void:
+	if get_tree().paused or not is_active():
+		return
+	if from_player_input and is_cinematic_mode():
+		return
+	_advance_internal()
+
+
+func _advance_internal() -> void:
 	if get_tree().paused or not is_active():
 		return
 	if _typing:
@@ -214,8 +272,12 @@ func advance() -> void:
 
 func _clear_dialogue_state() -> void:
 	_sequence = null
+	_playback_mode = DialogueSequence.PlaybackMode.INTERACTIVE
 	_line_index = -1
 	_typing = false
+	_punct_pause_left = 0.0
+	_line_hold_extra = 0.0
+	_non_space_since_blip = 0
 	_npc_entry = null
 	_choice_resolved = false
 	_optional_flavor = false
@@ -267,7 +329,9 @@ func _show_line() -> void:
 	_current_speaker_id = spk_id
 	_current_silent = line.silent_typewriter
 
-	if _bottom_mode:
+	if line.line_type == DialogueLine.LineType.NARRATION:
+		_mode = PresentationMode.BLACK_NARRATION
+	elif _bottom_mode:
 		_mode = PresentationMode.POV_SUBTITLE
 	elif spk_id != &"minh":
 		_mode = PresentationMode.STAFF_BUBBLE
@@ -283,6 +347,17 @@ func _show_line() -> void:
 	_speaker.add_theme_font_size_override("font_size", spk_sz)
 
 	match _mode:
+		PresentationMode.BLACK_NARRATION:
+			add_theme_stylebox_override("panel", _empty_style)
+			_heading.hide()
+			_margin.add_theme_constant_override("margin_left", 12)
+			_margin.add_theme_constant_override("margin_right", 12)
+			_margin.add_theme_constant_override("margin_top", 8)
+			_margin.add_theme_constant_override("margin_bottom", 8)
+			_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_text.add_theme_font_size_override("font_size", clampi(roundi(13.0 * font_scale), 11, 18))
+			_text.add_theme_color_override("font_color", Color(0.92, 0.94, 0.96, 1.0))
+			_text.add_theme_constant_override("outline_size", 0)
 		PresentationMode.POV_SUBTITLE:
 			add_theme_stylebox_override("panel", pov_sub_style)
 			_heading.hide()
@@ -329,7 +404,7 @@ func _show_line() -> void:
 	_text.text = line.text
 	_counter.hide()
 
-	if not _first_hint_shown:
+	if _playback_mode == DialogueSequence.PlaybackMode.INTERACTIVE and not _first_hint_shown:
 		_hint.text = "E / Enter / Click"
 		_hint.show()
 		_first_hint_shown = true
@@ -339,8 +414,11 @@ func _show_line() -> void:
 	_total_chars = line.text.length()
 	_char_accum = 0.0
 	_last_blip_char = -1
+	_non_space_since_blip = 0
 	_auto_advance_timer = 0.0
+	_punct_pause_left = 0.0
 	_pre_pause_left = maxf(0.0, float(line.pause_before))
+	_line_hold_extra = maxf(0.0, float(line.hold_extra))
 	_speed_mult = clampf(float(line.speed_mult), 0.35, 2.2)
 	_shake_intensity = maxf(0.0, float(line.shake_intensity))
 	_shake_clock = 0.0
@@ -364,6 +442,14 @@ func _update_position() -> void:
 	var font_scale: float = _get_font_scale()
 
 	match _mode:
+		PresentationMode.BLACK_NARRATION:
+			var w: float = minf(520.0, viewport_size.x - 64.0)
+			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 24.0)
+			_text.custom_minimum_size = Vector2(w - 24.0, text_h)
+			var h: float = clampf(text_h + 16.0, 32.0, 140.0)
+			custom_minimum_size = Vector2(w, h)
+			size = Vector2(w, h)
+			position = Vector2((viewport_size.x - w) * 0.5, (viewport_size.y - h) * 0.5).round()
 		PresentationMode.POV_SUBTITLE:
 			var w: float = minf(528.0, viewport_size.x - 40.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
@@ -509,8 +595,25 @@ func _play_type_blip() -> void:
 	_blip_player.play()
 
 
+func _compute_hold_duration() -> float:
+	if _playback_mode == DialogueSequence.PlaybackMode.INTERACTIVE:
+		return clampf(1.1 + float(_total_chars) * 0.025, 1.4, 2.5)
+	var txt: String = _text.text
+	var punct_bonus: float = 0.0
+	for i: int in range(txt.length()):
+		var ch: String = txt.substr(i, 1)
+		if ch in [",", ";", ":"]:
+			punct_bonus += 0.10
+		elif ch in [".", "?", "!", "…"]:
+			punct_bonus += 0.18
+	punct_bonus = minf(punct_bonus, 0.65)
+	var pace_mult: float = clampf(34.0 / _get_typewriter_speed(), 0.78, 1.25)
+	var base: float = clampf((0.95 + float(_total_chars) * 0.028 + punct_bonus) * pace_mult, 1.15, 2.95)
+	return base + _line_hold_extra
+
+
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
 			and event.pressed and is_active() and not get_tree().paused:
 		accept_event()
-		advance()
+		advance(true)

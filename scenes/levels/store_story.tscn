@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://dl0a7geceuky1" path="res://data/dialogues/store_checkout.tres" id="5_checkout"]
 [ext_resource type="Resource" uid="uid://bspjh7pgy8a57" path="res://data/dialogues/store_departure.tres" id="6_departure"]
 [ext_resource type="Resource" uid="uid://cyph2hhg23y1n" path="res://data/dialogues/store_study_pov.tres" id="7_study_pov"]
+[ext_resource type="Resource" path="res://data/dialogues/store_opening_narration.tres" id="8_open_narr"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_study.png" id="17_sit_study"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_frustrated.png" id="18_sit_frustrated"]
@@ -41,6 +42,7 @@ corner_radius_bottom_left = 3
 
 [node name="StoreStory" unique_id=864778013 instance=ExtResource("1_base")]
 script = ExtResource("2_story")
+opening_narration_dialogue = ExtResource("8_open_narr")
 study_dialogue = ExtResource("3_study")
 study_pov_dialogue = ExtResource("7_study_pov")
 hunger_dialogue = ExtResource("4_hunger")
@@ -630,6 +632,19 @@ theme_override_font_sizes/font_size = 11
 text = "POS · Đang quét mã..."
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="OpeningCurtainLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="OpeningCurtain" type="ColorRect" parent="OpeningCurtainLayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
 [editable path="UI"]
 

@@ -22,4 +22,5 @@ line_type = 1
 [resource]
 script = ExtResource("1_sequence")
 dialogue_id = &"store_study"
+playback_mode = 1
 lines = Array[ExtResource("2_line")]([SubResource("Study1"), SubResource("Study2")])

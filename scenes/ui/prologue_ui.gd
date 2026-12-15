@@ -200,8 +200,19 @@ func set_dialogue_bottom_mode(enabled: bool) -> void:
 	_dialogue_box.set_bottom_mode(enabled)
 
 
-func advance_dialogue() -> void:
-	_dialogue_box.advance()
+func advance_dialogue(from_player_input: bool = true) -> void:
+	_dialogue_box.advance(from_player_input)
+
+
+func is_dialogue_cinematic() -> bool:
+	return is_instance_valid(_dialogue_box) and _dialogue_box.is_cinematic_mode()
+
+
+func force_close_dialogue() -> void:
+	if is_instance_valid(_dialogue_box):
+		_dialogue_box.force_close_dialogue()
+	if is_instance_valid(_dialogue_layer):
+		_dialogue_layer.hide()
 
 
 func open_phone() -> bool:

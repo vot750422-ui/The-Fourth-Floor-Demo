@@ -30,4 +30,5 @@ line_type = 1
 [resource]
 script = ExtResource("1_sequence")
 dialogue_id = &"store_departure"
+playback_mode = 1
 lines = Array[ExtResource("2_line")]([SubResource("Departure1"), SubResource("DepartureTime"), SubResource("Departure3")])

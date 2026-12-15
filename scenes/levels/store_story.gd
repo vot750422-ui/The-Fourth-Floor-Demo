@@ -16,19 +16,22 @@ const PICKUP_CUE_DURATION: float = 0.50
 const STAND_UP_TARGET_OFFSET: Vector2 = Vector2(-46.0, 14.0)
 const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 
+enum OpeningStage { NONE, NARRATION, BLACK_PEN, FADE_IN_POV, WRITING_HOLD, PEN_STOP_PAUSE, MINH_DIALOGUE }
+
+@export var opening_narration_dialogue: DialogueSequence
 @export var study_dialogue: DialogueSequence
 @export var study_pov_dialogue: DialogueSequence
 @export var hunger_dialogue: DialogueSequence
 @export var checkout_dialogue: DialogueSequence
 @export var departure_dialogue: DialogueSequence
 
-const OPEN_BLACK_HOLD: float = 0.80
-const OPEN_FADE_IN_END: float = 3.20
-const OPEN_PAGE_TURN_AT: float = 4.20
-const OPEN_WRITING_STOP_AT: float = 5.10
-const OPEN_RUMBLE_AT: float = 5.75
-const OPEN_DIALOGUE_AT: float = 6.50
-const OPEN_SKIP_HOLD_TIME: float = 0.55
+const OPEN_POST_NARR_BLACK: float = 0.55
+const OPEN_PEN_BEFORE_FADE: float = 1.35
+const OPEN_FADE_IN_DUR: float = 1.90
+const OPEN_WRITING_HOLD: float = 2.40
+const OPEN_PAGE_TURN_IN_HOLD: float = 1.25
+const OPEN_PEN_STOP_PAUSE: float = 0.25
+const OPEN_SKIP_HOLD_TIME: float = 0.65
 
 var _pov_ctrl: PovController = PovController.new()
 var _props_ctrl: NoodleStatePresenter = NoodleStatePresenter.new()
@@ -45,11 +48,14 @@ var _pose_elapsed: float = 0.0
 var _stand_from: Vector2
 var _stand_to: Vector2
 var _study_writing: bool = false
+var _opening_stage: OpeningStage = OpeningStage.NONE
 var _intro_active: bool = false
 var _intro_elapsed: float = 0.0
+var _intro_stage_t: float = 0.0
 var _intro_pen_started: bool = false
 var _intro_page_played: bool = false
 var _intro_rumble_played: bool = false
+var _intro_ambience_started: bool = false
 var _intro_skip_hold: float = 0.0
 var _examined_session_total: int = 0
 var _clock_minutes: int = 21 * 60 + 34
@@ -80,6 +86,7 @@ var _pos_scan_left: float = 0.0
 @onready var _staff_anchor: Marker2D = $StaffDialogueAnchor
 @onready var _clock: Label = $StoryOverlay/Clock
 @onready var _pov: Control = $PovLayer/RootControl
+@onready var _opening_curtain: ColorRect = $OpeningCurtainLayer/OpeningCurtain
 @onready var _noodle_picker: ColorRect = $InteractionHudLayer/NoodlePickerHost
 @onready var _spicy_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/SpicyBtn
 @onready var _chicken_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn
@@ -121,12 +128,12 @@ func _ready() -> void:
 		_fail_story("Không tìm thấy khu vực cửa hàng.")
 		return
 	for dialogue: DialogueSequence in [
-			study_dialogue, study_pov_dialogue, hunger_dialogue, checkout_dialogue, departure_dialogue]:
+			opening_narration_dialogue, study_dialogue, study_pov_dialogue, hunger_dialogue, checkout_dialogue, departure_dialogue]:
 		if dialogue == null or not dialogue.get_validation_error().is_empty():
 			_fail_story("Dữ liệu hội thoại bị thiếu hoặc không hợp lệ.")
 			return
 	_player.global_position = _marker(&"StudySeat")
-	_study_writing = true
+	_study_writing = false
 	_set_seated(true)
 	set_study_pose(&"sit_study")
 	_refresh_store()
@@ -134,9 +141,6 @@ func _ready() -> void:
 	if _atmo != null and _atmo.has_method("set_player_ref"):
 		_atmo.call("set_player_ref", _player)
 	_measured_timings["start_sec"] = _game_clock
-	var sm: Node = get_node_or_null("/root/SoundManager")
-	if sm != null:
-		sm.call("start_store_ambience", 1.8)
 	_begin_opening_timeline()
 
 
@@ -226,47 +230,36 @@ func _process(delta: float) -> void:
 
 
 func _begin_opening_timeline() -> void:
+	_opening_stage = OpeningStage.NARRATION
 	_intro_active = true
 	_intro_elapsed = 0.0
+	_intro_stage_t = 0.0
 	_intro_pen_started = false
 	_intro_page_played = false
 	_intro_rumble_played = false
+	_intro_ambience_started = false
 	_intro_skip_hold = 0.0
+	_study_writing = false
 	_presentation = &"study"
 	_lock_story()
 	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Control
 	if pb != null:
 		pb.hide()
-	_transition.set_manual_blackout(1.0)
+	_transition.set_manual_blackout(0.0)
+	if is_instance_valid(_opening_curtain):
+		_opening_curtain.color.a = 1.0
+		_opening_curtain.show()
 	_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
+	_router.context = SessionInputRouter.InputContext.DIALOGUE
+	if not _ui.show_dialogue(opening_narration_dialogue):
+		_fail_story("Không thể phát lời dẫn mở đầu.")
 
 
 func _process_opening_timeline(delta: float) -> void:
+	if get_tree().paused:
+		return
 	_intro_elapsed += delta
-	if _intro_elapsed < OPEN_BLACK_HOLD:
-		_transition.set_manual_blackout(1.0)
-	elif _intro_elapsed < OPEN_FADE_IN_END:
-		var t: float = (_intro_elapsed - OPEN_BLACK_HOLD) / (OPEN_FADE_IN_END - OPEN_BLACK_HOLD)
-		# Smooth ease-in from darkness so 2.2s stays visibly dim (~55% dimmed) before full brightness
-		_transition.set_manual_blackout(pow(1.0 - clampf(t, 0.0, 1.0), 0.72))
-	else:
-		_transition.set_manual_blackout(0.0)
-	if not _intro_pen_started and _intro_elapsed >= OPEN_BLACK_HOLD and _study_writing:
-		_intro_pen_started = true
-		var sm_pen: Node = get_node_or_null("/root/SoundManager")
-		if sm_pen != null:
-			sm_pen.call("start_pen_write", -16.0, 0.70)
-	if not _intro_page_played and _intro_elapsed >= OPEN_PAGE_TURN_AT:
-		_intro_page_played = true
-		_play_sfx(&"page_turn", -13.0)
-	if _study_writing and _intro_elapsed >= OPEN_WRITING_STOP_AT:
-		_study_writing = false
-		var sm_pen_stop: Node = get_node_or_null("/root/SoundManager")
-		if sm_pen_stop != null:
-			sm_pen_stop.call("stop_pen_write", 0.30)
-	if not _intro_rumble_played and _intro_elapsed >= OPEN_RUMBLE_AT:
-		_intro_rumble_played = true
-		_play_sfx(&"stomach_rumble", -13.0, 0.98)
+	_intro_stage_t += delta
 	var hold_skip: bool = (
 		Input.is_action_pressed("interact")
 		or Input.is_action_pressed("dialogue_advance")
@@ -279,22 +272,88 @@ func _process_opening_timeline(delta: float) -> void:
 			return
 	else:
 		_intro_skip_hold = 0.0
-	if _intro_elapsed >= OPEN_DIALOGUE_AT:
-		skip_opening_intro()
+
+	match _opening_stage:
+		OpeningStage.BLACK_PEN:
+			if is_instance_valid(_opening_curtain):
+				_opening_curtain.color.a = 1.0
+				_opening_curtain.show()
+			if _intro_stage_t >= OPEN_POST_NARR_BLACK:
+				_study_writing = true
+				if not _intro_pen_started:
+					_intro_pen_started = true
+					var sm_pen: Node = get_node_or_null("/root/SoundManager")
+					if sm_pen != null:
+						sm_pen.call("start_pen_write", -18.0, 1.20)
+				if not _intro_ambience_started:
+					_intro_ambience_started = true
+					var sm_amb: Node = get_node_or_null("/root/SoundManager")
+					if sm_amb != null:
+						sm_amb.call("start_store_ambience", 2.6)
+			if _intro_stage_t >= OPEN_PEN_BEFORE_FADE:
+				_opening_stage = OpeningStage.FADE_IN_POV
+				_intro_stage_t = 0.0
+		OpeningStage.FADE_IN_POV:
+			var frac: float = clampf(_intro_stage_t / OPEN_FADE_IN_DUR, 0.0, 1.0)
+			if is_instance_valid(_opening_curtain):
+				_opening_curtain.color.a = pow(1.0 - frac, 0.78)
+				_opening_curtain.visible = _opening_curtain.color.a > 0.005
+			if _intro_stage_t >= OPEN_FADE_IN_DUR:
+				if is_instance_valid(_opening_curtain):
+					_opening_curtain.color.a = 0.0
+					_opening_curtain.hide()
+				_opening_stage = OpeningStage.WRITING_HOLD
+				_intro_stage_t = 0.0
+		OpeningStage.WRITING_HOLD:
+			if not _intro_page_played and _intro_stage_t >= OPEN_PAGE_TURN_IN_HOLD:
+				_intro_page_played = true
+				_play_sfx(&"page_turn", -13.0)
+			if _intro_stage_t >= OPEN_WRITING_HOLD:
+				_study_writing = false
+				var sm_pen_stop: Node = get_node_or_null("/root/SoundManager")
+				if sm_pen_stop != null:
+					sm_pen_stop.call("stop_pen_write", 0.30)
+				_opening_stage = OpeningStage.PEN_STOP_PAUSE
+				_intro_stage_t = 0.0
+		OpeningStage.PEN_STOP_PAUSE:
+			if _intro_stage_t >= OPEN_PEN_STOP_PAUSE:
+				_opening_stage = OpeningStage.MINH_DIALOGUE
+				_intro_stage_t = 0.0
+				_play_dialogue(PrologueSequence.STORE_STUDY_POV, study_pov_dialogue)
 
 
 func skip_opening_intro() -> void:
-	if not _intro_active:
+	if not _intro_active and _opening_stage == OpeningStage.NONE:
 		return
+	if is_instance_valid(_ui) and _ui.has_method("record_backlog_entry"):
+		for seq: DialogueSequence in [opening_narration_dialogue, study_pov_dialogue]:
+			if seq == null:
+				continue
+			for ln: DialogueLine in seq.lines:
+				var spk_lbl: String = "Lời dẫn" if ln.line_type == DialogueLine.LineType.NARRATION else ln.speaker
+				_ui.record_backlog_entry(_get_current_clock_str(), spk_lbl, ln.text)
+	_opening_stage = OpeningStage.NONE
 	_intro_active = false
 	_study_writing = false
 	var sm_skip: Node = get_node_or_null("/root/SoundManager")
 	if sm_skip != null:
 		sm_skip.call("stop_pen_write", 0.18)
+		if not _intro_ambience_started:
+			_intro_ambience_started = true
+			sm_skip.call("start_store_ambience", 1.2)
 	_transition.set_manual_blackout(0.0)
-	if not _pov_ctrl.mode == &"study":
-		_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
-	_play_dialogue(PrologueSequence.STORE_STUDY_POV, study_pov_dialogue)
+	if is_instance_valid(_opening_curtain):
+		_opening_curtain.color.a = 0.0
+		_opening_curtain.hide()
+	if is_instance_valid(_ui) and _ui.has_method("force_close_dialogue"):
+		_ui.force_close_dialogue()
+	_sequence.cancel()
+	_pov_ctrl.hide_pov()
+	_play_cue(PrologueSequence.STORE_STAND, STAND_TIME)
+
+
+func get_opening_stage() -> int:
+	return int(_opening_stage)
 
 
 func get_opening_elapsed() -> float:
@@ -362,6 +421,11 @@ func _build_stage_label() -> String:
 
 
 func _on_dialogue_finished(dialogue_id: StringName) -> void:
+	if _opening_stage == OpeningStage.NARRATION and dialogue_id == &"store_opening_narration":
+		_opening_stage = OpeningStage.BLACK_PEN
+		_intro_stage_t = 0.0
+		_router.context = SessionInputRouter.InputContext.SCRIPTED
+		return
 	super._on_dialogue_finished(dialogue_id)
 	if not _ui.is_dialogue_active() and _atmo != null and _atmo.has_method("set_talking_npc"):
 		_atmo.call("set_talking_npc", &"")
@@ -370,18 +434,26 @@ func _on_dialogue_finished(dialogue_id: StringName) -> void:
 func apply_checkpoint(data: Dictionary) -> void:
 	if data.is_empty():
 		return
+	_opening_stage = OpeningStage.NONE
 	_intro_active = false
 	_intro_pen_started = false
+	_intro_ambience_started = true
 	_transition.set_manual_blackout(0.0)
+	if is_instance_valid(_opening_curtain):
+		_opening_curtain.color.a = 0.0
+		_opening_curtain.hide()
+	var sm_ckpt: Node = get_node_or_null("/root/SoundManager")
+	if sm_ckpt != null:
+		sm_ckpt.call("stop_pen_write", 0.05)
+		sm_ckpt.call("start_store_ambience", 1.2)
 	_active_story_sequence = &""
 	_fade_purpose = &""
 	_presentation = &""
 	_study_writing = false
 	_sequence.cancel()
 	_transition.cancel()
-	while _ui.is_dialogue_active():
-		_ui._dialogue_box.finish_typing()
-		_ui.advance_dialogue()
+	if is_instance_valid(_ui) and _ui.has_method("force_close_dialogue"):
+		_ui.force_close_dialogue()
 	_progress.reset()
 	var steps_var: Variant = data.get("steps", [])
 	if steps_var is Array:
@@ -612,7 +684,11 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 	if line == null:
 		return
 	if is_instance_valid(_ui) and _ui.has_method("record_backlog_entry"):
-		_ui.record_backlog_entry(_get_current_clock_str(), line.speaker, line.text)
+		var spk_label: String = "Lời dẫn" if line.line_type == DialogueLine.LineType.NARRATION else line.speaker
+		_ui.record_backlog_entry(_get_current_clock_str(), spk_label, line.text)
+	if _active_story_sequence == PrologueSequence.STORE_STUDY_POV and line.line_id == &"store_study_pov_04" and not _intro_rumble_played:
+		_intro_rumble_played = true
+		_play_sfx(&"stomach_rumble", -13.0, 0.98)
 	if _active_story_sequence == PrologueSequence.STORE_STUDY:
 		if line.line_id == &"store_study_01":
 			_study_writing = false
@@ -651,6 +727,8 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 			_study_writing = false
 			_start_fade(&"pov_enter_out", true)
 		PrologueSequence.STORE_STUDY_POV:
+			_opening_stage = OpeningStage.NONE
+			_intro_active = false
 			_start_fade(&"pov_exit_out", true)
 		PrologueSequence.STORE_HUNGER:
 			_play_cue(PrologueSequence.STORE_STAND, STAND_TIME)
@@ -1103,9 +1181,15 @@ func _restart_story() -> void:
 	if _router.exiting:
 		return
 	_router.exiting = true
+	_opening_stage = OpeningStage.NONE
 	_intro_active = false
 	_intro_pen_started = false
 	_transition.set_manual_blackout(0.0)
+	if is_instance_valid(_opening_curtain):
+		_opening_curtain.color.a = 0.0
+		_opening_curtain.hide()
+	if is_instance_valid(_ui) and _ui.has_method("force_close_dialogue"):
+		_ui.force_close_dialogue()
 	CheckpointManager.clear_checkpoint()
 	_eat_active = false
 	_pov_ctrl.reset_eat_anim()
@@ -1178,6 +1262,7 @@ func _on_title_requested() -> void:
 func _exit_tree() -> void:
 	var sm_exit: Node = get_node_or_null("/root/SoundManager")
 	if sm_exit != null:
+		sm_exit.call("stop_pen_write", 0.05)
 		sm_exit.call("stop_all_ambience")
 
 

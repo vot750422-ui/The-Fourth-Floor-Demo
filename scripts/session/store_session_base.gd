@@ -96,7 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed("dialogue_advance"):
 			get_viewport().set_input_as_handled()
-			_ui.advance_dialogue()
+			_ui.advance_dialogue(true)
 		return
 	if event.is_action_pressed("backlog"):
 		get_viewport().set_input_as_handled()

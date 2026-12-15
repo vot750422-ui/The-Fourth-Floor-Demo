@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Narr1"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_01"
+speaker = ""
+speaker_id = &"narrator"
+text = "Hồi mười tuổi, bạn nghe thấy một giọng nói."
+line_type = 3
+pause_before = 0.55
+speed_mult = 0.78
+hold_extra = 0.35
+
+[sub_resource type="Resource" id="Narr2"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_02"
+speaker = ""
+speaker_id = &"narrator"
+text = "Nó gọi. Rồi nó chờ."
+line_type = 3
+pause_before = 0.3
+speed_mult = 0.76
+hold_extra = 0.35
+
+[sub_resource type="Resource" id="Narr3"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_03"
+speaker = ""
+speaker_id = &"narrator"
+text = "Không ai đáp lại."
+line_type = 3
+pause_before = 0.3
+speed_mult = 0.76
+hold_extra = 0.45
+
+[sub_resource type="Resource" id="Narr4"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_04"
+speaker = ""
+speaker_id = &"narrator"
+text = "Bạn tự bảo mình nghe nhầm."
+line_type = 3
+pause_before = 0.35
+speed_mult = 0.78
+hold_extra = 0.35
+
+[sub_resource type="Resource" id="Narr5"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_05"
+speaker = ""
+speaker_id = &"narrator"
+text = "Tám năm, đủ lâu để bạn tin rằng mình đã nghe nhầm."
+line_type = 3
+pause_before = 0.3
+speed_mult = 0.78
+hold_extra = 0.5
+
+[sub_resource type="Resource" id="Narr6"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_06"
+speaker = ""
+speaker_id = &"narrator"
+text = "Có những tiếng gọi không biến mất."
+line_type = 3
+pause_before = 1.25
+speed_mult = 0.72
+hold_extra = 0.55
+
+[sub_resource type="Resource" id="Narr7"]
+script = ExtResource("2_line")
+line_id = &"opening_narr_07"
+speaker = ""
+speaker_id = &"narrator"
+text = "Chúng chỉ chờ đến ngày bạn quay lại."
+line_type = 3
+pause_before = 0.4
+speed_mult = 0.72
+hold_extra = 0.75
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_opening_narration"
+playback_mode = 1
+lines = Array[ExtResource("2_line")]([SubResource("Narr1"), SubResource("Narr2"), SubResource("Narr3"), SubResource("Narr4"), SubResource("Narr5"), SubResource("Narr6"), SubResource("Narr7")])
