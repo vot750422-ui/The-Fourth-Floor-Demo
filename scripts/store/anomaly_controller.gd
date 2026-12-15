@@ -1,13 +1,16 @@
 class_name AnomalyController
 extends RefCounted
-## Orchestrates escalating late-night environmental & narrative anomalies without jumpscares.
+## Reusable atmospheric anomaly & natural customer-departure coordinator.
+## Supernatural anomalies are disabled inside the ordinary late-night store demo
+## and reserved for later post-store chapters (road home / dorm lobby / 4th floor).
 
+const STORE_ANOMALIES_ENABLED: bool = false
 const CROSSING_CAR_X: float = 760.0
 const PHANTOM_DOOR_X: float = 920.0
 const PHANTOM_DOOR_TWITCH_PX: float = 5.0
 const LED_FAIL_INDEX: int = 4
 
-var receipt_2217_printed: bool = false
+var receipt_printed: bool = false
 var crossing_car_done: bool = false
 var phantom_door_done: bool = false
 var staff_repeat_dialogue: DialogueSequence
@@ -18,7 +21,7 @@ func _init() -> void:
 
 
 func reset() -> void:
-	receipt_2217_printed = false
+	receipt_printed = false
 	crossing_car_done = false
 	phantom_door_done = false
 
@@ -42,6 +45,8 @@ func check_crossing_beats(
 		progress: PrologueProgress,
 		store_area: Node2D
 ) -> void:
+	if not STORE_ANOMALIES_ENABLED:
+		return
 	if not crossing_car_done and progress.has_completed(PrologueProgress.STORE_INTRO_DONE) and player_x > CROSSING_CAR_X:
 		crossing_car_done = true
 		_play_sfx(store_area, &"door_slide", -18.0, 0.72)
@@ -50,25 +55,26 @@ func check_crossing_beats(
 		_trigger_phantom_exit_door(store_area)
 
 
-func handle_eat_bite_anomaly(
+func handle_eat_bite_departure(
 		bite_idx: int,
 		store_area: Node2D,
 		pov: PovController,
-		atmo: Node
+		_atmo: Node
 ) -> void:
 	if bite_idx == 2:
-		_depart_customer_gradually(store_area, "Furnishings/NpcFreshFoodCustomer", pov, &"_npc_freshfood", -12.0)
+		_depart_customer_naturally(store_area, "Furnishings/NpcFreshFoodCustomer", pov, &"_npc_freshfood", -13.0)
 	elif bite_idx == 4:
-		_depart_customer_gradually(store_area, "Furnishings/NpcCoolerCustomer", pov, &"_npc_cooler", -10.0)
-		if atmo != null and atmo.has_method("kill_led_panel"):
-			atmo.call("kill_led_panel", LED_FAIL_INDEX, true)
+		_depart_customer_naturally(store_area, "Furnishings/NpcCoolerCustomer", pov, &"_npc_cooler", -11.0)
 
 
 func apply_world_effect(effect: StringName, atmo: Node) -> void:
 	if effect.is_empty():
 		return
-	if effect == &"receipt_2217":
-		receipt_2217_printed = true
+	if effect == &"receipt_printed":
+		receipt_printed = true
+		return
+	if not STORE_ANOMALIES_ENABLED:
+		return
 	if atmo != null and atmo.has_method("apply_world_effect"):
 		atmo.call("apply_world_effect", effect)
 
@@ -84,7 +90,7 @@ func set_store_customers_visible(store_area: Node2D, pov: PovController, show_cu
 		pov.set_customers_visible(show_customers)
 
 
-func _depart_customer_gradually(
+func _depart_customer_naturally(
 		store_area: Node2D,
 		world_rel: String,
 		pov: PovController,
@@ -96,9 +102,12 @@ func _depart_customer_gradually(
 	if pov != null:
 		var pov_node: Sprite2D = pov.get(pov_field) as Sprite2D
 		if is_instance_valid(pov_node) and pov_node.visible:
+			var start_x: float = pov_node.position.x
 			var tw := store_area.create_tween()
+			tw.set_parallel(true)
+			tw.tween_property(pov_node, "position:x", start_x + 92.0, 1.35)
 			tw.tween_property(pov_node, "modulate:a", 0.0, 1.35)
-			tw.tween_callback(pov_node.hide)
+			tw.chain().tween_callback(pov_node.hide)
 	if is_instance_valid(store_area):
 		var wn: Node = store_area.get_node_or_null(world_rel)
 		if wn is CanvasItem:

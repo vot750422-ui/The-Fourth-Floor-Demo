@@ -4,6 +4,7 @@ extends Node2D
 
 @export var ambient_tint: Color = Color(0.84, 0.87, 0.90, 1.0)
 
+const ENABLE_STORE_ANOMALIES: bool = false
 # Exact measured X_world centers of the 8 recessed LED ceiling panels in store_ceiling_led_panels.png
 const LED_PANEL_XS: Array[float] = [57.5, 293.0, 525.0, 700.5, 898.0, 1074.0, 1306.0, 1536.0]
 
@@ -144,8 +145,20 @@ func _ready() -> void:
 		if freshfood_node is Sprite2D:
 			_freshfood_npc_sprite = freshfood_node as Sprite2D
 			_fresh_base_x = _freshfood_npc_sprite.position.x
-	_build_cctv_and_reflection_anomalies()
-	_build_world_change_overlays()
+	if ENABLE_STORE_ANOMALIES:
+		_build_cctv_and_reflection_anomalies()
+		_build_world_change_overlays()
+	else:
+		# Exterior glass darkness overlay clipped cleanly inside lower exit door glass panes (below EXIT header)
+		var glass_dark := ColorRect.new()
+		glass_dark.name = "ExteriorNightGlass"
+		glass_dark.position = Vector2(1466, 154)
+		glass_dark.size = Vector2(84, 138)
+		glass_dark.color = Color(0.02, 0.05, 0.12, 0.34)
+		glass_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glass_dark.z_index = 0
+		add_child(glass_dark)
+		_outside_night_tint = glass_dark
 
 
 func _build_world_change_overlays() -> void:
@@ -187,7 +200,7 @@ func _build_world_change_overlays() -> void:
 
 
 func apply_world_effect(effect_id: StringName) -> void:
-	if effect_id.is_empty():
+	if not ENABLE_STORE_ANOMALIES or effect_id.is_empty():
 		return
 	var first_time: bool = not bool(_world_effects.get(effect_id, false))
 	_world_effects[effect_id] = true
@@ -311,6 +324,8 @@ func set_night_stage(stage: StringName) -> void:
 
 
 func kill_led_panel(index: int, play_sound: bool = true) -> void:
+	if not ENABLE_STORE_ANOMALIES:
+		return
 	if _led_dead.get(index, false):
 		return
 	_led_dead[index] = true
@@ -333,7 +348,7 @@ func get_cctv_delayed_x() -> float:
 
 
 func _update_npc_proximity_reactions(delta: float, px: float) -> void:
-	if absf(px - 519.0) <= 52.0:
+	if ENABLE_STORE_ANOMALIES and absf(px - 519.0) <= 52.0:
 		_bar_near_time += delta
 		if _bar_near_time >= 5.0 and not _npc_scroll_muted:
 			apply_world_effect(&"freeze_bar_npc")
@@ -373,36 +388,36 @@ func _process(delta: float) -> void:
 	for led: Sprite2D in _cctv_leds:
 		led.modulate.a = (0.45 if red_flicker else 0.90) * strength
 
-	# Record player X history for 2.5s CCTV delay and 0.6s glass reflection lag
+	# Record player X history only when store anomalies are explicitly enabled
 	if is_instance_valid(_player_ref):
 		var px: float = _player_ref.global_position.x
-		_pos_history.append(Vector2(_world_clock, px))
-		while _pos_history.size() > 2 and _world_clock - _pos_history[0].x > 2.6:
-			_pos_history.pop_front()
-		var target_t_cctv: float = _world_clock - 2.5
-		for item: Vector2 in _pos_history:
-			if item.x <= target_t_cctv:
-				_cctv_delayed_world_x = item.y
-		if is_instance_valid(_cctv_dot):
-			var norm_x: float = clampf((_cctv_delayed_world_x - 100.0) / 1400.0, 0.0, 1.0)
-			_cctv_dot.position.x = roundf(lerpf(2.0, 25.0, norm_x))
+		if ENABLE_STORE_ANOMALIES:
+			_pos_history.append(Vector2(_world_clock, px))
+			while _pos_history.size() > 2 and _world_clock - _pos_history[0].x > 2.6:
+				_pos_history.pop_front()
+			var target_t_cctv: float = _world_clock - 2.5
+			for item: Vector2 in _pos_history:
+				if item.x <= target_t_cctv:
+					_cctv_delayed_world_x = item.y
+			if is_instance_valid(_cctv_dot):
+				var norm_x: float = clampf((_cctv_delayed_world_x - 100.0) / 1400.0, 0.0, 1.0)
+				_cctv_dot.position.x = roundf(lerpf(2.0, 25.0, norm_x))
 
-		_refl_history.append(Vector2(_world_clock, px))
-		while _refl_history.size() > 2 and _world_clock - _refl_history[0].x > 0.7:
-			_refl_history.pop_front()
-		if is_instance_valid(_exit_reflection):
-			var lag_x: float = px
-			for r_item: Vector2 in _refl_history:
-				if r_item.x <= _world_clock - 0.60:
-					lag_x = r_item.y
-			var near_glass: bool = px > 1360.0 and px < 1545.0
-			_exit_reflection.position.x = clampf(lag_x + 12.0, 1468.0, 1516.0)
-			_exit_reflection.modulate.a = 0.34 if near_glass else 0.0
+			_refl_history.append(Vector2(_world_clock, px))
+			while _refl_history.size() > 2 and _world_clock - _refl_history[0].x > 0.7:
+				_refl_history.pop_front()
+			if is_instance_valid(_exit_reflection):
+				var lag_x: float = px
+				for r_item: Vector2 in _refl_history:
+					if r_item.x <= _world_clock - 0.60:
+						lag_x = r_item.y
+				var near_glass: bool = px > 1360.0 and px < 1545.0
+				_exit_reflection.position.x = clampf(lag_x + 12.0, 1468.0, 1516.0)
+				_exit_reflection.modulate.a = 0.34 if near_glass else 0.0
 		_update_npc_proximity_reactions(delta, px)
 
 	# Subtle breathing/music body-bob + phone scroll + blink on NPC #1 bar student (4.2s loop)
-	# Freeze dead still if inspected/stared at or intermittently after 22:17
-	if _npc_scroll_muted or (_night_stage == &"after_2217" and fposmod(_world_clock, 12.0) > 4.2):
+	if _npc_scroll_muted:
 		for spr: Sprite2D in _bar_npc_sprites:
 			if is_instance_valid(spr):
 				spr.frame = 0
@@ -429,47 +444,41 @@ func _process(delta: float) -> void:
 			if is_instance_valid(spr):
 				spr.frame = npc_frame
 
-	# Subtle breathing + hair sway + reaching to browse drink cooler on NPC #2 (5.6s loop; freezes unnaturally post-22:17)
+	# Subtle breathing + hair sway + reaching to browse drink cooler on NPC #2 (5.6s loop)
 	if is_instance_valid(_cooler_npc_sprite):
-		if _night_stage == &"after_2217" and fposmod(_world_clock, 11.0) > 4.0:
-			_cooler_npc_sprite.frame = 0
+		var c_t: float = fposmod(_blink_time + 1.35, 5.6)
+		var c_frame: int = 0
+		if c_t < 1.25:
+			c_frame = 0
+		elif c_t < 2.15:
+			c_frame = 1
+		elif c_t < 2.95:
+			c_frame = 0
+		elif c_t < 4.25:
+			c_frame = 2
+		elif c_t < 4.95:
+			c_frame = 3
 		else:
-			var c_t: float = fposmod(_blink_time + 1.35, 5.6)
-			var c_frame: int = 0
-			if c_t < 1.25:
-				c_frame = 0
-			elif c_t < 2.15:
-				c_frame = 1
-			elif c_t < 2.95:
-				c_frame = 0
-			elif c_t < 4.25:
-				c_frame = 2
-			elif c_t < 4.95:
-				c_frame = 3
-			else:
-				c_frame = 0
-			_cooler_npc_sprite.frame = c_frame
+			c_frame = 0
+		_cooler_npc_sprite.frame = c_frame
 
 	# Subtle breathing + reaching to browse Fresh Food display on NPC #3 (6.2s loop, staggered phase)
 	if is_instance_valid(_freshfood_npc_sprite):
-		if _night_stage == &"after_2217" and fposmod(_world_clock, 13.0) > 4.5:
-			_freshfood_npc_sprite.frame = 0
+		var f_t: float = fposmod(_blink_time + 3.10, 6.2)
+		var f_frame: int = 0
+		if f_t < 1.45:
+			f_frame = 0
+		elif f_t < 2.40:
+			f_frame = 1
+		elif f_t < 3.30:
+			f_frame = 0
+		elif f_t < 4.75:
+			f_frame = 2
+		elif f_t < 5.50:
+			f_frame = 3
 		else:
-			var f_t: float = fposmod(_blink_time + 3.10, 6.2)
-			var f_frame: int = 0
-			if f_t < 1.45:
-				f_frame = 0
-			elif f_t < 2.40:
-				f_frame = 1
-			elif f_t < 3.30:
-				f_frame = 0
-			elif f_t < 4.75:
-				f_frame = 2
-			elif f_t < 5.50:
-				f_frame = 3
-			else:
-				f_frame = 0
-			_freshfood_npc_sprite.frame = f_frame
+			f_frame = 0
+		_freshfood_npc_sprite.frame = f_frame
 
 
 func _add_point_light(

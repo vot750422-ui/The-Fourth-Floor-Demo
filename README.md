@@ -9,9 +9,9 @@ Bản demo mở đầu của dự án game kinh dị tâm lý 2D Pixel Art **The
 ## Phạm vi bản demo
 - **Màn hình tiêu đề trực tiếp** tại cửa hàng đêm, hỗ trợ **Tiếp tục** (checkpoint tự động), **Bắt đầu**, **Cài đặt**, và **Thoát**.
 - **Không gian cửa hàng thống nhất mật độ pixel 1×** (`640 × 360` viewport scale nguyên) kèm chuyển động **4 hướng** + Y-sort theo chân + bóng tiếp xúc.
-- **Chuỗi tương tác trọn vẹn**: ngồi giải bài tại bàn (`POV`) → chọn 1 trong 2 vị mì (`Mì Cay Hải Sản 18.000đ` / `Mì Gà Nấm Thanh 15.000đ`) → quét mã POS tại quầy → giữ `E` `1.9s` trụng nước sôi → thưởng thức 5 miếng ăn (`POV`) → biến cố lúc `22:17` → khoảng lặng → bước ra cửa kính và móc câu tầng bốn.
+- **Chuỗi tương tác trọn vẹn**: ngồi giải bài tại bàn (`POV`) → chọn 1 trong 2 vị mì (`Mì Cay Hải Sản 18.000đ` / `Mì Gà Nấm Thanh 15.000đ`) → quét mã POS tại quầy → giữ `E` `1.9s` trụng nước sôi → thưởng thức 5 miếng ăn (`POV`) → thu dọn đồ lúc `22:17` → bước ra cửa rời cửa hàng.
 - **Điện thoại diegetic 4 tab** (*Tin nhắn*, *Ghi chú*, *Hóa đơn*, *Ảnh*) cập nhật theo thời gian thực.
-- **6+ điểm kiểm tra lần hai thay đổi thế giới** và nhiều chi tiết bất thường không dùng jumpscare rẻ tiền.
+- **Tương tác & quan sát đời thường**: kiểm tra các kệ, tủ lạnh, tủ bánh bao, thùng phân loại với câu thoại thay đổi theo lần kiểm tra và trạng thái bữa ăn.
 
 ---
 

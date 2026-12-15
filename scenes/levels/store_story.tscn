@@ -25,7 +25,6 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/empty_cup_640.png" id="27_empty_cup_pov"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/eat_hands_640_sheet.png" id="28_eat_hands_pov"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/phone_2217_640_sheet.png" id="29_phone_2217_hand_pov"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ending_4f_elevator_hook.png" id="30_hook_4f"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_640/eat_chicken_640_sheet.png" id="31_chicken_pov_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_picker"]
@@ -438,7 +437,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("30_hook_4f")
 expand_mode = 1
 stretch_mode = 6
 
@@ -458,7 +456,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 0.98)
 theme_override_font_sizes/font_size = 15
-text = "Đừng bấm tầng 4."
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 

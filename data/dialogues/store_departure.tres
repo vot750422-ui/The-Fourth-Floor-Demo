@@ -24,7 +24,7 @@ script = ExtResource("2_line")
 line_id = &"store_departure_03"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Muộn rồi. Thu dọn đồ rồi về ký túc xá thôi."
+text = "Muộn rồi. Thu dọn đồ rồi về thôi."
 line_type = 1
 
 [resource]

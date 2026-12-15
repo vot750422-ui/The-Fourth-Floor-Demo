@@ -13,9 +13,6 @@ const SILENCE_HOLD_TIME: float = 6.00
 const PHONE_TABLE_LIT_DELAY: float = 0.50
 const POS_SCAN_DURATION: float = 0.50
 const PICKUP_CUE_DURATION: float = 0.50
-const HOOK_PHONE_MSG_DURATION: float = 2.20
-const HOOK_ELEVATOR_REVEAL_DURATION: float = 3.00
-const HOOK_BLACK_SILENCE_DURATION: float = 0.85
 const STAND_UP_TARGET_OFFSET: Vector2 = Vector2(-46.0, 14.0)
 const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(118.0, -112.0)
 
@@ -44,8 +41,6 @@ var _examine_counts: Dictionary[StringName, int] = {}
 var _eat_active: bool = false
 var _eat_bites_done: int = 0
 var _silence_hold_left: float = 0.0
-var _hook_stage: int = -1
-var _hook_timer: float = 0.0
 var _game_clock: float = 0.0
 var _measured_timings: Dictionary = {}
 var _pour_active: bool = false
@@ -167,8 +162,6 @@ func _process(delta: float) -> void:
 			_measured_timings["silence_end_sec"] = _game_clock
 			_presentation = &""
 			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
-	if _hook_stage >= 0:
-		_process_ending_hook(delta)
 	if _pos_scan_left > 0.0:
 		_pos_scan_left = maxf(0.0, _pos_scan_left - delta)
 		if _pos_scan_left <= 0.0:
@@ -225,7 +218,7 @@ func apply_checkpoint(data: Dictionary) -> void:
 		for s: Variant in steps_var as Array:
 			_progress._completed_steps.append(StringName(str(s)))
 	_progress.selected_noodle_flavor = StringName(str(data.get("flavor", "spicy")))
-	_anomalies.receipt_2217_printed = bool(data.get("receipt_2217", false))
+	_anomalies.receipt_printed = bool(data.get("receipt_printed", data.get("receipt_2217", false)))
 	_pov_ctrl.hide_pov()
 	_set_seated(false)
 	_props_ctrl.reset_standing_visual()
@@ -233,14 +226,8 @@ func apply_checkpoint(data: Dictionary) -> void:
 	_player.global_position = Vector2(float(data.get("player_x", 544.0)), float(data.get("player_y", 329.0)))
 	if _progress.has_completed(PrologueProgress.STORE_EATEN):
 		_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, false)
-		if _atmo != null:
-			if _atmo.has_method("kill_led_panel"):
-				_atmo.call("kill_led_panel", AnomalyController.LED_FAIL_INDEX, false)
-			if _atmo.has_method("set_night_stage"):
-				_atmo.call("set_night_stage", &"after_2217")
-		var sm: Node = get_node_or_null("/root/SoundManager")
-		if sm != null:
-			sm.call("drop_fridge_hum", 0.4)
+		if _atmo != null and _atmo.has_method("set_night_stage"):
+			_atmo.call("set_night_stage", &"after_2217")
 	_progress.progress_changed.emit()
 	_release_story()
 
@@ -252,7 +239,7 @@ func save_checkpoint_now() -> void:
 	CheckpointManager.save_checkpoint({
 		"steps": steps_str,
 		"flavor": String(_progress.selected_noodle_flavor),
-		"receipt_2217": _anomalies.receipt_2217_printed,
+		"receipt_printed": _anomalies.receipt_printed,
 		"player_x": _player.global_position.x,
 		"player_y": _player.global_position.y,
 	})
@@ -303,7 +290,7 @@ func _refresh_store() -> void:
 	_set_action_label("StudyDesk", "Ngồi ăn" if state == PrologueProgress.NoodleState.PREPARED else "Bàn học")
 	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
 	if is_instance_valid(_ui) and _ui.has_method("update_phone_state"):
-		_ui.update_phone_state(int(state), _progress.get_flavor_title(), _progress.get_flavor_price_text(), _anomalies.receipt_2217_printed)
+		_ui.update_phone_state(int(state), _progress.get_flavor_title(), _progress.get_flavor_price_text(), _anomalies.receipt_printed)
 	if _router.is_explore():
 		_feedback.text = ""
 
@@ -431,7 +418,7 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 		PrologueSequence.STORE_PICKUP:
 			_commit_and_release(PrologueProgress.STORE_NOODLES_TAKEN)
 		PrologueSequence.STORE_CHECKOUT:
-			_anomalies.receipt_2217_printed = true
+			_anomalies.receipt_printed = true
 			_commit_and_release(PrologueProgress.STORE_PAID)
 		PrologueSequence.STORE_POUR:
 			var sm_stop: Node = get_node_or_null("/root/SoundManager")
@@ -489,9 +476,6 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 				if _atmo != null and _atmo.has_method("set_night_stage"):
 					_atmo.call("set_night_stage", &"after_2217")
 				_pov_ctrl.set_mode(&"after_eat", _progress.selected_noodle_flavor)
-				var sm_drop: Node = get_node_or_null("/root/SoundManager")
-				if sm_drop != null:
-					sm_drop.call("drop_fridge_hum", 1.2)
 				_meal_dark_hold_left = MEAL_DARK_HOLD_TIME
 		&"meal_in":
 			if not faded_out:
@@ -518,12 +502,15 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 				_fade_purpose = &""
 				_clock.hide()
 				_hook_image.hide()
-				_hook_msg.show()
-				_ending_menu.hide()
+				_hook_msg.hide()
+				_ending_title.text = "THE FOURTH FLOOR"
+				_ending_text.text = "22:17 · Hết bản demo cửa hàng"
+				_ending_text.show()
+				_ending_menu.show()
 				_ending.show()
-				_hook_stage = 0
-				_hook_timer = HOOK_PHONE_MSG_DURATION
-				_play_sfx(&"phone_vibrate", -4.0)
+				var rb: Button = _ending_menu.get_node_or_null("Lines/Restart") as Button
+				if rb != null:
+					rb.grab_focus()
 
 
 func _on_interaction_requested(target: Interactable) -> void:
@@ -556,15 +543,6 @@ func _on_interaction_requested(target: Interactable) -> void:
 	if not _progress.can_complete(step_id):
 		_feedback.text = ""
 		target.flash_prompt()
-		if target.interaction_id == &"store_checkout" and _progress.has_completed(PrologueProgress.STORE_PAID):
-			var c_visit: int = int(_examine_counts.get(&"checkout_repeat", 0))
-			_examine_counts[&"checkout_repeat"] = c_visit + 1
-			if c_visit == 0 and _anomalies.staff_repeat_dialogue != null:
-				_examine_counts[&"store_checkout"] = 1
-				_staff_anchor.global_position = _marker(&"StaffPosition") + STAFF_ANCHOR_OFFSET
-				_ui.set_dialogue_anchor(_staff_anchor)
-				start_dialogue(_anomalies.staff_repeat_dialogue)
-				return
 		_show_store_examine_bark(target.interaction_id)
 		return
 	if not target.interact():
@@ -585,6 +563,9 @@ func _on_interaction_requested(target: Interactable) -> void:
 				return
 			_play_sfx(&"door_chime", -4.0)
 			_play_sfx(&"door_slide", -4.0)
+			var sm_exit_fade: Node = get_node_or_null("/root/SoundManager")
+			if sm_exit_fade != null:
+				sm_exit_fade.call("stop_all_ambience")
 			_start_fade(&"demo_end_out", true)
 
 
@@ -633,7 +614,7 @@ func _try_start_eat_bite() -> void:
 		return
 	_eat_bites_done += 1
 	_pov_ctrl.start_eat_bite()
-	_anomalies.handle_eat_bite_anomaly(_eat_bites_done, _store_area, _pov_ctrl, _atmo)
+	_anomalies.handle_eat_bite_departure(_eat_bites_done, _store_area, _pov_ctrl, _atmo)
 
 
 func _finish_interactive_eat() -> void:
@@ -644,36 +625,6 @@ func _finish_interactive_eat() -> void:
 	_pov_ctrl.set_bite_hint_visible(false)
 	_play_sfx(&"cup_set_down", -4.0)
 	_start_fade(&"meal_out", true)
-
-
-func _process_ending_hook(delta: float) -> void:
-	_hook_timer -= delta
-	if _hook_timer > 0.0:
-		return
-	match _hook_stage:
-		0:
-			_hook_stage = 1
-			_hook_timer = HOOK_ELEVATOR_REVEAL_DURATION
-			_hook_msg.hide()
-			_hook_image.modulate = Color(1, 1, 1, 1)
-			_hook_image.show()
-			_play_sfx(&"elevator_ding", -4.0)
-			var sm: Node = get_node_or_null("/root/SoundManager")
-			if sm != null:
-				sm.call("start_ending_drone")
-		1:
-			_hook_stage = 2
-			_hook_timer = HOOK_BLACK_SILENCE_DURATION
-			_hook_image.hide()
-		2:
-			_hook_stage = -1
-			_ending_title.text = "THE FOURTH FLOOR"
-			_ending_text.text = ""
-			_ending_text.hide()
-			_ending_menu.show()
-			var rb: Button = _ending_menu.get_node_or_null("Lines/Restart") as Button
-			if rb != null:
-				rb.grab_focus()
 
 
 func _open_noodle_picker() -> void:
@@ -795,7 +746,6 @@ func _restart_story() -> void:
 	if is_instance_valid(_pos_badge):
 		_pos_badge.hide()
 	_silence_hold_left = 0.0
-	_hook_stage = -1
 	_meal_dark_hold_left = 0.0
 	_phone_table_lit_timer = 0.0
 	_examine_counts.clear()
@@ -820,7 +770,6 @@ func _fail_story(reason: String) -> void:
 	_active_story_sequence = &""
 	_fade_purpose = &""
 	_eat_active = false
-	_hook_stage = -1
 	_sequence.cancel()
 	_transition.cancel()
 	_lock_story()

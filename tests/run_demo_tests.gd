@@ -43,6 +43,7 @@ func _run() -> void:
 	print("=== T4F Demo Headless Automated Test Suite ===")
 	_test_progress_ordering()
 	_test_dialogue_resources()
+	_test_no_early_lore_in_store_demo()
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
 	await _test_full_e2e_demo_walkthrough()
@@ -93,6 +94,56 @@ func _test_dialogue_resources() -> void:
 		for line: DialogueLine in dlg.lines:
 			_chk(not line.text.strip_edges().is_empty(), "%s line %s has non-empty text" % [path.get_file(), String(line.line_id)])
 			_chk(line.speaker_id in [&"minh", &"staff"], "%s line %s uses valid role speaker_id (%s)" % [path.get_file(), String(line.line_id), String(line.speaker_id)])
+
+
+func _test_no_early_lore_in_store_demo() -> void:
+	var lore_terms: Array[String] = [
+		"tầng 4", "tầng bốn", "thang máy", "bql", "số lạ", "ký túc xá", "ktx", "rờn rợn"
+	]
+	for path: String in [
+		"res://data/dialogues/store_study.tres",
+		"res://data/dialogues/store_study_pov.tres",
+		"res://data/dialogues/store_hunger.tres",
+		"res://data/dialogues/store_checkout.tres",
+		"res://data/dialogues/store_departure.tres",
+	]:
+		var dlg := load(path) as DialogueSequence
+		if dlg == null:
+			continue
+		for line: DialogueLine in dlg.lines:
+			var low: String = line.text.to_lower()
+			var has_lore: bool = false
+			for term: String in lore_terms:
+				if low.contains(term):
+					has_lore = true
+					break
+			_chk(not has_lore, "Dialogue %s:%s contains no early dorm/4F lore" % [path.get_file(), String(line.line_id)])
+
+	var ids: Array[StringName] = [
+		&"store_hot_water", &"store_noodles", &"store_checkout", &"store_desk", &"store_exit",
+		&"store_examine_wc", &"store_examine_trash", &"store_examine_bar_npc",
+		&"store_examine_snack_shelf", &"store_examine_cooler", &"store_examine_drink_shelf",
+		&"store_examine_freshfood", &"store_examine_bun_warmer", &"store_examine_extinguisher",
+	]
+	for id_name: StringName in ids:
+		for st: int in [0, 1, 2, 3, 4]:
+			for vis: int in [1, 2]:
+				for flv: StringName in [&"spicy", &"chicken"]:
+					var entry: Dictionary = ExamineBarkDatabase.query_entry(id_name, st, vis, flv)
+					var lines_var: Variant = entry.get("lines", [])
+					if lines_var is Array:
+						for l_txt: Variant in lines_var as Array:
+							var low_l: String = str(l_txt).to_lower()
+							var hit: bool = false
+							for term: String in lore_terms:
+								if low_l.contains(term):
+									hit = true
+									break
+							_chk(not hit, "Examine %s (s=%d v=%d) has no lore/horror" % [String(id_name), st, vis])
+					var eff: StringName = entry.get("world_effect", &"")
+					_chk(eff in [&"", &"receipt_printed"], "Examine %s has no supernatural world_effect (%s)" % [String(id_name), String(eff)])
+
+	_chk(not AnomalyController.STORE_ANOMALIES_ENABLED, "AnomalyController.STORE_ANOMALIES_ENABLED is false for ordinary store demo")
 
 
 func _test_settings_persistence() -> void:
@@ -265,14 +316,17 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished 5-bite eat (EATEN)")
 	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE), "E2E Step 6: Silence & pack finished (READY_TO_LEAVE)")
 
-	# 7. Walk past counter & exit door -> 4th floor ending hook
+	# 7. Walk past counter & exit door -> minimalist ordinary store exit card
 	player.global_position = Vector2(1490, 329)
 	await _wait_sec(0.12)
 	await _press_action("interact")
-	await _wait_sec(7.2)
+	await _wait_sec(1.2)
 	var end_title: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Title").text
+	var end_sub: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Text").text
 	_chk(progress.has_completed(PrologueProgress.STORE_EXITED), "E2E Step 7a: STORE_EXITED recorded")
 	_chk(story.get_node("CompletionLayer/RootControl/Center").visible and end_title == "THE FOURTH FLOOR", "E2E Step 7b: Minimalist THE FOURTH FLOOR ending reached")
+	_chk(not story.get_node("CompletionLayer/RootControl/HookImage").visible and not story.get_node("CompletionLayer/RootControl/HookMessage").visible, "E2E Step 7c: No 4th-floor elevator hook or strange message")
+	_chk(end_sub == "22:17 · Hết bản demo cửa hàng", "E2E Step 7d: Ordinary 22:17 store demo end caption shown")
 
 	main.queue_free()
 	CheckpointManager.clear_checkpoint()

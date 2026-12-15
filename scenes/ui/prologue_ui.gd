@@ -75,17 +75,23 @@ func _ready() -> void:
 
 func update_phone_state(noodle_state: int, flavor_title: String, price_text: String, receipt_printed: bool) -> void:
 	var eaten: bool = noodle_state >= PrologueProgress.NoodleState.EATEN
+	var prepared: bool = noodle_state >= PrologueProgress.NoodleState.PREPARED
 	var paid: bool = noodle_state >= PrologueProgress.NoodleState.PAID
+	var unpaid: bool = noodle_state >= PrologueProgress.NoodleState.UNPAID
 	if eaten:
 		_phone_clock_str = "22:17"
+	elif prepared:
+		_phone_clock_str = "21:52"
 	elif paid:
 		_phone_clock_str = "21:48"
+	elif unpaid:
+		_phone_clock_str = "21:40"
 	else:
 		_phone_clock_str = "21:34"
 
-	_phone_messages_str = "[20:45] Phòng 302:\nMua thêm đồ ăn đi Minh ơi, khuya căng tin đóng cửa rồi đấy.\n\n[21:10] BQL KTX B4:\nThang máy khu B đang rà soát cảm biến tầng trên sau 22:00."
+	_phone_messages_str = "[20:45] Lâm (Phòng 302):\nMua thêm đồ ăn đi Minh ơi, khuya căng tin đóng cửa rồi đấy.\n\n[21:20] Nhóm Giải tích:\nNhớ nộp bài tập chương 3 trước 8 giờ sáng mai nhé mọi người."
 	if eaten:
-		_phone_messages_str += "\n\n[22:17] Số lạ:\nĐừng bấm tầng 4."
+		_phone_messages_str += "\n\n[22:15] Lâm (Phòng 302):\nVề chưa ông, tôi để cửa khép hờ đấy."
 
 	var note_task: String = "• Giải nốt đề Giải tích\n"
 	match noodle_state:
@@ -98,11 +104,11 @@ func update_phone_state(noodle_state: int, flavor_title: String, price_text: Str
 		PrologueProgress.NoodleState.PREPARED:
 			note_task += "• Về bàn ăn cho nóng."
 		_:
-			note_task += "• 22:17 rồi. Thu dọn đồ về ký túc xá thôi."
+			note_task += "• 22:17 rồi. Thu dọn đồ rồi về thôi."
 	_phone_notes_str = "GHI CHÚ TỐI NAY\n--------------------\n%s" % note_task
 
 	if paid or receipt_printed:
-		_phone_receipt_str = "HÓA ĐƠN BÁN LẺ · M24\n--------------------\nCửa hàng tiện lợi M24\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: 22:17" % [flavor_title, price_text]
+		_phone_receipt_str = "HÓA ĐƠN BÁN LẺ · M24\n--------------------\nCửa hàng tiện lợi M24\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: 21:48" % [flavor_title, price_text]
 	else:
 		_phone_receipt_str = "Chưa có hóa đơn mới nào tối nay."
 

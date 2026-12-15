@@ -99,10 +99,9 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				},
 				{
 					"min_state": paid, "max_state": ate, "visit": 2,
-					"world_effect": &"receipt_2217",
 					"lines": [
-						"Trên tờ hóa đơn mới in lúc nãy ghi giờ... 22:17?",
-						"Bảng giá vẫn sáng trưng, chỉ có ngoài cửa vắng hẳn.",
+						"Tờ hóa đơn in lúc 21:48 còn ấm, kẹp gọn vào túi áo thôi.",
+						"Bảng giá vẫn sáng trưng, giờ này cũng ít người ghé hơn ban ngày.",
 					],
 				},
 			]
@@ -118,12 +117,12 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"min_state": ate, "max_state": ate, "visit": 0,
 					"flavor_filter": &"spicy",
-					"lines": ["Ly mì cay hải sản ăn sạch bách rồi, thu dọn đồ về ký túc xá thôi."],
+					"lines": ["Ly mì cay hải sản ăn sạch bách rồi, dọn vở rồi về thôi."],
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 0,
 					"flavor_filter": &"chicken",
-					"lines": ["Ly mì gà nấm hết nhẵn rồi, thu dọn đồ về ký túc xá thôi."],
+					"lines": ["Ly mì gà nấm hết nhẵn rồi, dọn vở rồi về thôi."],
 				},
 			]
 		&"store_exit":
@@ -131,8 +130,8 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"min_state": none, "max_state": ate, "visit": 0,
 					"lines": [
-						"Ngoài trời khuya lạnh rồi... ăn no đã rồi hẵng bước ra.",
-						"Cửa kính phản chiếu ánh đèn trong tiệm... hình như chậm lại một nhịp?",
+						"Ngoài trời khuya dịu hẳn nắng, đường về chắc mát mẻ lắm.",
+						"Qua lớp kính thấy vỉa hè ngoài kia vắng xe hơn ban tối.",
 					],
 				},
 			]
@@ -141,19 +140,17 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"min_state": none, "max_state": PrologueProgress.NoodleState.PREPARED, "visit": 0,
 					"lines": [
-						"Cửa nhà vệ sinh khoá hờ, bên trong đèn tắt tối om.",
-						"Chưa cần đi, lát về ký túc xá hẵng hay.",
+						"Cửa nhà vệ sinh khoá hờ, chắc nhân viên vừa lau dọn xong ca tối.",
+						"Chưa cần đi, lát về phòng rồi dùng luôn cho tiện.",
 					],
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 1,
-					"world_effect": &"wc_drip",
-					"lines": ["Bên trong có tiếng nước nhỏ giọt đều đều... mà cửa vẫn khóa cứng."],
+					"lines": ["Biển thông báo khóa vệ sinh sau 22:00 vẫn treo trên tay nắm."],
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 2,
-					"world_effect": &"wc_drip",
-					"lines": ["Nước rỉ ra thành vũng nhỏ dưới khe cửa tối om... tự nhiên thấy rờn rợn."],
+					"lines": ["Cửa nhà vệ sinh đóng kín gọn gàng, bên trong đã tắt đèn tiết kiệm điện."],
 				},
 			]
 		&"store_examine_trash":
@@ -168,8 +165,8 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"min_state": ate, "max_state": ate, "visit": 0,
 					"lines": [
-						"Mấy vệt nước sốt vẫn còn đọng dưới miệng thùng phân loại.",
-						"Trong thùng toàn ly mì rỗng của ca tối.",
+						"Trong thùng có thêm mấy ly mì rỗng của khách vừa ăn xong ca khuya.",
+						"Túi rác vẫn gọn, chút nữa tiện tay bỏ ly rỗng vào đúng ngăn luôn.",
 					],
 				},
 			]
@@ -177,20 +174,18 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 			return [
 				{
 					"min_state": none, "max_state": PrologueProgress.NoodleState.PREPARED, "visit": 1,
-					"lines": ["Cậu bạn kia đeo tai nghe cắm mặt vào điện thoại nãy giờ chẳng nhúc nhích."],
+					"lines": ["Cậu bạn kia đeo tai nghe vừa lướt điện thoại vừa gõ nhịp nhẹ theo nhạc."],
 				},
 				{
 					"min_state": none, "max_state": ate, "visit": 2,
-					"world_effect": &"freeze_bar_npc",
 					"lines": [
-						"Đứng nhìn gần mới để ý... ngón tay cậu ta dừng hẳn trên màn hình rồi.",
-						"Cả tiệm còn đúng cậu này với mình thức khuya.",
+						"Chắc cũng đang tranh thủ nghỉ khuya chút rồi mới về.",
+						"Mỗi người một góc tiệm, ngồi vậy lại thấy dễ chịu.",
 					],
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 1,
-					"world_effect": &"freeze_bar_npc",
-					"lines": ["Ngồi bất động từ lúc mình ăn tới giờ... màn hình điện thoại cũng tối thui."],
+					"lines": ["Ngoài cậu bạn này ra, khách lúc nãy đều mua xong rồi về cả."],
 				},
 			]
 		&"store_examine_snack_shelf":
@@ -201,24 +196,22 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				},
 				{
 					"min_state": none, "max_state": ate, "visit": 2,
-					"lines": ["Mấy gói snack hàng trên cùng xếp ngược mặt nhãn vào trong..."],
+					"lines": ["Lát về mà còn đói khuya thì mua gói bánh quy sau, nay ăn mì đủ no rồi."],
 				},
 			]
 		&"store_examine_cooler":
 			return [
 				{
 					"min_state": none, "max_state": PrologueProgress.NoodleState.PREPARED, "visit": 1,
-					"lines": ["Tủ lạnh kêu ù ù mát rượi... chị kia đứng chọn nước lâu ghê."],
+					"lines": ["Tủ lạnh kêu ù ù mát rượi... chị kia đứng chọn nước cũng kỹ ghê."],
 				},
 				{
 					"min_state": none, "max_state": ate, "visit": 2,
-					"world_effect": &"cooler_rotate_can",
-					"lines": ["Khoan... hình như có một lon nước tự xoay mặt nhãn quay ngược vào trong?"],
+					"lines": ["Trà ô long không đường với nước suối xếp gọn từng hàng theo màu."],
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 1,
-					"world_effect": &"cooler_rotate_can",
-					"lines": ["Tủ nước sáng trưng giữa tiệm vắng... một lon ở ngăn giữa quay nhãn vào trong."],
+					"lines": ["Ngăn giữa khuyết một chỗ trống — chắc chị khách lúc nãy vừa lấy chai nước rồi."],
 				},
 			]
 		&"store_examine_drink_shelf":
@@ -244,8 +237,8 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"min_state": ate, "max_state": ate, "visit": 0,
 					"lines": [
-						"Mấy khay cơm nắm trống gần hết, chỉ còn lác đác vài hộp cuối ngày.",
-						"Mặt kính tủ mát lạnh ngắt, chẳng còn hơi ấm.",
+						"Mấy khay cơm nắm vơi gần hết sau đợt giảm giá cuối ngày.",
+						"Anh khách ban nãy lấy hộp cơm cuộn rồi ghé quầy đi về luôn.",
 					],
 				},
 			]
@@ -260,8 +253,7 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 0,
-					"world_effect": &"bun_warmer_dim",
-					"lines": ["Đèn tủ bánh bao tắt rồi... mấy cái bánh bên trong xẹp hẳn xuống."],
+					"lines": ["Tủ bánh bao vẫn tỏa hơi ấm vàng dịu cạnh quầy thu ngân."],
 				},
 			]
 		&"store_examine_extinguisher":
@@ -269,14 +261,13 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"min_state": none, "max_state": PrologueProgress.NoodleState.PREPARED, "visit": 0,
 					"lines": [
-						"Bình chữa cháy đặt ngay lối thoát hiểm, kim đồng hồ vẫn ở vạch xanh.",
-						"Hi vọng tối nay về ký túc xá yên bình, không có chuyện gì...",
+						"Bình chữa cháy đặt gọn ngay lối ra vào, kim đồng hồ vẫn ở vạch xanh.",
+						"Góc này quét dọn sạch sẽ, không có đồ vướng lối đi.",
 					],
 				},
 				{
 					"min_state": ate, "max_state": ate, "visit": 0,
-					"world_effect": &"extinguisher_red",
-					"lines": ["Kim đồng hồ áp suất tụt xuống vạch đỏ rồi... nãy rõ ràng vẫn xanh mà."],
+					"lines": ["Tem kiểm định trên bình chữa cháy vẫn còn hạn dài."],
 				},
 			]
 	return []

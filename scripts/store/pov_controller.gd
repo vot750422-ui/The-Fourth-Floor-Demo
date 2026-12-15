@@ -123,9 +123,11 @@ func set_bite_hint_visible(vis: bool) -> void:
 
 func set_customers_visible(show_customers: bool) -> void:
 	if is_instance_valid(_npc_cooler):
+		_npc_cooler.position = Vector2(101.0, 31.0)
 		_npc_cooler.visible = show_customers
 		_npc_cooler.modulate.a = 1.0 if show_customers else 0.0
 	if is_instance_valid(_npc_freshfood):
+		_npc_freshfood.position = Vector2(173.0, 30.0)
 		_npc_freshfood.visible = show_customers
 		_npc_freshfood.modulate.a = 1.0 if show_customers else 0.0
 
