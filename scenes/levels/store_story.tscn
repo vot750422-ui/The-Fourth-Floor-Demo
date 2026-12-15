@@ -1,0 +1,437 @@
+[gd_scene format=3 uid="uid://bgkv1il7ve7dc"]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/store_graybox.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://jfv5y7hqsp8a" path="res://scenes/levels/store_story.gd" id="2_story"]
+[ext_resource type="Resource" uid="uid://b1pvcsurt06tu" path="res://data/dialogues/store_study.tres" id="3_study"]
+[ext_resource type="Resource" uid="uid://64hsr7x2i8c6" path="res://data/dialogues/store_hunger.tres" id="4_hunger"]
+[ext_resource type="Resource" uid="uid://dl0a7geceuky1" path="res://data/dialogues/store_checkout.tres" id="5_checkout"]
+[ext_resource type="Resource" uid="uid://bspjh7pgy8a57" path="res://data/dialogues/store_departure.tres" id="6_departure"]
+[ext_resource type="Resource" uid="uid://cyph2hhg23y1n" path="res://data/dialogues/store_study_pov.tres" id="7_study_pov"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_study.png" id="17_sit_study"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_frustrated.png" id="18_sit_frustrated"]
+
+[ext_resource type="Texture2D" path="res://assets/props/noodle_cup_closed.png" id="19_cup_closed"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_style_c_bg_960x540.png" id="20_desk_pov_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_style_c_right_hand_sheet.png" id="21_desk_pov_hand"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/npc_cooler_customer_pov_hd1080_sheet.png" id="22_npc_cooler_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/npc_freshfood_customer_pov_hd1080_sheet.png" id="23_npc_freshfood_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_eat_bg_960x540.png" id="24_eat_pov_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_phone_on_table_960x540.png" id="25_phone_table"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_phone_on_table_lit_2217_960x540.png" id="26_phone_table_lit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_noodle_cup_empty_960x540.png" id="27_empty_cup_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_eat_hands_v2_sheet.png" id="28_eat_hands_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_hand_phone_2217_final_sheet.png" id="29_phone_2217_hand_pov"]
+
+[node name="StoreStory" unique_id=864778013 instance=ExtResource("1_base")]
+script = ExtResource("2_story")
+study_dialogue = ExtResource("3_study")
+study_pov_dialogue = ExtResource("7_study_pov")
+hunger_dialogue = ExtResource("4_hunger")
+checkout_dialogue = ExtResource("5_checkout")
+departure_dialogue = ExtResource("6_departure")
+
+[node name="SeatedPose" type="Node2D" parent="Player/Visuals"]
+visible = false
+
+[node name="StudySprite" type="Sprite2D" parent="Player/Visuals/SeatedPose"]
+visible = false
+texture_filter = 1
+z_index = 2
+position = Vector2(-46, -59)
+scale = Vector2(1, 1)
+texture = ExtResource("17_sit_study")
+
+[node name="FrustratedSprite" type="Sprite2D" parent="Player/Visuals/SeatedPose"]
+visible = false
+texture_filter = 1
+z_index = 2
+position = Vector2(-46, -59)
+scale = Vector2(1, 1)
+texture = ExtResource("18_sit_frustrated")
+
+[node name="Legs" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
+polygon = PackedVector2Array(-6, -16, 7, -16, 7, -10, 15, -10, 15, 0, 10, 0, 10, -5, -6, -5)
+color = Color(0.16, 0.24, 0.29, 1)
+
+[node name="Body" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
+polygon = PackedVector2Array(-7, -29, 6, -29, 8, -14, -7, -14)
+color = Color(0.56, 0.65, 0.65, 1)
+
+[node name="Head" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
+polygon = PackedVector2Array(-5, -40, 6, -40, 6, -30, -5, -30)
+color = Color(0.74, 0.65, 0.56, 1)
+
+[node name="Hair" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
+polygon = PackedVector2Array(-6, -42, 6, -42, 6, -37, -6, -37)
+color = Color(0.09, 0.15, 0.18, 1)
+
+[node name="Arm" type="Polygon2D" parent="Player/Visuals/SeatedPose"]
+polygon = PackedVector2Array(3, -27, 15, -27, 15, -23, 3, -23)
+color = Color(0.74, 0.65, 0.56, 1)
+
+[node name="NoodleCup" type="Sprite2D" parent="Player/Visuals"]
+visible = false
+texture_filter = 1
+z_index = 3
+position = Vector2(12, -31)
+scale = Vector2(1, 1)
+texture = ExtResource("19_cup_closed")
+
+[node name="Backpack" type="Polygon2D" parent="Player/Visuals"]
+visible = false
+polygon = PackedVector2Array(-14, -30, -7, -30, -7, -12, -14, -12)
+color = Color(0.36, 0.45, 0.55, 1)
+
+[node name="PourStream" type="Line2D" parent="Player/Visuals"]
+visible = false
+points = PackedVector2Array(12, -41, 12, -31)
+width = 2.0
+default_color = Color(0.30, 0.72, 0.89, 1)
+
+[node name="PoseNote" type="Label" parent="Player" index="4" unique_id=560964006]
+offset_left = -100.0
+offset_top = -78.0
+offset_right = 100.0
+offset_bottom = -60.0
+theme_override_colors/font_color = Color(0.1, 0.29, 0.41, 1)
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+
+[node name="TestOverlay" parent="." index="3"]
+visible = false
+
+[node name="Title" parent="TestOverlay" index="1"]
+text = "P7.3 / CỬA HÀNG · OPENING CINEMATIC BLOCKOUT"
+
+[node name="Controls" parent="TestOverlay" index="2"]
+text = "A/D hoặc ←/→: đi   |   E: tương tác   |   E/Enter: đọc thoại   |   Esc: menu"
+
+[node name="FeedbackPanel" parent="TestOverlay" index="3"]
+anchors_preset = 12
+
+[node name="Feedback" parent="TestOverlay" index="4"]
+anchors_preset = 12
+
+[node name="PhoneButton" parent="UI/RootControl" index="0"]
+visible = false
+mouse_filter = 2
+
+[node name="TransitionController" parent="." index="8"]
+area_scenes = Dictionary[StringName, PackedScene]({})
+
+[node name="StaffDialogueAnchor" type="Marker2D" parent="." index="9" unique_id=1128851566]
+
+[node name="PovLayer" type="CanvasLayer" parent="." index="10" unique_id=1365813588]
+layer = 5
+
+[node name="RootControl" type="Control" parent="PovLayer" index="0" unique_id=1754140163]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Tabletop" type="ColorRect" parent="PovLayer/RootControl" index="0" unique_id=508755720]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.43, 0.31, 0.23, 1)
+
+[node name="Notebook" type="ColorRect" parent="PovLayer/RootControl" index="1" unique_id=454043151]
+visible = false
+layout_mode = 0
+offset_left = 142.0
+offset_top = 28.0
+offset_right = 498.0
+offset_bottom = 238.0
+mouse_filter = 2
+color = Color(0.91, 0.89, 0.8, 1)
+
+[node name="Spine" type="ColorRect" parent="PovLayer/RootControl/Notebook" index="0" unique_id=1481661285]
+layout_mode = 0
+offset_left = 176.0
+offset_right = 180.0
+offset_bottom = 210.0
+mouse_filter = 2
+color = Color(0.53, 0.48, 0.42, 1)
+
+[node name="Writing" type="Label" parent="PovLayer/RootControl/Notebook" index="1" unique_id=686373698]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 28.0
+offset_right = 330.0
+offset_bottom = 166.0
+theme_override_colors/font_color = Color(0.23, 0.31, 0.38, 1)
+theme_override_font_sizes/font_size = 12
+text = "BÀI TẬP
+
+1. Chứng minh...
+__________________
+__________________
+
+2. Tìm điều kiện..."
+
+[node name="DrinkCan" type="ColorRect" parent="PovLayer/RootControl" index="2" unique_id=1801587748]
+visible = false
+layout_mode = 0
+offset_left = 522.0
+offset_top = 66.0
+offset_right = 564.0
+offset_bottom = 132.0
+mouse_filter = 2
+color = Color(0.35, 0.68, 0.78, 1)
+
+[node name="CanHighlight" type="ColorRect" parent="PovLayer/RootControl/DrinkCan" index="0" unique_id=1460844431]
+layout_mode = 0
+offset_left = 7.0
+offset_top = 8.0
+offset_right = 11.0
+offset_bottom = 57.0
+mouse_filter = 2
+color = Color(0.73, 0.9, 0.92, 1)
+
+[node name="Gum" type="ColorRect" parent="PovLayer/RootControl" index="3" unique_id=379963347]
+visible = false
+layout_mode = 0
+offset_left = 78.0
+offset_top = 148.0
+offset_right = 128.0
+offset_bottom = 176.0
+mouse_filter = 2
+color = Color(0.78, 0.55, 0.68, 1)
+
+[node name="RightHand" type="Polygon2D" parent="PovLayer/RootControl" index="4" unique_id=919156094]
+visible = false
+color = Color(0.72, 0.61, 0.52, 1)
+polygon = PackedVector2Array(430, 172, 484, 194, 458, 251, 405, 221)
+
+[node name="Pen" type="Line2D" parent="PovLayer/RootControl" index="5" unique_id=1734402403]
+visible = false
+points = PackedVector2Array(430, 178, 374, 118)
+width = 5.0
+default_color = Color(0.08, 0.15, 0.2, 1)
+
+[node name="DeskBackground" type="TextureRect" parent="PovLayer/RootControl"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("20_desk_pov_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="EatBackground" type="TextureRect" parent="PovLayer/RootControl"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("24_eat_pov_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="NpcFreshFoodCustomerPov" type="Sprite2D" parent="PovLayer/RootControl"]
+texture_filter = 1
+position = Vector2(172.66667, 30)
+scale = Vector2(0.33333334, 0.33333334)
+texture = ExtResource("23_npc_freshfood_pov")
+centered = false
+hframes = 3
+
+[node name="NpcCoolerCustomerPov" type="Sprite2D" parent="PovLayer/RootControl"]
+texture_filter = 1
+position = Vector2(100.666664, 31.333334)
+scale = Vector2(0.33333334, 0.33333334)
+texture = ExtResource("22_npc_cooler_pov")
+centered = false
+hframes = 3
+
+[node name="CoolerFlicker" type="ColorRect" parent="PovLayer/RootControl"]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 116.0
+mouse_filter = 2
+color = Color(0.75, 0.94, 1, 0)
+
+[node name="WritingHand" type="Sprite2D" parent="PovLayer/RootControl"]
+texture_filter = 1
+position = Vector2(346.6667, 200)
+scale = Vector2(0.6666667, 0.6666667)
+texture = ExtResource("21_desk_pov_hand")
+centered = false
+hframes = 4
+
+[node name="PhoneOnTablePov" type="TextureRect" parent="PovLayer/RootControl"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("25_phone_table")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="PhoneOnTableLit2217Pov" type="TextureRect" parent="PovLayer/RootControl"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("26_phone_table_lit")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="EmptyCupPov" type="TextureRect" parent="PovLayer/RootControl"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("27_empty_cup_pov")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="EatHandsPov" type="Sprite2D" parent="PovLayer/RootControl"]
+visible = false
+texture_filter = 1
+position = Vector2(153.33333, 135.33333)
+scale = Vector2(0.6666667, 0.6666667)
+texture = ExtResource("28_eat_hands_pov")
+centered = false
+hframes = 6
+
+[node name="Phone2217HandPov" type="Sprite2D" parent="PovLayer/RootControl"]
+visible = false
+texture_filter = 1
+position = Vector2(0, 96)
+scale = Vector2(0.6666667, 0.6666667)
+texture = ExtResource("29_phone_2217_hand_pov")
+centered = false
+hframes = 2
+
+[node name="PovBadgeBg" type="ColorRect" parent="PovLayer/RootControl"]
+visible = false
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 114.0
+offset_bottom = 32.0
+mouse_filter = 2
+color = Color(0.08, 0.12, 0.16, 0.72)
+
+[node name="PovLabel" type="Label" parent="PovLayer/RootControl" unique_id=606604521]
+visible = false
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 160.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "POV · MẶT BÀN"
+
+[node name="EmptyCup" type="Polygon2D" parent="." index="11" unique_id=1357721765]
+visible = false
+color = Color(0.9, 0.86, 0.75, 1)
+polygon = PackedVector2Array(-4, -8, 4, -8, 3, 0, -3, 0)
+
+[node name="StoryOverlay" type="CanvasLayer" parent="." index="12" unique_id=189114965]
+layer = 20
+
+[node name="Clock" type="Label" parent="StoryOverlay" index="0" unique_id=279975305]
+visible = false
+offset_left = 548.0
+offset_top = 48.0
+offset_right = 620.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.1, 0.29, 0.41, 1)
+theme_override_font_sizes/font_size = 16
+text = "22:17"
+horizontal_alignment = 2
+
+[node name="CompletionLayer" type="CanvasLayer" parent="." index="13" unique_id=267112033]
+layer = 60
+
+[node name="RootControl" type="ColorRect" parent="CompletionLayer" index="0" unique_id=92408974]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.05, 0.07, 0.94)
+
+[node name="Center" type="CenterContainer" parent="CompletionLayer/RootControl" index="0" unique_id=1810106849]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Lines" type="VBoxContainer" parent="CompletionLayer/RootControl/Center" index="0" unique_id=62324024]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="CompletionLayer/RootControl/Center/Lines" index="0" unique_id=360643497]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "KẾT THÚC BẢN DEMO"
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="CompletionLayer/RootControl/Center/Lines" index="1" unique_id=23453747]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Minh bước ra khỏi cửa hàng tiện lợi lúc 22:17.
+Cảm ơn đã trải nghiệm bản demo The Fourth Floor."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Restart" type="Button" parent="CompletionLayer/RootControl/Center/Lines" index="2" unique_id=166898116]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Chơi lại"
+
+[node name="BackToTitle" type="Button" parent="CompletionLayer/RootControl/Center/Lines" index="3" unique_id=166898117]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Về màn hình chính"
+
+[node name="Hint" type="Label" parent="CompletionLayer/RootControl/Center/Lines" index="4" unique_id=327919422]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Esc: mở menu tạm dừng"
+horizontal_alignment = 1
+
+[editable path="UI"]
+
+[editable path="Player"]

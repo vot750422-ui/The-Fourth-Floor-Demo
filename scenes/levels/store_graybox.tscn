@@ -1,0 +1,105 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/store_graybox.gd" id="1_review"]
+[ext_resource type="PackedScene" path="res://scenes/levels/store.tscn" id="2_store"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prologue_ui.tscn" id="4_ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
+[ext_resource type="Script" path="res://scripts/managers/prologue_progress.gd" id="6_progress"]
+[ext_resource type="Script" path="res://scripts/managers/prologue_sequence.gd" id="7_sequence"]
+[ext_resource type="PackedScene" path="res://scenes/main/scene_transition.tscn" id="8_transition"]
+
+[sub_resource type="StyleBoxFlat" id="HeaderStyle"]
+bg_color = Color(0.035, 0.055, 0.075, 0.94)
+
+[node name="StoreGraybox" type="Node2D"]
+process_mode = 1
+script = ExtResource("1_review")
+sequence_test_enabled = false
+
+[node name="AreaContainer" type="Node2D" parent="."]
+
+[node name="Store" parent="AreaContainer" instance=ExtResource("2_store")]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(400, 300)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(400, 180)
+limit_left = -100
+limit_top = 0
+limit_right = 1700
+limit_bottom = 360
+position_smoothing_enabled = false
+
+[node name="TestOverlay" type="CanvasLayer" parent="."]
+
+[node name="Header" type="Panel" parent="TestOverlay"]
+offset_right = 640.0
+offset_bottom = 46.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HeaderStyle")
+
+[node name="Title" type="Label" parent="TestOverlay"]
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 468.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.94, 0.93, 1)
+theme_override_font_sizes/font_size = 12
+text = "P7.1 / CỬA HÀNG GRAYBOX · 1800 × 360"
+
+[node name="Controls" type="Label" parent="TestOverlay"]
+offset_left = 12.0
+offset_top = 24.0
+offset_right = 468.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.66, 0.79, 0.80, 1)
+theme_override_font_sizes/font_size = 10
+text = "A/D hoặc ←/→: đi   |   E: kiểm tra mốc   |   Esc: Pause / Settings"
+
+[node name="FeedbackPanel" type="Panel" parent="TestOverlay"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+offset_bottom = -8.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HeaderStyle")
+
+[node name="Feedback" type="Label" parent="TestOverlay"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -44.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.94, 0.93, 1)
+theme_override_font_sizes/font_size = 10
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ProgressStatus" type="Label" parent="TestOverlay"]
+visible = false
+
+[node name="UI" parent="." instance=ExtResource("4_ui")]
+
+[node name="PauseLayer" parent="." instance=ExtResource("5_pause")]
+
+[node name="Progress" type="Node" parent="."]
+script = ExtResource("6_progress")
+
+[node name="SequenceDirector" type="Node" parent="."]
+script = ExtResource("7_sequence")
+
+[node name="CueTimer" type="Timer" parent="SequenceDirector"]
+one_shot = true
+
+[node name="TransitionController" parent="." instance=ExtResource("8_transition")]
+area_scenes = Dictionary[StringName, PackedScene]({
+&"store": ExtResource("2_store")
+})

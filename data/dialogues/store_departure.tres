@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3 uid="uid://bspjh7pgy8a57"]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Departure1"]
+script = ExtResource("2_line")
+line_id = &"store_departure_01"
+speaker = "Minh"
+text = "No rồi... ấm bụng hẳn."
+line_type = 1
+
+[sub_resource type="Resource" id="DepartureTime"]
+script = ExtResource("2_line")
+line_id = &"store_departure_time"
+text = "22:17"
+line_type = 2
+
+[sub_resource type="Resource" id="Departure3"]
+script = ExtResource("2_line")
+line_id = &"store_departure_03"
+speaker = "Minh"
+text = "Muộn rồi. Thu dọn đồ rồi về ký túc xá thôi."
+line_type = 1
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_departure"
+lines = Array[ExtResource("2_line")]([SubResource("Departure1"), SubResource("DepartureTime"), SubResource("Departure3")])

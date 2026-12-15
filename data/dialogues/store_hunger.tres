@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3 uid="uid://64hsr7x2i8c6"]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Hunger1"]
+script = ExtResource("2_line")
+line_id = &"store_hunger_01"
+speaker = "Minh"
+text = "Đói quá... nãy giờ mải làm bài."
+line_type = 1
+
+[sub_resource type="Resource" id="Hunger2"]
+script = ExtResource("2_line")
+line_id = &"store_hunger_02"
+speaker = "Minh"
+text = "Mua một ly mì ăn rồi làm tiếp vậy."
+line_type = 1
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_hunger"
+lines = Array[ExtResource("2_line")]([SubResource("Hunger1"), SubResource("Hunger2")])

@@ -1,0 +1,160 @@
+{
+  "animation": "walk_right",
+  "frame_width": 64,
+  "frame_height": 128,
+  "columns": 6,
+  "rows": 1,
+  "loop": true,
+  "frame_duration_ms": 120,
+  "ground_y": 123,
+  "source_sha256": "204c422b4bea74a272603e3d9c96790b67939247e20f07e758ce5da6c5365d84",
+  "sheet_sha256": "b232f645bd569508b42faec685c7556dc0644469f6ec618006c49b0243b851c7",
+  "checks": {
+    "source_layer_reconstruction_exact": true,
+    "sheet_384x128_rgba": true,
+    "six_unique_frames": true,
+    "frame_size_64x128": true,
+    "same_palette_as_uploaded_source": true,
+    "binary_alpha": true,
+    "ground_y123_every_frame": true,
+    "head_bob_at_most_1px": true,
+    "head_pixels_preserved": true,
+    "collar_pixels_preserved": true,
+    "emblem_and_pocket_preserved": true,
+    "no_canvas_edge_clipping": true,
+    "gif_six_frames_exact_pixels_and_duration": true,
+    "one_connected_character_each_frame": true
+  },
+  "frames": [
+    {
+      "index": 0,
+      "name": "contact_right",
+      "rect": [
+        0,
+        0,
+        64,
+        128
+      ],
+      "body_offset_y": 0,
+      "bounds": [
+        12,
+        6,
+        53,
+        124
+      ]
+    },
+    {
+      "index": 1,
+      "name": "down_right",
+      "rect": [
+        64,
+        0,
+        64,
+        128
+      ],
+      "body_offset_y": 1,
+      "bounds": [
+        10,
+        7,
+        50,
+        124
+      ]
+    },
+    {
+      "index": 2,
+      "name": "passing_right",
+      "rect": [
+        128,
+        0,
+        64,
+        128
+      ],
+      "body_offset_y": 0,
+      "bounds": [
+        19,
+        6,
+        50,
+        124
+      ]
+    },
+    {
+      "index": 3,
+      "name": "contact_left",
+      "rect": [
+        192,
+        0,
+        64,
+        128
+      ],
+      "body_offset_y": 0,
+      "bounds": [
+        12,
+        6,
+        54,
+        124
+      ]
+    },
+    {
+      "index": 4,
+      "name": "down_left",
+      "rect": [
+        256,
+        0,
+        64,
+        128
+      ],
+      "body_offset_y": 1,
+      "bounds": [
+        9,
+        7,
+        48,
+        124
+      ]
+    },
+    {
+      "index": 5,
+      "name": "passing_left",
+      "rect": [
+        320,
+        0,
+        64,
+        128
+      ],
+      "body_offset_y": 0,
+      "bounds": [
+        18,
+        6,
+        48,
+        124
+      ]
+    }
+  ],
+  "palette": [
+    "#11131D",
+    "#12346F",
+    "#191B26",
+    "#1A2131",
+    "#20222B",
+    "#216ACB",
+    "#252E42",
+    "#292B38",
+    "#354055",
+    "#383B48",
+    "#3D3E49",
+    "#475269",
+    "#478BE0",
+    "#51505A",
+    "#7B8294",
+    "#939DC4",
+    "#A66B50",
+    "#B6C2E3",
+    "#B7BFCE",
+    "#CB8C65",
+    "#D6E1F2",
+    "#E0E5EC",
+    "#EBB18A",
+    "#EDF4FA",
+    "#F7CB9F"
+  ],
+  "method": "Native source-pixel layered animation with integer nearest-neighbor mapping; exact uploaded head, torso, uniform details and corrected shoes retained."
+}

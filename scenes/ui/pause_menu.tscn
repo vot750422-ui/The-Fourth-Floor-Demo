@@ -1,0 +1,220 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="1_pause"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
+bg_color = Color(0.045, 0.065, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.40, 0.70, 0.71, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1_pause")
+
+[node name="RootControl" type="ColorRect" parent="."]
+process_mode = 2
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.005, 0.01, 0.025, 0.88)
+
+[node name="Center" type="CenterContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="RootControl/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="Margin" type="MarginContainer" parent="RootControl/Center/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="Pages" type="VBoxContainer" parent="RootControl/Center/Panel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Menu" type="VBoxContainer" parent="RootControl/Center/Panel/Margin/Pages"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "TẠM DỪNG"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Tiếp tục"
+
+[node name="Settings" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Cài đặt"
+
+[node name="Title" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Về màn hình tiêu đề"
+
+[node name="Hint" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Esc: tiếp tục · A/D hoặc ←/→: đi · E: tương tác"
+horizontal_alignment = 1
+
+[node name="Settings" type="VBoxContainer" parent="RootControl/Center/Panel/Margin/Pages"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "CÀI ĐẶT"
+horizontal_alignment = 1
+
+[node name="Master" type="HBoxContainer" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings/Master"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Âm lượng tổng"
+
+[node name="Slider" type="HSlider" parent="RootControl/Center/Panel/Margin/Pages/Settings/Master"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+value = 100.0
+
+[node name="Music" type="HBoxContainer" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings/Music"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Nhạc"
+
+[node name="Slider" type="HSlider" parent="RootControl/Center/Panel/Margin/Pages/Settings/Music"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+value = 100.0
+
+[node name="Sfx" type="HBoxContainer" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings/Sfx"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Hiệu ứng âm thanh"
+
+[node name="Slider" type="HSlider" parent="RootControl/Center/Panel/Margin/Pages/Settings/Sfx"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+value = 100.0
+
+[node name="DisplayMode" type="HBoxContainer" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings/DisplayMode"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Chế độ hiển thị"
+
+[node name="Mode" type="OptionButton" parent="RootControl/Center/Panel/Margin/Pages/Settings/DisplayMode"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+item_count = 2
+selected = 1
+popup/item_0/text = "Toàn màn hình"
+popup/item_0/id = 0
+popup/item_1/text = "Cửa sổ"
+popup/item_1/id = 1
+
+[node name="Hint" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Áp dụng ngay · Chỉ giữ trong phiên chạy"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Quay lại"
+
+[node name="Confirm" type="VBoxContainer" parent="RootControl/Center/Panel/Margin/Pages"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "VỀ MÀN HÌNH TIÊU ĐỀ?"
+horizontal_alignment = 1
+
+[node name="Warning" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Tiến trình phiên thử sẽ bị xóa.\nPrototype chưa có Save/Load."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Cancel" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Hủy"
+
+[node name="Accept" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Về tiêu đề"

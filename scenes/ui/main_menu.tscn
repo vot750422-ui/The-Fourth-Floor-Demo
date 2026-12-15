@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_menu"]
+
+[node name="MainMenu" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_menu")
+
+[node name="RootControl" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.025, 0.04, 0.06, 1)
+
+[node name="Center" type="CenterContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Lines" type="VBoxContainer" parent="RootControl/Center"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="RootControl/Center/Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.91, 0.88, 1)
+theme_override_font_sizes/font_size = 27
+text = "THE FOURTH FLOOR"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="RootControl/Center/Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.69, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "PROLOGUE DEMO · CỬA HÀNG TIỆN LỢI"
+horizontal_alignment = 1
+
+[node name="Start" type="Button" parent="RootControl/Center/Lines"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "Bắt đầu"
+
+[node name="Quit" type="Button" parent="RootControl/Center/Lines"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "Thoát game"

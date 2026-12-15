@@ -1,0 +1,1719 @@
+[gd_scene format=3 uid="uid://d4gbh42guiaes"]
+
+[ext_resource type="Script" uid="uid://dnf7ka1r01204" path="res://scenes/levels/prologue_area.gd" id="1_area"]
+[ext_resource type="PackedScene" path="res://scenes/objects/interactable.tscn" id="2_interactable"]
+[ext_resource type="Texture2D" uid="uid://brvdda21y3ud7" path="res://assets/props/plantpot_01.png" id="3_plantpot"]
+
+[ext_resource type="Texture2D" path="res://assets/props/store_environment_base.png" id="4_environment"]
+
+[ext_resource type="Texture2D" path="res://assets/props/Store/wc_door.png" id="5_wc_door"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/wc_sign_blue.png" id="wc_sign_blue"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_exit_door_gs25.png" id="store_exit_door_gs25"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_ceiling_led_panels.png" id="store_ceiling_led_panels"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_ceiling_ac_cassettes.png" id="store_ceiling_ac_cassettes"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_cctv_camera.png" id="store_cctv_camera"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_bun_warmer.png" id="store_bun_warmer"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_wall_outlet.png" id="store_wall_outlet"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_backpack.png" id="store_backpack"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_napkin_chopsticks.png" id="store_napkin_chopsticks"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_fire_extinguisher.png" id="store_fire_extinguisher"]
+[ext_resource type="Script" path="res://scenes/levels/store_atmosphere.gd" id="store_atmosphere"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/npc_bar_student_behind.png" id="npc_bar_student_behind"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/npc_bar_student_arms.png" id="npc_bar_student_arms"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/npc_cooler_customer.png" id="npc_cooler_customer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/npc_freshfood_customer.png" id="npc_freshfood_customer"]
+
+[ext_resource type="Texture2D" path="res://assets/props/Store/Table.png" id="6_table"]
+
+[ext_resource type="Texture2D" path="res://assets/props/Store/Chair.png" id="7_chair"]
+
+[ext_resource type="Texture2D" path="res://assets/props/book.png" id="8_notebook"]
+
+[ext_resource type="Texture2D" path="res://assets/props/store_shelf_noodles.png" id="shelf_noodles"]
+[ext_resource type="Texture2D" path="res://assets/props/store_shelf_drinks.png" id="shelf_drinks"]
+[ext_resource type="Texture2D" path="res://assets/props/store_shelf_food.png" id="shelf_food"]
+
+[ext_resource type="Texture2D" path="res://assets/props/noodle_cup_open.png" id="cup_open"]
+
+[ext_resource type="Texture2D" path="res://assets/props/Store/Water_dispenser_native.png" id="water_dispenser"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/convenience_counter.png" id="checkout_counter_sprite"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/convenience_cooler.png" id="drink_cooler"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/convenience_cooler_var.png" id="drink_cooler_var"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/convenience_cooler_pair.png" id="drink_cooler_pair"]
+[ext_resource type="Texture2D" path="res://assets/props/fresh_food_display.png" id="fresh_food_display"]
+[ext_resource type="Texture2D" path="res://assets/props/waste_sorting_bin.png" id="waste_sorting_bin"]
+[ext_resource type="Texture2D" path="res://assets/props/window_bar_counter.png" id="window_bar_counter"]
+
+[ext_resource type="Texture2D" path="res://assets/props/Store/posters/gs25_storefront_poster.png" id="poster_storefront"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/posters/gs25_hotmeal_poster.png" id="poster_hotmeal"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/posters/gs25_summer_poster.png" id="poster_summer"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/posters/gs25_geometric_poster.png" id="poster_geometric"]
+[ext_resource type="Texture2D" uid="uid://bump5n3pboyq" path="res://assets/props/Store/posters/gs25_cooler_wall_banner.png" id="poster_cooler_banner"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_emergency_light.png" id="store_emergency_light"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/store_checkout_tv_triple.png" id="store_checkout_tv_triple"]
+[ext_resource type="Texture2D" uid="uid://b67s0e3nqn8bv" path="res://assets/props/Store/store_dining_stripe.png" id="store_dining_stripe"]
+[ext_resource type="Texture2D" uid="uid://cknpha0yq5iv0" path="res://assets/props/Store/store_checkout_blue_wall.png" id="store_checkout_blue_wall"]
+[ext_resource type="Texture2D" uid="uid://chh6v3f728idg" path="res://assets/props/Store/store_wall_pillar.png" id="store_wall_pillar"]
+[ext_resource type="Texture2D" uid="uid://dk6kawo2lg7t5" path="res://assets/props/Store/store_wall_pillar_striped.png" id="store_wall_pillar_striped"]
+[ext_resource type="Texture2D" uid="uid://bubhwevshdopj" path="res://assets/sprites/characters/cashier_gs25_idle.png" id="cashier_gs25_idle"]
+[sub_resource type="RectangleShape2D" id="FloorShape"]
+size = Vector2(1800, 60)
+
+[sub_resource type="RectangleShape2D" id="WallShape"]
+size = Vector2(24, 360)
+
+[sub_resource type="RectangleShape2D" id="NorthWallShape"]
+size = Vector2(1800, 60)
+
+[sub_resource type="RectangleShape2D" id="BarCollisionShape"]
+size = Vector2(260, 12)
+
+[sub_resource type="RectangleShape2D" id="ShelfFootprintShape"]
+size = Vector2(116, 3)
+
+[sub_resource type="RectangleShape2D" id="BinFootprintShape"]
+size = Vector2(103, 20)
+
+[sub_resource type="RectangleShape2D" id="DispenserFootprintShape"]
+size = Vector2(62, 20)
+
+[sub_resource type="RectangleShape2D" id="CounterFootprintShape"]
+size = Vector2(253, 20)
+
+[sub_resource type="RectangleShape2D" id="DeskLegShape"]
+size = Vector2(8, 3)
+
+[node name="Store" type="Node2D" unique_id=1672501712]
+script = ExtResource("1_area")
+area_id = &"store"
+camera_limits = Rect2(-100, 0, 1800, 360)
+metadata/stage = "P7.1: layout and markers only"
+
+[node name="EnvironmentBackground" type="Sprite2D" parent="."]
+texture_filter = 1
+z_index = -10
+position = Vector2(800, 180)
+scale = Vector2(1, 1)
+texture = ExtResource("4_environment")
+
+[node name="Backdrop" type="Node2D" parent="." unique_id=1224996740]
+
+[node name="WallArchitecture" type="Node2D" parent="Backdrop"]
+z_index = -7
+
+[node name="DiningWallStripe" type="Sprite2D" parent="Backdrop/WallArchitecture"]
+texture_filter = 1
+position = Vector2(380, 219)
+texture = ExtResource("store_dining_stripe")
+
+[node name="CheckoutBlueWall" type="Sprite2D" parent="Backdrop/WallArchitecture"]
+texture_filter = 1
+position = Vector2(1280, 181)
+texture = ExtResource("store_checkout_blue_wall")
+
+[node name="WallPillarDining" type="Sprite2D" parent="Backdrop/WallArchitecture"]
+texture_filter = 1
+position = Vector2(168, 188)
+z_index = 1
+texture = ExtResource("store_wall_pillar_striped")
+
+[node name="WallPillarDiningRight" type="Sprite2D" parent="Backdrop/WallArchitecture"]
+texture_filter = 1
+position = Vector2(592, 188)
+z_index = 1
+texture = ExtResource("store_wall_pillar_striped")
+
+[node name="WallPillarCheckoutLeft" type="Sprite2D" parent="Backdrop/WallArchitecture"]
+texture_filter = 1
+position = Vector2(1120, 188)
+z_index = 1
+texture = ExtResource("store_wall_pillar")
+
+[node name="WallPillarCheckoutRight" type="Sprite2D" parent="Backdrop/WallArchitecture"]
+texture_filter = 1
+position = Vector2(1440, 188)
+z_index = 1
+texture = ExtResource("store_wall_pillar")
+
+[node name="WallPosters" type="Node2D" parent="Backdrop"]
+z_index = -5
+
+[node name="PosterGS25Geometric" type="Sprite2D" parent="Backdrop/WallPosters"]
+texture_filter = 1
+position = Vector2(250, 160)
+texture = ExtResource("poster_geometric")
+
+[node name="PosterGS25HotMeal" type="Sprite2D" parent="Backdrop/WallPosters"]
+texture_filter = 1
+position = Vector2(344, 150)
+texture = ExtResource("poster_hotmeal")
+
+[node name="PosterGS25Summer" type="Sprite2D" parent="Backdrop/WallPosters"]
+texture_filter = 1
+position = Vector2(480, 150)
+texture = ExtResource("poster_summer")
+
+[node name="PosterGS25Storefront" type="Sprite2D" parent="Backdrop/WallPosters"]
+texture_filter = 1
+position = Vector2(1385, 160)
+texture = ExtResource("poster_storefront")
+
+[node name="PosterGS25CoolerBanner" type="Sprite2D" parent="Backdrop/WallPosters"]
+texture_filter = 1
+position = Vector2(850, 110)
+texture = ExtResource("poster_cooler_banner")
+
+[node name="WallDecor" type="Node2D" parent="Backdrop"]
+z_index = -4
+
+[node name="EmergencyLight" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(195, 92)
+texture = ExtResource("store_emergency_light")
+
+[node name="CheckoutTVTriple" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(1232, 124)
+texture = ExtResource("store_checkout_tv_triple")
+
+[node name="CctvCameraLeft" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(-2, 92)
+texture = ExtResource("store_cctv_camera")
+
+[node name="CctvCameraRight" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(1602, 92)
+flip_h = true
+texture = ExtResource("store_cctv_camera")
+
+[node name="WallOutletDispenser" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(306, 266)
+texture = ExtResource("store_wall_outlet")
+
+[node name="WallOutletCheckout" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(1412, 266)
+texture = ExtResource("store_wall_outlet")
+
+[node name="WallOutletExit" type="Sprite2D" parent="Backdrop/WallDecor"]
+texture_filter = 1
+position = Vector2(1576, 266)
+texture = ExtResource("store_wall_outlet")
+
+
+[node name="Wall" type="Polygon2D" parent="Backdrop" unique_id=1426679985]
+visible = false
+color = Color(0.9725, 0.9804, 0.9882, 1)
+polygon = PackedVector2Array(0, 0, 1600, 0, 1600, 360, 0, 360)
+
+[node name="Ceiling" type="Polygon2D" parent="Backdrop" unique_id=1001419758]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(0, 46, 1600, 46, 1600, 68, 0, 68)
+
+[node name="BlueStripe" type="Polygon2D" parent="Backdrop" unique_id=2075303816]
+visible = false
+color = Color(0.0902, 0.4471, 0.7255, 1)
+polygon = PackedVector2Array(0, 69, 1600, 69, 1600, 75, 0, 75)
+
+[node name="WallLower" type="Polygon2D" parent="Backdrop" unique_id=1565755171]
+visible = false
+color = Color(0.9137, 0.9608, 0.9804, 1)
+polygon = PackedVector2Array(0, 188, 1600, 188, 1600, 286, 0, 286)
+
+[node name="Skirting" type="Polygon2D" parent="Backdrop" unique_id=1979665414]
+visible = false
+color = Color(0.451, 0.7725, 0.9098, 1)
+polygon = PackedVector2Array(0, 282, 1600, 282, 1600, 286, 0, 286)
+
+[node name="Light1" type="Polygon2D" parent="Backdrop" unique_id=1239350524]
+visible = false
+polygon = PackedVector2Array(120, 52, 224, 52, 224, 58, 120, 58)
+
+[node name="Light2" type="Polygon2D" parent="Backdrop" unique_id=1475126973]
+visible = false
+polygon = PackedVector2Array(400, 52, 504, 52, 504, 58, 400, 58)
+
+[node name="Light3" type="Polygon2D" parent="Backdrop" unique_id=384816733]
+visible = false
+polygon = PackedVector2Array(680, 52, 784, 52, 784, 58, 680, 58)
+
+[node name="Light4" type="Polygon2D" parent="Backdrop" unique_id=470992836]
+visible = false
+polygon = PackedVector2Array(960, 52, 1064, 52, 1064, 58, 960, 58)
+
+[node name="Light5" type="Polygon2D" parent="Backdrop" unique_id=2138087021]
+visible = false
+polygon = PackedVector2Array(1240, 52, 1344, 52, 1344, 58, 1240, 58)
+
+[node name="Light6" type="Polygon2D" parent="Backdrop" unique_id=355578826]
+visible = false
+polygon = PackedVector2Array(1520, 52, 1600, 52, 1600, 58, 1520, 58)
+
+[node name="CeilingLights" type="Node2D" parent="Backdrop"]
+z_index = -5
+
+[node name="CeilingPanelsSprite" type="Sprite2D" parent="Backdrop/CeilingLights"]
+texture_filter = 1
+position = Vector2(800, 38)
+texture = ExtResource("store_ceiling_led_panels")
+
+[node name="CeilingACSprite" type="Sprite2D" parent="Backdrop/CeilingLights"]
+texture_filter = 1
+position = Vector2(800, 38)
+texture = ExtResource("store_ceiling_ac_cassettes")
+
+[node name="WallSeam1" type="Polygon2D" parent="Backdrop" unique_id=571047977]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(160, 78, 161, 78, 161, 282, 160, 282)
+
+[node name="WallSeam2" type="Polygon2D" parent="Backdrop" unique_id=1678471515]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(480, 78, 481, 78, 481, 282, 480, 282)
+
+[node name="WallSeam3" type="Polygon2D" parent="Backdrop" unique_id=1565125425]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(800, 78, 801, 78, 801, 282, 800, 282)
+
+[node name="WallSeam4" type="Polygon2D" parent="Backdrop" unique_id=2138605481]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(1120, 78, 1121, 78, 1121, 282, 1120, 282)
+
+[node name="WallSeam5" type="Polygon2D" parent="Backdrop" unique_id=681695199]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(1440, 78, 1441, 78, 1441, 282, 1440, 282)
+
+[node name="StudySign" type="Label" parent="Backdrop" unique_id=1731051797]
+visible = false
+offset_left = 205.0
+offset_top = 98.0
+offset_right = 505.0
+offset_bottom = 118.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 13
+text = "01 / BÀN HỌC · ĂN"
+horizontal_alignment = 1
+
+[node name="RetailSign" type="Label" parent="Backdrop" unique_id=551868007]
+visible = false
+offset_left = 620.0
+offset_top = 98.0
+offset_right = 930.0
+offset_bottom = 118.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 13
+text = "02 / KỆ HÀNG"
+horizontal_alignment = 1
+
+[node name="CheckoutSign" type="Label" parent="Backdrop" unique_id=1408989338]
+visible = false
+offset_left = 1080.0
+offset_top = 98.0
+offset_right = 1370.0
+offset_bottom = 118.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 13
+text = "03 / THU NGÂN"
+horizontal_alignment = 1
+
+[node name="ExitSign" type="Label" parent="Backdrop" unique_id=716314265]
+visible = false
+offset_left = 1400.0
+offset_top = 98.0
+offset_right = 1560.0
+offset_bottom = 118.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 13
+text = "04 / CỬA RA"
+horizontal_alignment = 1
+
+[node name="Geometry" type="Node2D" parent="." unique_id=1439966093]
+
+[node name="Floor" type="StaticBody2D" parent="Geometry" unique_id=167001648]
+position = Vector2(800, 388)
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Geometry/Floor" unique_id=805351509]
+shape = SubResource("FloorShape")
+
+[node name="Visual" type="Polygon2D" parent="Geometry/Floor" unique_id=924423363]
+visible = false
+color = Color(0.8471, 0.9294, 0.9608, 1)
+polygon = PackedVector2Array(-800, -30, 800, -30, 800, 30, -800, 30)
+
+[node name="WalkEdge" type="Polygon2D" parent="Geometry/Floor" unique_id=546897610]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-800, -30, 800, -30, 800, -28, -800, -28)
+
+[node name="TileSeam1" type="Polygon2D" parent="Geometry/Floor" unique_id=1012095429]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-800, -24, -799, -24, -799, 30, -800, 30)
+
+[node name="TileSeam2" type="Polygon2D" parent="Geometry/Floor" unique_id=2020362428]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-720, -24, -719, -24, -719, 30, -720, 30)
+
+[node name="TileSeam3" type="Polygon2D" parent="Geometry/Floor" unique_id=1034200659]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-640, -24, -639, -24, -639, 30, -640, 30)
+
+[node name="TileSeam4" type="Polygon2D" parent="Geometry/Floor" unique_id=972383438]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-560, -24, -559, -24, -559, 30, -560, 30)
+
+[node name="TileSeam5" type="Polygon2D" parent="Geometry/Floor" unique_id=1207993159]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-480, -24, -479, -24, -479, 30, -480, 30)
+
+[node name="TileSeam6" type="Polygon2D" parent="Geometry/Floor" unique_id=1847882041]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-400, -24, -399, -24, -399, 30, -400, 30)
+
+[node name="TileSeam7" type="Polygon2D" parent="Geometry/Floor" unique_id=1882075105]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-320, -24, -319, -24, -319, 30, -320, 30)
+
+[node name="TileSeam8" type="Polygon2D" parent="Geometry/Floor" unique_id=25833901]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-240, -24, -239, -24, -239, 30, -240, 30)
+
+[node name="TileSeam9" type="Polygon2D" parent="Geometry/Floor" unique_id=1869401078]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-160, -24, -159, -24, -159, 30, -160, 30)
+
+[node name="TileSeam10" type="Polygon2D" parent="Geometry/Floor" unique_id=403427378]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(-80, -24, -79, -24, -79, 30, -80, 30)
+
+[node name="TileSeam11" type="Polygon2D" parent="Geometry/Floor" unique_id=284339169]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(0, -24, 1, -24, 1, 30, 0, 30)
+
+[node name="TileSeam12" type="Polygon2D" parent="Geometry/Floor" unique_id=673802643]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(80, -24, 81, -24, 81, 30, 80, 30)
+
+[node name="TileSeam13" type="Polygon2D" parent="Geometry/Floor" unique_id=1410203422]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(160, -24, 161, -24, 161, 30, 160, 30)
+
+[node name="TileSeam14" type="Polygon2D" parent="Geometry/Floor" unique_id=430309165]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(240, -24, 241, -24, 241, 30, 240, 30)
+
+[node name="TileSeam15" type="Polygon2D" parent="Geometry/Floor" unique_id=1947658571]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(320, -24, 321, -24, 321, 30, 320, 30)
+
+[node name="TileSeam16" type="Polygon2D" parent="Geometry/Floor" unique_id=1130264828]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(400, -24, 401, -24, 401, 30, 400, 30)
+
+[node name="TileSeam17" type="Polygon2D" parent="Geometry/Floor" unique_id=760124814]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(480, -24, 481, -24, 481, 30, 480, 30)
+
+[node name="TileSeam18" type="Polygon2D" parent="Geometry/Floor" unique_id=1746465791]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(560, -24, 561, -24, 561, 30, 560, 30)
+
+[node name="TileSeam19" type="Polygon2D" parent="Geometry/Floor" unique_id=1916807800]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(640, -24, 641, -24, 641, 30, 640, 30)
+
+[node name="TileSeam20" type="Polygon2D" parent="Geometry/Floor" unique_id=1097082046]
+visible = false
+color = Color(0.7059, 0.8353, 0.8941, 1)
+polygon = PackedVector2Array(720, -24, 721, -24, 721, 30, 720, 30)
+
+[node name="NorthWall" type="StaticBody2D" parent="Geometry"]
+position = Vector2(800, 233)
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Geometry/NorthWall"]
+shape = SubResource("NorthWallShape")
+
+[node name="LeftWall" type="StaticBody2D" parent="Geometry" unique_id=850122579]
+position = Vector2(12, 180)
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Geometry/LeftWall" unique_id=1790697011]
+shape = SubResource("WallShape")
+
+[node name="Visual" type="Polygon2D" parent="Geometry/LeftWall" unique_id=1806674236]
+visible = false
+color = Color(0.0902, 0.4471, 0.7255, 1)
+polygon = PackedVector2Array(-12, -150, 12, -150, 12, 150, -12, 150)
+
+[node name="RightWall" type="StaticBody2D" parent="Geometry" unique_id=158122794]
+position = Vector2(1588, 180)
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Geometry/RightWall" unique_id=359983925]
+shape = SubResource("WallShape")
+
+[node name="Visual" type="Polygon2D" parent="Geometry/RightWall" unique_id=948433863]
+visible = false
+color = Color(0.0902, 0.4471, 0.7255, 1)
+polygon = PackedVector2Array(-12, -150, 12, -150, 12, 150, -12, 150)
+
+[node name="WindowBarCollision" type="StaticBody2D" parent="Geometry"]
+position = Vector2(427, 350)
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Geometry/WindowBarCollision"]
+shape = SubResource("BarCollisionShape")
+
+[node name="Furnishings" type="Node2D" parent="." unique_id=491391007]
+
+[node name="Wc" type="Node2D" parent="Furnishings" unique_id=757341862]
+position = Vector2(80, 300)
+
+[node name="Frame" type="Polygon2D" parent="Furnishings/Wc" unique_id=2135102884]
+visible = false
+color = Color(0.49, 0.61, 0.67, 1)
+polygon = PackedVector2Array(-36, -80, 36, -80, 36, 0, -36, 0)
+
+[node name="Door" type="Polygon2D" parent="Furnishings/Wc" unique_id=2133309574]
+visible = false
+color = Color(0.82, 0.88, 0.9, 1)
+polygon = PackedVector2Array(-31, -75, 31, -75, 31, -4, -31, -4)
+
+[node name="Handle" type="Polygon2D" parent="Furnishings/Wc" unique_id=1963483456]
+visible = false
+color = Color(0.1, 0.29, 0.41, 1)
+polygon = PackedVector2Array(21, -38, 25, -38, 25, -28, 21, -28)
+
+[node name="DoorSprite" type="Sprite2D" parent="Furnishings/Wc"]
+texture_filter = 1
+position = Vector2(0, -70)
+scale = Vector2(1, 1)
+texture = ExtResource("5_wc_door")
+
+[node name="SignSprite" type="Sprite2D" parent="Furnishings/Wc"]
+texture_filter = 1
+position = Vector2(0, -102)
+texture = ExtResource("wc_sign_blue")
+
+[node name="Sign" type="Label" parent="Furnishings/Wc" unique_id=879782350]
+visible = false
+offset_left = -36.0
+offset_top = -164.0
+offset_right = 36.0
+offset_bottom = -144.0
+theme_override_colors/font_color = Color(0.1, 0.29, 0.41, 1)
+theme_override_font_sizes/font_size = 14
+text = "WC"
+horizontal_alignment = 1
+
+[node name="WasteSortingBin" type="Node2D" parent="Furnishings"]
+z_index = 3
+position = Vector2(250, 315)
+
+[node name="Footprint" type="StaticBody2D" parent="Furnishings/WasteSortingBin"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/WasteSortingBin/Footprint"]
+position = Vector2(-0.5, -10)
+shape = SubResource("BinFootprintShape")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/WasteSortingBin"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/WasteSortingBin/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-38, 0, -34, -1, 34, -1, 38, 0, 34, 2, -34, 2)
+
+[node name="FootContact" type="Polygon2D" parent="Furnishings/WasteSortingBin/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-36, -1, 36, -1, 36, 1, -36, 1)
+
+[node name="BinSprite" type="Sprite2D" parent="Furnishings/WasteSortingBin"]
+texture_filter = 1
+position = Vector2(0, -33)
+scale = Vector2(1, 1)
+texture = ExtResource("waste_sorting_bin")
+
+[node name="StudyDesk" type="Node2D" parent="Furnishings" unique_id=2053951984]
+position = Vector2(484, 315)
+
+[node name="FootLeft" type="StaticBody2D" parent="Furnishings/StudyDesk"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/StudyDesk/FootLeft"]
+position = Vector2(-37, -1.5)
+shape = SubResource("DeskLegShape")
+
+[node name="FootRight" type="StaticBody2D" parent="Furnishings/StudyDesk"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/StudyDesk/FootRight"]
+position = Vector2(37, -1.5)
+shape = SubResource("DeskLegShape")
+
+[node name="TableSprite" type="Sprite2D" parent="Furnishings/StudyDesk"]
+texture_filter = 1
+position = Vector2(0, -39)
+scale = Vector2(1, 1)
+texture = ExtResource("6_table")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/StudyDesk"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.28)
+polygon = PackedVector2Array(-42, 0, -36, -2, 36, -2, 42, 0, 36, 2, -36, 2)
+
+[node name="LeftFoot" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-41, -1, -33, -1, -33, 1, -41, 1)
+
+[node name="RightFoot" type="Polygon2D" parent="Furnishings/StudyDesk/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(33, -1, 41, -1, 41, 1, 33, 1)
+
+[node name="LeftLeg" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=1993382434]
+visible = false
+color = Color(0.5373, 0.4353, 0.3608, 1)
+polygon = PackedVector2Array(-40, -20, -34, -20, -34, 0, -40, 0)
+
+[node name="RightLeg" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=1878788547]
+visible = false
+color = Color(0.5373, 0.4353, 0.3608, 1)
+polygon = PackedVector2Array(34, -20, 40, -20, 40, 0, 34, 0)
+
+[node name="Tabletop" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=318035524]
+visible = false
+color = Color(0.651, 0.5451, 0.4392, 1)
+polygon = PackedVector2Array(-48, -24, 48, -24, 48, -20, -48, -20)
+
+[node name="TableNoodleCup" type="Sprite2D" parent="Furnishings/StudyDesk"]
+visible = false
+texture_filter = 1
+z_index = 1
+position = Vector2(10, -60)
+scale = Vector2(1, 1)
+texture = ExtResource("cup_open")
+
+[node name="Notebook" type="Node2D" parent="Furnishings/StudyDesk" unique_id=450171093]
+
+[node name="NotebookOnTable" type="Sprite2D" parent="Furnishings/StudyDesk/Notebook"]
+texture_filter = 1
+z_index = 1
+position = Vector2(-22, -46)
+rotation = 0.0
+scale = Vector2(0.125, 0.125)
+texture = ExtResource("8_notebook")
+
+[node name="Pen" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=1881482155]
+visible = false
+color = Color(0.0902, 0.4471, 0.7255, 1)
+polygon = PackedVector2Array(-14, -28, 1, -28, 1, -27, -14, -27)
+
+[node name="DrinkCan" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=650992607]
+visible = false
+color = Color(0.451, 0.7725, 0.9098, 1)
+polygon = PackedVector2Array(16, -32, 24, -32, 24, -24, 16, -24)
+
+[node name="Gum" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=1036210825]
+visible = false
+color = Color(0.702, 0.8471, 0.9098, 1)
+polygon = PackedVector2Array(30, -27, 42, -27, 42, -24, 30, -24)
+
+[node name="DeskLabel" type="Label" parent="Furnishings/StudyDesk" unique_id=861894414]
+visible = false
+offset_left = -84.0
+offset_top = -76.0
+offset_right = 84.0
+offset_bottom = -56.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 9
+text = "TẬP / BÚT / LON / KẸO"
+horizontal_alignment = 1
+
+[node name="Chair" type="Node2D" parent="Furnishings" unique_id=243857802]
+position = Vector2(416, 315)
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/Chair"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-17, 0, -13, -2, 13, -2, 17, 0, 13, 1, -13, 1)
+
+[node name="LeftFoot" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-17, -1, -11, -1, -10, 1, -18, 1)
+
+[node name="RightFoot" type="Polygon2D" parent="Furnishings/Chair/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(16, -1, 20, -1, 21, 1, 15, 1)
+
+[node name="ChairSprite" type="Sprite2D" parent="Furnishings/Chair"]
+texture_filter = 1
+position = Vector2(0, -37)
+scale = Vector2(1, 1)
+texture = ExtResource("7_chair")
+
+[node name="Back" type="Polygon2D" parent="Furnishings/Chair" unique_id=322520509]
+visible = false
+color = Color(0.4196, 0.5294, 0.5804, 1)
+polygon = PackedVector2Array(-17, -38, -12, -38, -12, -11, -17, -11)
+
+[node name="Seat" type="Polygon2D" parent="Furnishings/Chair" unique_id=1584343196]
+visible = false
+color = Color(0.4196, 0.5294, 0.5804, 1)
+polygon = PackedVector2Array(-17, -14, 13, -14, 13, -9, -17, -9)
+
+[node name="LegLeft" type="Polygon2D" parent="Furnishings/Chair" unique_id=321029101]
+visible = false
+color = Color(0.4196, 0.5294, 0.5804, 1)
+polygon = PackedVector2Array(-14, -9, -10, -9, -10, 0, -14, 0)
+
+[node name="LegRight" type="Polygon2D" parent="Furnishings/Chair" unique_id=130042951]
+visible = false
+color = Color(0.4196, 0.5294, 0.5804, 1)
+polygon = PackedVector2Array(6, -9, 10, -9, 10, 0, 6, 0)
+
+[node name="Backpack" type="Sprite2D" parent="Furnishings/Chair" unique_id=1062712513]
+texture_filter = 1
+position = Vector2(-22, -13)
+texture = ExtResource("store_backpack")
+
+[node name="HotWaterStation" type="Node2D" parent="Furnishings" unique_id=1796071837]
+z_index = 3
+position = Vector2(344, 315)
+
+[node name="Footprint" type="StaticBody2D" parent="Furnishings/HotWaterStation"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/HotWaterStation/Footprint"]
+position = Vector2(0, -10)
+shape = SubResource("DispenserFootprintShape")
+
+[node name="Cabinet" type="Polygon2D" parent="Furnishings/HotWaterStation" unique_id=1824812400]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(-20, -21, 20, -21, 20, 0, -20, 0)
+
+[node name="Machine" type="Polygon2D" parent="Furnishings/HotWaterStation" unique_id=1307498522]
+visible = false
+color = Color(0.7686, 0.898, 0.9569, 1)
+polygon = PackedVector2Array(-17, -46, 17, -46, 17, -21, -17, -21)
+
+[node name="Display" type="Polygon2D" parent="Furnishings/HotWaterStation" unique_id=335067181]
+visible = false
+color = Color(0.098, 0.2902, 0.4118, 1)
+polygon = PackedVector2Array(-11, -40, 11, -40, 11, -34, -11, -34)
+
+[node name="Tap" type="Polygon2D" parent="Furnishings/HotWaterStation" unique_id=1380085837]
+visible = false
+color = Color(0.0902, 0.4471, 0.7255, 1)
+polygon = PackedVector2Array(5, -31, 13, -31, 13, -29, 5, -29)
+
+[node name="Tray" type="Polygon2D" parent="Furnishings/HotWaterStation" unique_id=1895396896]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-15, -23, 15, -23, 15, -21, -15, -21)
+
+[node name="WaterLabel" type="Label" parent="Furnishings/HotWaterStation" unique_id=1016080942]
+visible = false
+offset_left = -58.0
+offset_top = -92.0
+offset_right = 58.0
+offset_bottom = -72.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 10
+text = "NƯỚC NÓNG"
+horizontal_alignment = 1
+
+[node name="ColdStorage" type="Node2D" parent="Furnishings" unique_id=1510516052]
+position = Vector2(-280, 0)
+
+[node name="Case1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=470252247]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(880, 236, 992, 236, 992, 300, 880, 300)
+
+[node name="Glass1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=926902514]
+visible = false
+color = Color(0.8275, 0.9176, 0.9608, 1)
+polygon = PackedVector2Array(885, 239, 987, 239, 987, 295, 885, 295)
+
+[node name="Handle1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=2101170538]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(974, 261, 977, 261, 977, 272, 974, 272)
+
+[node name="ColdShelf1_1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=521756216]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(890, 251, 978, 251, 978, 252, 890, 252)
+
+[node name="ColdShelf1_2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=970073042]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(890, 265, 978, 265, 978, 267, 890, 267)
+
+[node name="ColdShelf1_3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1693040887]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(890, 280, 978, 280, 978, 281, 890, 281)
+
+[node name="ColdShelf1_4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=2077819082]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(890, 293, 978, 293, 978, 294, 890, 294)
+
+[node name="Case2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=667032334]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(1000, 236, 1112, 236, 1112, 300, 1000, 300)
+
+[node name="Glass2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=2096797502]
+visible = false
+color = Color(0.8275, 0.9176, 0.9608, 1)
+polygon = PackedVector2Array(1005, 239, 1107, 239, 1107, 295, 1005, 295)
+
+[node name="Handle2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=2140162200]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(1094, 261, 1097, 261, 1097, 272, 1094, 272)
+
+[node name="ColdShelf2_1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1980506554]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1010, 251, 1098, 251, 1098, 252, 1010, 252)
+
+[node name="ColdShelf2_2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1620051836]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1010, 265, 1098, 265, 1098, 267, 1010, 267)
+
+[node name="ColdShelf2_3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=63683708]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1010, 280, 1098, 280, 1098, 281, 1010, 281)
+
+[node name="ColdShelf2_4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=306136006]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1010, 293, 1098, 293, 1098, 294, 1010, 294)
+
+[node name="Case3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1565967605]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(1120, 236, 1232, 236, 1232, 300, 1120, 300)
+
+[node name="Glass3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=667153243]
+visible = false
+color = Color(0.8275, 0.9176, 0.9608, 1)
+polygon = PackedVector2Array(1125, 239, 1227, 239, 1227, 295, 1125, 295)
+
+[node name="Handle3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1943299782]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(1214, 261, 1217, 261, 1217, 272, 1214, 272)
+
+[node name="ColdShelf3_1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=228358560]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1130, 251, 1218, 251, 1218, 252, 1130, 252)
+
+[node name="ColdShelf3_2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=847966404]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1130, 265, 1218, 265, 1218, 267, 1130, 267)
+
+[node name="ColdShelf3_3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1299257724]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1130, 280, 1218, 280, 1218, 281, 1130, 281)
+
+[node name="ColdShelf3_4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=137494804]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1130, 293, 1218, 293, 1218, 294, 1130, 294)
+
+[node name="Case4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=236937768]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(1240, 236, 1352, 236, 1352, 300, 1240, 300)
+
+[node name="Glass4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=295145933]
+visible = false
+color = Color(0.8275, 0.9176, 0.9608, 1)
+polygon = PackedVector2Array(1245, 239, 1347, 239, 1347, 295, 1245, 295)
+
+[node name="Handle4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=386375389]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(1334, 261, 1337, 261, 1337, 272, 1334, 272)
+
+[node name="ColdShelf4_1" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=2088658998]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1250, 251, 1338, 251, 1338, 252, 1250, 252)
+
+[node name="ColdShelf4_2" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=684342317]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1250, 265, 1338, 265, 1338, 267, 1250, 267)
+
+[node name="ColdShelf4_3" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=678611497]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1250, 280, 1338, 280, 1338, 281, 1250, 281)
+
+[node name="ColdShelf4_4" type="Polygon2D" parent="Furnishings/ColdStorage" unique_id=1792645558]
+visible = false
+color = Color(0.4824, 0.6863, 0.7686, 1)
+polygon = PackedVector2Array(1250, 293, 1338, 293, 1338, 294, 1250, 294)
+
+[node name="ColdLabel" type="Label" parent="Furnishings/ColdStorage" unique_id=28502519]
+visible = false
+offset_left = 900.0
+offset_top = 122.0
+offset_right = 1320.0
+offset_bottom = 142.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 10
+text = "TỦ MÁT / TỦ ĐÔNG · LỚP SAU"
+horizontal_alignment = 1
+
+[node name="DrinkCoolerLeft" type="Sprite2D" parent="Furnishings/ColdStorage"]
+texture_filter = 1
+position = Vector2(933, 223)
+scale = Vector2(1, 1)
+z_index = -2
+texture = ExtResource("drink_cooler_var")
+
+[node name="DrinkCoolerSprite" type="Sprite2D" parent="Furnishings/ColdStorage"]
+texture_filter = 1
+position = Vector2(1080, 223)
+scale = Vector2(1, 1)
+z_index = -2
+texture = ExtResource("drink_cooler_pair")
+
+[node name="DrinkCoolerRight" type="Sprite2D" parent="Furnishings/ColdStorage"]
+texture_filter = 1
+position = Vector2(1224, 223)
+scale = Vector2(1, 1)
+z_index = -2
+texture = ExtResource("drink_cooler")
+
+[node name="FreshFoodDisplay" type="Sprite2D" parent="Furnishings/ColdStorage"]
+texture_filter = 1
+position = Vector2(1328, 227)
+scale = Vector2(1, 1)
+z_index = -2
+texture = ExtResource("fresh_food_display")
+
+[node name="DecorShelfLeft" type="Node2D" parent="Furnishings" unique_id=673231921]
+z_index = 3
+position = Vector2(620, 320)
+
+[node name="Footprint" type="StaticBody2D" parent="Furnishings/DecorShelfLeft"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/DecorShelfLeft/Footprint"]
+position = Vector2(0, -1.5)
+shape = SubResource("ShelfFootprintShape")
+
+[node name="Back" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=2000410764]
+visible = false
+color = Color(0.702, 0.8471, 0.9098, 1)
+polygon = PackedVector2Array(-55, -56, 55, -56, 55, 0, -55, 0)
+
+[node name="Goods1_1" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1163759665]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-44, -52, -28, -52, -28, -43, -44, -43)
+
+[node name="Goods1_2" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=978903839]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-22, -52, -6, -52, -6, -43, -22, -43)
+
+[node name="Goods1_3" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1582980778]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(0, -52, 16, -52, 16, -43, 0, -43)
+
+[node name="Goods1_4" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1371306543]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(22, -52, 38, -52, 38, -43, 22, -43)
+
+[node name="Shelf1" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1178462453]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -43, 55, -43, 55, -40, -55, -40)
+
+[node name="Goods2_1" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=2036123791]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-44, -34, -28, -34, -28, -25, -44, -25)
+
+[node name="Goods2_2" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1540573669]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-22, -34, -6, -34, -6, -25, -22, -25)
+
+[node name="Goods2_3" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=568298794]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(0, -34, 16, -34, 16, -25, 0, -25)
+
+[node name="Goods2_4" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=703694248]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(22, -34, 38, -34, 38, -25, 22, -25)
+
+[node name="Shelf2" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=761130062]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -25, 55, -25, 55, -22, -55, -22)
+
+[node name="Goods3_1" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1887368585]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-44, -16, -28, -16, -28, -7, -44, -7)
+
+[node name="Goods3_2" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1578325811]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-22, -16, -6, -16, -6, -7, -22, -7)
+
+[node name="Goods3_3" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1232305083]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(0, -16, 16, -16, 16, -7, 0, -7)
+
+[node name="Goods3_4" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1408994552]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(22, -16, 38, -16, 38, -7, 22, -7)
+
+[node name="Shelf3" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=1042412069]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -7, 55, -7, 55, -4, -55, -4)
+
+[node name="ShelfLabel" type="Label" parent="Furnishings/DecorShelfLeft" unique_id=1784182745]
+visible = false
+offset_left = -64.0
+offset_top = -98.0
+offset_right = 64.0
+offset_bottom = -78.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 11
+text = "KỆ HÀNG"
+horizontal_alignment = 1
+
+[node name="NoodleShelf" type="Node2D" parent="Furnishings" unique_id=820064239]
+z_index = 3
+position = Vector2(800, 320)
+
+[node name="Footprint" type="StaticBody2D" parent="Furnishings/NoodleShelf"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/NoodleShelf/Footprint"]
+position = Vector2(0, -1.5)
+shape = SubResource("ShelfFootprintShape")
+
+[node name="Back" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1502360387]
+visible = false
+color = Color(0.702, 0.8471, 0.9098, 1)
+polygon = PackedVector2Array(-55, -56, 55, -56, 55, 0, -55, 0)
+
+[node name="Goods1_1" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1884024367]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(-44, -52, -28, -52, -28, -43, -44, -43)
+
+[node name="Goods1_2" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1858841463]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(-22, -52, -6, -52, -6, -43, -22, -43)
+
+[node name="Goods1_3" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1930707587]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(0, -52, 16, -52, 16, -43, 0, -43)
+
+[node name="Goods1_4" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=160413481]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(22, -52, 38, -52, 38, -43, 22, -43)
+
+[node name="Shelf1" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1360540661]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -43, 55, -43, 55, -40, -55, -40)
+
+[node name="Goods2_1" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1160015058]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(-44, -34, -28, -34, -28, -25, -44, -25)
+
+[node name="Goods2_2" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1437623813]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(-22, -34, -6, -34, -6, -25, -22, -25)
+
+[node name="Goods2_3" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1138356042]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(0, -34, 16, -34, 16, -25, 0, -25)
+
+[node name="Goods2_4" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=2139109874]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(22, -34, 38, -34, 38, -25, 22, -25)
+
+[node name="Shelf2" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=531227136]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -25, 55, -25, 55, -22, -55, -22)
+
+[node name="Goods3_1" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1161981984]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(-44, -16, -28, -16, -28, -7, -44, -7)
+
+[node name="Goods3_2" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=473951760]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(-22, -16, -6, -16, -6, -7, -22, -7)
+
+[node name="Goods3_3" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1756722333]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(0, -16, 16, -16, 16, -7, 0, -7)
+
+[node name="Goods3_4" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=225378278]
+visible = false
+color = Color(0.9137, 0.8275, 0.6275, 1)
+polygon = PackedVector2Array(22, -16, 38, -16, 38, -7, 22, -7)
+
+[node name="Shelf3" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=313878129]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -7, 55, -7, 55, -4, -55, -4)
+
+[node name="ShelfLabel" type="Label" parent="Furnishings/NoodleShelf" unique_id=790469193]
+visible = false
+offset_left = -64.0
+offset_top = -98.0
+offset_right = 64.0
+offset_bottom = -78.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 11
+text = "KỆ MÌ"
+horizontal_alignment = 1
+
+[node name="DecorShelfRight" type="Node2D" parent="Furnishings" unique_id=378362786]
+z_index = 3
+position = Vector2(980, 320)
+
+[node name="Footprint" type="StaticBody2D" parent="Furnishings/DecorShelfRight"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/DecorShelfRight/Footprint"]
+position = Vector2(0, -1.5)
+shape = SubResource("ShelfFootprintShape")
+
+[node name="Back" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=840204264]
+visible = false
+color = Color(0.702, 0.8471, 0.9098, 1)
+polygon = PackedVector2Array(-55, -56, 55, -56, 55, 0, -55, 0)
+
+[node name="Goods1_1" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=323823822]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-44, -52, -28, -52, -28, -43, -44, -43)
+
+[node name="Goods1_2" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=307360450]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-22, -52, -6, -52, -6, -43, -22, -43)
+
+[node name="Goods1_3" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1397020961]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(0, -52, 16, -52, 16, -43, 0, -43)
+
+[node name="Goods1_4" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=268436481]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(22, -52, 38, -52, 38, -43, 22, -43)
+
+[node name="Shelf1" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=615903716]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -43, 55, -43, 55, -40, -55, -40)
+
+[node name="Goods2_1" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1227396988]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-44, -34, -28, -34, -28, -25, -44, -25)
+
+[node name="Goods2_2" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=113824874]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-22, -34, -6, -34, -6, -25, -22, -25)
+
+[node name="Goods2_3" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1643471461]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(0, -34, 16, -34, 16, -25, 0, -25)
+
+[node name="Goods2_4" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1901182374]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(22, -34, 38, -34, 38, -25, 22, -25)
+
+[node name="Shelf2" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1319711619]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -25, 55, -25, 55, -22, -55, -22)
+
+[node name="Goods3_1" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1575518799]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-44, -16, -28, -16, -28, -7, -44, -7)
+
+[node name="Goods3_2" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1202806468]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(-22, -16, -6, -16, -6, -7, -22, -7)
+
+[node name="Goods3_3" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1029961856]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(0, -16, 16, -16, 16, -7, 0, -7)
+
+[node name="Goods3_4" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1077162753]
+visible = false
+color = Color(0.5451, 0.7137, 0.8196, 1)
+polygon = PackedVector2Array(22, -16, 38, -16, 38, -7, 22, -7)
+
+[node name="Shelf3" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=1697915964]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-55, -7, 55, -7, 55, -4, -55, -4)
+
+[node name="ShelfLabel" type="Label" parent="Furnishings/DecorShelfRight" unique_id=1739087874]
+visible = false
+offset_left = -64.0
+offset_top = -98.0
+offset_right = 64.0
+offset_bottom = -78.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 11
+text = "KỆ HÀNG"
+horizontal_alignment = 1
+
+[node name="Cashier" type="Node2D" parent="Furnishings" unique_id=1819014836]
+position = Vector2(1227, 315)
+
+[node name="CashierSprite" type="Sprite2D" parent="Furnishings/Cashier"]
+texture_filter = 1
+position = Vector2(0, -59)
+texture = ExtResource("cashier_gs25_idle")
+
+[node name="Head" type="Polygon2D" parent="Furnishings/Cashier" unique_id=117674611]
+visible = false
+color = Color(0.851, 0.7216, 0.6, 1)
+polygon = PackedVector2Array(-7, -48, 7, -48, 7, -37, -7, -37)
+
+[node name="Shirt" type="Polygon2D" parent="Furnishings/Cashier" unique_id=1739490293]
+visible = false
+color = Color(0.0902, 0.4471, 0.7255, 1)
+polygon = PackedVector2Array(-10, -37, 10, -37, 10, -13, -10, -13)
+
+[node name="Legs" type="Polygon2D" parent="Furnishings/Cashier" unique_id=25650438]
+visible = false
+color = Color(0.2157, 0.3255, 0.4196, 1)
+polygon = PackedVector2Array(-7, -13, 7, -13, 7, 0, -7, 0)
+
+[node name="StaffLabel" type="Label" parent="Furnishings/Cashier" unique_id=1973704969]
+visible = false
+offset_left = -80.0
+offset_top = -82.0
+offset_right = 80.0
+offset_bottom = -62.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 10
+text = "NHÂN VIÊN (TẠM)"
+horizontal_alignment = 1
+
+[node name="CheckoutCounter" type="Node2D" parent="Furnishings" unique_id=1673601186]
+z_index = 3
+position = Vector2(1220, 315)
+
+[node name="Footprint" type="StaticBody2D" parent="Furnishings/CheckoutCounter"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/CheckoutCounter/Footprint"]
+position = Vector2(24.5, -10)
+shape = SubResource("CounterFootprintShape")
+
+[node name="CounterSprite" type="Sprite2D" parent="Furnishings/CheckoutCounter"]
+texture_filter = 1
+position = Vector2(25, -43)
+texture = ExtResource("checkout_counter_sprite")
+
+[node name="BunWarmerSprite" type="Sprite2D" parent="Furnishings/CheckoutCounter"]
+texture_filter = 1
+position = Vector2(109, -72)
+texture = ExtResource("store_bun_warmer")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/CheckoutCounter"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/CheckoutCounter/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-86, 0, -82, -1, 132, -1, 136, 0, 132, 2, -82, 2)
+
+[node name="Counter" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=814550186]
+visible = false
+color = Color(0.2235, 0.5529, 0.7412, 1)
+polygon = PackedVector2Array(-78, -27, 78, -27, 78, 0, -78, 0)
+
+[node name="Top" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=881701276]
+visible = false
+color = Color(0.098, 0.2902, 0.4118, 1)
+polygon = PackedVector2Array(-82, -31, 82, -31, 82, -27, -82, -27)
+
+[node name="Stripe" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=775538366]
+visible = false
+color = Color(0.451, 0.7725, 0.9098, 1)
+polygon = PackedVector2Array(-78, -22, 78, -22, 78, -19, -78, -19)
+
+[node name="Register" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=236936843]
+visible = false
+color = Color(0.098, 0.2902, 0.4118, 1)
+polygon = PackedVector2Array(14, -47, 41, -47, 41, -31, 14, -31)
+
+[node name="Display" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=151281230]
+visible = false
+color = Color(0.7686, 0.898, 0.9569, 1)
+polygon = PackedVector2Array(17, -45, 38, -45, 38, -34, 17, -34)
+
+[node name="PaymentTray" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=1660976158]
+visible = false
+color = Color(0.9725, 0.9804, 0.9882, 1)
+polygon = PackedVector2Array(-28, -33, -6, -33, -6, -31, -28, -31)
+
+[node name="ExitDoor" type="Node2D" parent="Furnishings" unique_id=1038727979]
+position = Vector2(1490, 300)
+
+[node name="Frame" type="Polygon2D" parent="Furnishings/ExitDoor" unique_id=585525280]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-34, -73, 34, -73, 34, 0, -34, 0)
+
+[node name="Glass" type="Polygon2D" parent="Furnishings/ExitDoor" unique_id=813693560]
+visible = false
+color = Color(0.7686, 0.898, 0.9569, 1)
+polygon = PackedVector2Array(-29, -69, 29, -69, 29, -4, -29, -4)
+
+[node name="Center" type="Polygon2D" parent="Furnishings/ExitDoor" unique_id=43365056]
+visible = false
+color = Color(0.2627, 0.5412, 0.7137, 1)
+polygon = PackedVector2Array(-2, -69, 2, -69, 2, -4, -2, -4)
+
+[node name="Handle" type="Polygon2D" parent="Furnishings/ExitDoor" unique_id=1065781066]
+visible = false
+color = Color(0.098, 0.2902, 0.4118, 1)
+polygon = PackedVector2Array(8, -38, 12, -38, 12, -25, 8, -25)
+
+[node name="FrostedBand" type="Polygon2D" parent="Furnishings/ExitDoor" unique_id=1886212539]
+visible = false
+color = Color(0.451, 0.7725, 0.9098, 1)
+polygon = PackedVector2Array(-29, -50, 29, -50, 29, -41, -29, -41)
+
+[node name="DoorSprite" type="Sprite2D" parent="Furnishings/ExitDoor"]
+texture_filter = 1
+position = Vector2(18, -84)
+texture = ExtResource("store_exit_door_gs25")
+
+[node name="DoorLabel" type="Label" parent="Furnishings/ExitDoor" unique_id=1157683151]
+visible = false
+offset_left = -54.0
+offset_top = -100.0
+offset_right = 54.0
+offset_bottom = -80.0
+theme_override_colors/font_color = Color(0.098, 0.2902, 0.4118, 1)
+theme_override_font_sizes/font_size = 11
+text = "RA NGOÀI"
+horizontal_alignment = 1
+
+[node name="Interactables" type="Node2D" parent="." unique_id=1184567768]
+
+[node name="StudyDesk" parent="Interactables" unique_id=816141622 instance=ExtResource("2_interactable")]
+position = Vector2(484, 315)
+interaction_id = &"store_desk"
+prompt_offset = Vector2(0, -78)
+action_label = "Bàn học / ăn"
+metadata/graybox_note = "Bàn: mốc viết, ăn, xem 22:17 và thu đồ; chưa có cinematic."
+
+[node name="HotWater" parent="Interactables" unique_id=909482124 instance=ExtResource("2_interactable")]
+position = Vector2(344, 315)
+interaction_id = &"store_hot_water"
+prompt_offset = Vector2(0, -82)
+action_label = "Trạm nước nóng"
+metadata/graybox_note = "Nước nóng: vị trí trụng mì về sau; P7.1 chỉ kiểm tra bố cục."
+
+[node name="Noodles" parent="Interactables" unique_id=192479178 instance=ExtResource("2_interactable")]
+position = Vector2(800, 320)
+interaction_id = &"store_noodles"
+prompt_offset = Vector2(0, -82)
+action_label = "Kệ mì"
+metadata/graybox_note = "Kệ mì: mốc lấy mì về sau; chưa thêm vật phẩm hoặc nhiệm vụ."
+
+[node name="Checkout" parent="Interactables" unique_id=721552371 instance=ExtResource("2_interactable")]
+position = Vector2(1220, 315)
+interaction_id = &"store_checkout"
+prompt_offset = Vector2(0, -90)
+action_label = "Quầy thu ngân"
+metadata/graybox_note = "Quầy: vị trí thanh toán về sau; nhân viên hiện là hình tạm."
+
+[node name="Exit" parent="Interactables" unique_id=1308967510 instance=ExtResource("2_interactable")]
+position = Vector2(1490, 300)
+interaction_id = &"store_exit"
+prompt_offset = Vector2(0, -88)
+action_label = "Cửa ra (mốc thử)"
+metadata/graybox_note = "Cửa ra: chưa nối đường phố. P7.1 dừng ở bố cục cửa hàng."
+
+[node name="ExamineWc" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(80, 315)
+interaction_id = &"store_examine_wc"
+action_label = "Nhà vệ sinh"
+prompt_offset = Vector2(0, -80)
+interaction_size = Vector2(68, 64)
+metadata/graybox_note = "Kiểm tra: cửa nhà vệ sinh."
+
+[node name="ExamineTrash" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(250, 315)
+interaction_id = &"store_examine_trash"
+action_label = "Thùng phân loại"
+prompt_offset = Vector2(0, -68)
+interaction_size = Vector2(64, 64)
+metadata/graybox_note = "Kiểm tra: thùng rác phân loại."
+
+[node name="ExamineBarNpc" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(552, 336)
+interaction_id = &"store_examine_bar_npc"
+action_label = "Khách ngồi quầy"
+prompt_offset = Vector2(-33, -98)
+interaction_size = Vector2(54, 56)
+metadata/graybox_note = "Kiểm tra: sinh viên đeo tai nghe ngồi bàn bar."
+
+[node name="ExamineSnackShelf" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(620, 320)
+interaction_id = &"store_examine_snack_shelf"
+action_label = "Kệ đồ ăn vặt"
+prompt_offset = Vector2(0, -82)
+interaction_size = Vector2(62, 64)
+metadata/graybox_note = "Kiểm tra: kệ bánh kẹo bên trái."
+
+[node name="ExamineCooler" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(708, 315)
+interaction_id = &"store_examine_cooler"
+action_label = "Tủ nước lạnh"
+prompt_offset = Vector2(0, -100)
+interaction_size = Vector2(66, 64)
+metadata/graybox_note = "Kiểm tra: dãy tủ nước giải khát."
+
+[node name="ExamineDrinkShelf" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(980, 320)
+interaction_id = &"store_examine_drink_shelf"
+action_label = "Kệ đồ hộp"
+prompt_offset = Vector2(0, -82)
+interaction_size = Vector2(66, 64)
+metadata/graybox_note = "Kiểm tra: kệ đồ uống đóng hộp."
+
+[node name="ExamineFreshFood" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(1068, 315)
+interaction_id = &"store_examine_freshfood"
+action_label = "Tủ đồ ăn nhanh"
+prompt_offset = Vector2(0, -100)
+interaction_size = Vector2(66, 64)
+metadata/graybox_note = "Kiểm tra: tủ cơm nắm, kimbap và đồ ăn chế biến sẵn."
+
+[node name="ExamineBunWarmer" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(1335, 315)
+interaction_id = &"store_examine_bun_warmer"
+action_label = "Tủ bánh bao"
+prompt_offset = Vector2(0, -76)
+interaction_size = Vector2(66, 64)
+metadata/graybox_note = "Kiểm tra: tủ hấp bánh bao cạnh quầy thu ngân."
+
+[node name="ExamineExtinguisher" parent="Interactables" instance=ExtResource("2_interactable")]
+position = Vector2(1568, 315)
+interaction_id = &"store_examine_extinguisher"
+action_label = "Bình chữa cháy"
+prompt_offset = Vector2(-10, -64)
+interaction_size = Vector2(48, 64)
+metadata/graybox_note = "Kiểm tra: bình chữa cháy góc cửa ra vào."
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1355862823]
+
+[node name="Start" type="Marker2D" parent="SpawnPoints" unique_id=895052277]
+position = Vector2(484, 315)
+metadata/purpose = "Standing review spawn; seated opening not implemented"
+
+[node name="NarrativeMarkers" type="Node2D" parent="." unique_id=543432807]
+
+[node name="StudySeat" type="Marker2D" parent="NarrativeMarkers" unique_id=1280003435]
+position = Vector2(476, 315)
+metadata/purpose = "O01/O02/O05: Minh seated writing; pose pending"
+
+[node name="DeskPovFocus" type="Marker2D" parent="NarrativeMarkers" unique_id=336759385]
+position = Vector2(484, 288)
+metadata/purpose = "O03/O04: world desk focus only; no POV camera or overlay"
+
+[node name="StandAfterHunger" type="Marker2D" parent="NarrativeMarkers" unique_id=567858510]
+position = Vector2(544, 315)
+metadata/purpose = "O06/O07: standing clearance after hunger"
+
+[node name="NoodlePickup" type="Marker2D" parent="NarrativeMarkers" unique_id=101086336]
+position = Vector2(800, 320)
+metadata/purpose = "O08: noodle pickup"
+
+[node name="Checkout" type="Marker2D" parent="NarrativeMarkers" unique_id=364364601]
+position = Vector2(1220, 315)
+metadata/purpose = "O09: payment interaction"
+
+[node name="StaffPosition" type="Marker2D" parent="NarrativeMarkers" unique_id=2063035417]
+position = Vector2(1227, 315)
+metadata/purpose = "Staff rear-plane visual anchor"
+
+[node name="HotWaterUse" type="Marker2D" parent="NarrativeMarkers" unique_id=326671694]
+position = Vector2(344, 315)
+metadata/purpose = "O10: hot water interaction"
+
+[node name="EatSeat" type="Marker2D" parent="NarrativeMarkers" unique_id=1340251803]
+position = Vector2(476, 315)
+metadata/purpose = "O11/O12: eating seat; animation pending"
+
+[node name="CheckTime2217" type="Marker2D" parent="NarrativeMarkers" unique_id=285722416]
+position = Vector2(476, 315)
+metadata/purpose = "O14: check time after eating; no clock event yet"
+
+[node name="PackBelongings" type="Marker2D" parent="NarrativeMarkers" unique_id=1765543473]
+position = Vector2(544, 315)
+metadata/purpose = "O15: pack, stand and put on backpack"
+
+[node name="ExitInteraction" type="Marker2D" parent="NarrativeMarkers" unique_id=658303888]
+position = Vector2(1490, 300)
+metadata/purpose = "O17/O18: exit after narrative completion; no destination yet"
+
+[node name="CameraMarkers" type="Node2D" parent="." unique_id=225760155]
+
+[node name="StudyFrame" type="Marker2D" parent="CameraMarkers" unique_id=858960281]
+position = Vector2(484, 180)
+metadata/purpose = "Review framing reference only; does not drive Camera2D"
+
+[node name="NoodlesFrame" type="Marker2D" parent="CameraMarkers" unique_id=1231370145]
+position = Vector2(800, 180)
+metadata/purpose = "Review framing reference only; does not drive Camera2D"
+
+[node name="CheckoutFrame" type="Marker2D" parent="CameraMarkers" unique_id=1620019390]
+position = Vector2(1220, 180)
+metadata/purpose = "Review framing reference only; does not drive Camera2D"
+
+[node name="ExitFrame" type="Marker2D" parent="CameraMarkers" unique_id=915432788]
+position = Vector2(1280, 180)
+metadata/purpose = "Review framing reference only; does not drive Camera2D"
+
+[node name="ShelfNoodles" type="Sprite2D" parent="Furnishings/NoodleShelf"]
+texture_filter = 1
+position = Vector2(-3, -45.5)
+scale = Vector2(1, 1)
+texture = ExtResource("shelf_noodles")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/NoodleShelf"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/NoodleShelf/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-58, 0, -54, -1, 54, -1, 58, 0, 54, 2, -54, 2)
+
+[node name="LeftFoot" type="Polygon2D" parent="Furnishings/NoodleShelf/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-57, -1, -47, -1, -47, 1, -57, 1)
+
+[node name="RightFoot" type="Polygon2D" parent="Furnishings/NoodleShelf/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(46, -1, 56, -1, 56, 1, 46, 1)
+
+[node name="ShelfDrinks" type="Sprite2D" parent="Furnishings/DecorShelfLeft"]
+texture_filter = 1
+position = Vector2(-3, -45.5)
+scale = Vector2(1, 1)
+texture = ExtResource("shelf_drinks")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/DecorShelfLeft"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/DecorShelfLeft/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-58, 0, -54, -1, 54, -1, 58, 0, 54, 2, -54, 2)
+
+[node name="LeftFoot" type="Polygon2D" parent="Furnishings/DecorShelfLeft/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-57, -1, -47, -1, -47, 1, -57, 1)
+
+[node name="RightFoot" type="Polygon2D" parent="Furnishings/DecorShelfLeft/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(46, -1, 56, -1, 56, 1, 46, 1)
+
+[node name="ShelfFood" type="Sprite2D" parent="Furnishings/DecorShelfRight"]
+texture_filter = 1
+position = Vector2(-3, -45.5)
+scale = Vector2(1, 1)
+texture = ExtResource("shelf_food")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/DecorShelfRight"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/DecorShelfRight/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-58, 0, -54, -1, 54, -1, 58, 0, 54, 2, -54, 2)
+
+[node name="LeftFoot" type="Polygon2D" parent="Furnishings/DecorShelfRight/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-57, -1, -47, -1, -47, 1, -57, 1)
+
+[node name="RightFoot" type="Polygon2D" parent="Furnishings/DecorShelfRight/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(46, -1, 56, -1, 56, 1, 46, 1)
+
+[node name="WaterDispenserSprite" type="Sprite2D" parent="Furnishings/HotWaterStation"]
+texture_filter = 1
+position = Vector2(0, -43)
+scale = Vector2(1, 1)
+texture = ExtResource("water_dispenser")
+
+[node name="ContactShadow" type="Node2D" parent="Furnishings/HotWaterStation"]
+z_index = -1
+
+[node name="Main" type="Polygon2D" parent="Furnishings/HotWaterStation/ContactShadow"]
+color = Color(0.16, 0.14, 0.12, 0.3)
+polygon = PackedVector2Array(-19, 0, -16, -1, 16, -1, 19, 0, 16, 2, -16, 2)
+
+[node name="FootContact" type="Polygon2D" parent="Furnishings/HotWaterStation/ContactShadow"]
+color = Color(0.11, 0.09, 0.08, 0.44)
+polygon = PackedVector2Array(-17, -1, 17, -1, 17, 1, -17, 1)
+
+[node name="WindowBarCounter" type="Node2D" parent="Furnishings"]
+z_index = 5
+position = Vector2(427, 354)
+
+[node name="CounterSprite" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+texture_filter = 1
+position = Vector2(0, -54)
+scale = Vector2(1, 1)
+texture = ExtResource("window_bar_counter")
+
+[node name="NpcBarStudentBody" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+texture_filter = 1
+z_index = 1
+position = Vector2(92, -60)
+texture = ExtResource("npc_bar_student_behind")
+hframes = 4
+
+[node name="BarTopBeam" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+texture_filter = 1
+z_index = 2
+position = Vector2(0, -63.5)
+texture = ExtResource("window_bar_counter")
+region_enabled = true
+region_rect = Rect2(0, 45, 270, 11)
+
+[node name="NpcBarStudentArms" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+texture_filter = 1
+z_index = 3
+position = Vector2(92, -60)
+texture = ExtResource("npc_bar_student_arms")
+hframes = 4
+
+[node name="NapkinChopsticksSprite" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+texture_filter = 1
+z_index = 3
+position = Vector2(-84, -73)
+texture = ExtResource("store_napkin_chopsticks")
+
+[node name="FireExtinguisher" type="Sprite2D" parent="Furnishings"]
+texture_filter = 1
+z_index = -1
+position = Vector2(1584, 288)
+texture = ExtResource("store_fire_extinguisher")
+
+[node name="NpcCoolerCustomer" type="Sprite2D" parent="Furnishings"]
+texture_filter = 1
+z_index = -1
+position = Vector2(708, 249)
+texture = ExtResource("npc_cooler_customer")
+hframes = 4
+
+[node name="ContactShadow" type="Polygon2D" parent="Furnishings/NpcCoolerCustomer"]
+z_index = -1
+position = Vector2(0, 59)
+color = Color(0.11, 0.13, 0.18, 0.36)
+polygon = PackedVector2Array(-15, 0, -11, -3, 12, -3, 16, 0, 12, 3, -11, 3)
+
+[node name="NpcFreshFoodCustomer" type="Sprite2D" parent="Furnishings"]
+texture_filter = 1
+z_index = -1
+position = Vector2(1068, 249)
+texture = ExtResource("npc_freshfood_customer")
+hframes = 4
+
+[node name="ContactShadow" type="Polygon2D" parent="Furnishings/NpcFreshFoodCustomer"]
+z_index = -1
+position = Vector2(0, 59)
+color = Color(0.11, 0.13, 0.18, 0.36)
+polygon = PackedVector2Array(-15, 0, -11, -3, 12, -3, 16, 0, 12, 3, -11, 3)
+
+[node name="Atmosphere" type="Node2D" parent="."]
+script = ExtResource("store_atmosphere")

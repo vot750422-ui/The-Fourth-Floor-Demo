@@ -1,0 +1,126 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/prologue_ui.gd" id="1_ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="2_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/ui/thought_bark.tscn" id="3_bark"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_phone"]
+bg_color = Color(0.055, 0.09, 0.125, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.73, 0.79, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+[node name="PrologueUI" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_ui")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PhoneButton" type="Button" parent="RootControl"]
+layout_mode = 0
+offset_left = 474.0
+offset_top = 10.0
+offset_right = 620.0
+offset_bottom = 36.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "Điện thoại (thử)"
+
+[node name="ThoughtBark" parent="RootControl" instance=ExtResource("3_bark")]
+visible = false
+layout_mode = 0
+
+[node name="DialogueLayer" type="Control" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DialogueBox" parent="RootControl/DialogueLayer" instance=ExtResource("2_dialogue")]
+layout_mode = 0
+
+[node name="ModalHost" type="ColorRect" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.005, 0.01, 0.02, 0.78)
+
+[node name="PhonePanel" type="PanelContainer" parent="RootControl/ModalHost"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -116.0
+offset_right = 150.0
+offset_bottom = 116.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_phone")
+
+[node name="Margin" type="MarginContainer" parent="RootControl/ModalHost/PhonePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="Lines" type="VBoxContainer" parent="RootControl/ModalHost/PhonePanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="RootControl/ModalHost/PhonePanel/Margin/Lines"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.61, 0.88, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+text = "ĐIỆN THOẠI"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="RootControl/ModalHost/PhonePanel/Margin/Lines"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.67, 0.76, 0.79, 1)
+theme_override_font_sizes/font_size = 12
+text = "Giao diện thử nghiệm P3"
+horizontal_alignment = 1
+
+[node name="Content" type="Label" parent="RootControl/ModalHost/PhonePanel/Margin/Lines"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.94, 0.95, 0.93, 1)
+theme_override_font_sizes/font_size = 14
+text = "Minh đang xem điện thoại.\n\nDi chuyển và tương tác đã khóa.\nNhấn nút bên dưới để quay lại."
+autowrap_mode = 3
+
+[node name="Close" type="Button" parent="RootControl/ModalHost/PhonePanel/Margin/Lines"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Đóng điện thoại"

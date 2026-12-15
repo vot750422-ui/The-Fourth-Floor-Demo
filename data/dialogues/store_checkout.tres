@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3 uid="uid://dl0a7geceuky1"]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Checkout1"]
+script = ExtResource("2_line")
+line_id = &"store_checkout_01"
+speaker = "Minh"
+text = "Cho em thanh toán ly mì này ạ."
+
+[sub_resource type="Resource" id="Checkout2"]
+script = ExtResource("2_line")
+line_id = &"store_checkout_02"
+speaker = "Nhân viên"
+text = "Ừ, em thanh toán ở đây nhé."
+
+[sub_resource type="Resource" id="Checkout3"]
+script = ExtResource("2_line")
+line_id = &"store_checkout_03"
+speaker = "Minh"
+text = "Em gửi tiền ạ."
+
+[sub_resource type="Resource" id="Checkout4"]
+script = ExtResource("2_line")
+line_id = &"store_checkout_04"
+speaker = "Nhân viên"
+text = "Cảm ơn em. Nước nóng ở gần bàn nhé."
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_checkout"
+lines = Array[ExtResource("2_line")]([SubResource("Checkout1"), SubResource("Checkout2"), SubResource("Checkout3"), SubResource("Checkout4")])

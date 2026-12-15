@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3 uid="uid://b1pvcsurt06tu"]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Study1"]
+script = ExtResource("2_line")
+line_id = &"store_study_01"
+speaker = "Minh"
+text = "Bài này khó thật... làm mãi vẫn chưa ra."
+line_type = 1
+
+[sub_resource type="Resource" id="Study2"]
+script = ExtResource("2_line")
+line_id = &"store_study_02"
+speaker = "Minh"
+text = "Thử đổi cách giải xem nào."
+line_type = 1
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_study"
+lines = Array[ExtResource("2_line")]([SubResource("Study1"), SubResource("Study2")])

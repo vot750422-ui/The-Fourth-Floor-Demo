@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/interactable.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scenes/objects/transition_door.gd" id="2_door"]
+
+[node name="TransitionDoor" instance=ExtResource("1_base")]
+script = ExtResource("2_door")
+action_label = "Qua cửa"
+
+[node name="DoorVisual" type="Polygon2D" parent="."]
+show_behind_parent = true
+polygon = PackedVector2Array(-25, 0, -25, -86, 25, -86, 25, 0)
+color = Color(0.19, 0.36, 0.39, 1)
+
+[node name="Frame" type="Line2D" parent="."]
+points = PackedVector2Array(-27, 0, -27, -88, 27, -88, 27, 0)
+width = 3.0
+default_color = Color(0.64, 0.85, 0.78, 1)
+
+[node name="Handle" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(14, -39, 19, -39, 19, -34, 14, -34)
+color = Color(0.9, 0.78, 0.45, 1)
+
+[node name="PromptAnchor" parent="." index="2"]
+position = Vector2(0, -100)

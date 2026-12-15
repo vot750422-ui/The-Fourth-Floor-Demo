@@ -1,0 +1,36 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Editor / tooling
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Godot export output
+/build/
+/export/
+*.exe
+*.pck
+*.zip
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local scratch and captures (not product code)
+scratch/
+.screenshots/
+.freebuff/
+.tmp_*
+*.tmp_capture.gd
+*.tmp_capture.gd.uid
+
+# Asset iteration backups (keep source art, drop .bak snapshots)
+*.bak_*
+*.bak
+
+# Python venv if ever added for tooling
+venv/
+__pycache__/

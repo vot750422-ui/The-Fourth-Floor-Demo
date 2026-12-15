@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3 uid="uid://cyph2hhg23y1n"]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Pov1"]
+script = ExtResource("2_line")
+line_id = &"store_study_pov_01"
+speaker = "Minh"
+text = "Mình đã thử cách này hai lần rồi..."
+line_type = 1
+
+[sub_resource type="Resource" id="Pov2"]
+script = ExtResource("2_line")
+line_id = &"store_study_pov_02"
+speaker = "Minh"
+text = "Chắc phải xem lại điều kiện ở bước đầu."
+line_type = 1
+
+[sub_resource type="Resource" id="Pov3"]
+script = ExtResource("2_line")
+line_id = &"store_study_pov_03"
+speaker = "Minh"
+text = "Tập trung nào... gần xong rồi."
+line_type = 1
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_study_pov"
+lines = Array[ExtResource("2_line")]([SubResource("Pov1"), SubResource("Pov2"), SubResource("Pov3")])

@@ -1,0 +1,772 @@
+extends "res://scenes/levels/player_test.gd"
+## P7.2 store events. The inherited P6 router still owns all gameplay key input.
+
+const CUP_CLOSED: Texture2D = preload("res://assets/props/noodle_cup_closed.png")
+const CUP_OPEN: Texture2D = preload("res://assets/props/noodle_cup_open.png")
+const CUP_EMPTY: Texture2D = preload("res://assets/props/noodle_cup_empty_2d.png")
+const STUDY_IDLE_TEX: Texture2D = preload("res://assets/sprites/characters/minh_sit_study.png")
+const STUDY_WRITE2_TEX: Texture2D = preload("res://assets/sprites/characters/minh_sit_study_write2.png")
+const POV_HAND_BASE := Vector2(346.6667, 200.0)
+const POV_HAND_FRAMES: Array[int] = [0, 1, 2, 3]
+const EAT_DURATION: float = 3.2
+const EAT_FRAME_DURATIONS: Array[float] = [0.27, 0.24, 0.30, 0.31, 0.24, 0.24]
+const EAT_CYCLE_TIME: float = 1.60
+const MEAL_DARK_HOLD_TIME: float = 1.35
+const PHONE_TABLE_LIT_DELAY: float = 0.50
+const PHONE_2217_BREATH_TIME: float = 0.95
+
+const STORY_PATH: String = "res://scenes/levels/store_story.tscn"
+const STAND_TIME: float = 0.33
+const STAND_UP_START_OFFSET_X: float = -46.0
+const STANDING_SPRITE_POSITION := Vector2(0, -59)
+const PACK_TIME: float = 1.2
+
+@export var study_dialogue: DialogueSequence
+@export var study_pov_dialogue: DialogueSequence
+@export var hunger_dialogue: DialogueSequence
+@export var checkout_dialogue: DialogueSequence
+@export var departure_dialogue: DialogueSequence
+
+var _store_area: PrologueArea
+var _active_story_sequence: StringName = &""
+var _fade_purpose: StringName = &""
+var _presentation: StringName = &""
+var _pose_elapsed: float = 0.0
+var _stand_from: Vector2
+var _stand_to: Vector2
+var _study_writing: bool = false
+var _pov_scale_active: bool = false
+var _saved_scale_mode: Window.ContentScaleMode = Window.CONTENT_SCALE_MODE_VIEWPORT
+var _pov_mode: StringName = &"off"
+var _meal_dark_hold_left: float = 0.0
+var _phone_table_lit_timer: float = 0.0
+var _examine_counts: Dictionary[StringName, int] = {}
+
+@onready var _standing_sprite: AnimatedSprite2D = $Player/Visuals/Sprite2D
+@onready var _seated_pose: Node2D = $Player/Visuals/SeatedPose
+@onready var _study_sprite: Sprite2D = $Player/Visuals/SeatedPose/StudySprite
+@onready var _frustrated_sprite: Sprite2D = $Player/Visuals/SeatedPose/FrustratedSprite
+@onready var _arm: Polygon2D = $Player/Visuals/SeatedPose/Arm
+@onready var _cup: Sprite2D = $Player/Visuals/NoodleCup
+@onready var _backpack: Polygon2D = $Player/Visuals/Backpack
+@onready var _pour_stream: Line2D = $Player/Visuals/PourStream
+@onready var _pose_note: Label = $Player/PoseNote
+@onready var _staff_anchor: Marker2D = $StaffDialogueAnchor
+@onready var _clock: Label = $StoryOverlay/Clock
+@onready var _pov: Control = $PovLayer/RootControl
+@onready var _pov_study_bg: TextureRect = $PovLayer/RootControl/DeskBackground
+@onready var _pov_eat_bg: TextureRect = $PovLayer/RootControl/EatBackground
+@onready var _pov_freshfood_npc: Sprite2D = $PovLayer/RootControl/NpcFreshFoodCustomerPov
+@onready var _pov_cooler_npc: Sprite2D = $PovLayer/RootControl/NpcCoolerCustomerPov
+@onready var _pov_hand: Sprite2D = $PovLayer/RootControl/WritingHand
+@onready var _pov_phone_table: TextureRect = $PovLayer/RootControl/PhoneOnTablePov
+@onready var _pov_phone_table_lit: TextureRect = $PovLayer/RootControl/PhoneOnTableLit2217Pov
+@onready var _pov_empty_cup: TextureRect = $PovLayer/RootControl/EmptyCupPov
+@onready var _pov_eat_hands: Sprite2D = $PovLayer/RootControl/EatHandsPov
+@onready var _pov_phone_2217_hand: Sprite2D = $PovLayer/RootControl/Phone2217HandPov
+@onready var _pov_flicker: ColorRect = $PovLayer/RootControl/CoolerFlicker
+@onready var _ending: Control = $CompletionLayer/RootControl
+@onready var _ending_title: Label = $CompletionLayer/RootControl/Center/Lines/Title
+@onready var _ending_text: Label = $CompletionLayer/RootControl/Center/Lines/Text
+
+
+func _ready() -> void:
+	super._ready()
+	_store_area = _transition.current_area
+	_standing_sprite.animation_changed.connect(_refresh_noodle_cup)
+	_transition.fade_finished.connect(_on_story_fade_finished)
+	_ui.dialogue_line_changed.connect(_on_story_line_changed)
+	$CompletionLayer/RootControl/Center/Lines/Restart.pressed.connect(_restart_story)
+	$CompletionLayer/RootControl/Center/Lines/BackToTitle.pressed.connect(_on_title_requested)
+	if _store_area == null or _store_area.area_id != &"store":
+		_fail_story("Không tìm thấy khu vực cửa hàng.")
+		return
+	for dialogue: DialogueSequence in [
+			study_dialogue, study_pov_dialogue, hunger_dialogue, checkout_dialogue,
+			departure_dialogue]:
+		if dialogue == null or not dialogue.get_validation_error().is_empty():
+			_fail_story("Dữ liệu hội thoại bị thiếu hoặc không hợp lệ.")
+			return
+	_player.global_position = _marker(&"StudySeat")
+	_study_writing = true
+	_set_seated(true)
+	set_study_pose(&"sit_study")
+	_refresh_store()
+	_play_dialogue(PrologueSequence.STORE_STUDY, study_dialogue)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	super._unhandled_input(event)
+
+
+func _process(delta: float) -> void:
+	_pose_elapsed += delta
+	if _meal_dark_hold_left > 0.0 and _fade_purpose == &"meal_out":
+		_meal_dark_hold_left = maxf(0.0, _meal_dark_hold_left - delta)
+		if _meal_dark_hold_left <= 0.0 and not _transition.is_busy():
+			_start_fade(&"meal_in", false)
+	if _phone_table_lit_timer > 0.0 and _pov_mode == &"after_eat":
+		_phone_table_lit_timer = maxf(0.0, _phone_table_lit_timer - delta)
+		if _phone_table_lit_timer <= 0.0:
+			_set_pov_mode(&"after_eat_phone_lit")
+	if _presentation == &"study" and _study_sprite.visible:
+		_study_sprite.texture = STUDY_WRITE2_TEX if (_study_writing and int(_pose_elapsed * 3.8) % 2 == 1) else STUDY_IDLE_TEX
+	if _pov.visible:
+		if is_instance_valid(_pov_hand) and _pov_hand.visible:
+			_pov_hand.position = POV_HAND_BASE
+			_pov_hand.frame = POV_HAND_FRAMES[int(_pose_elapsed * 3.8) % POV_HAND_FRAMES.size()]
+		if is_instance_valid(_pov_eat_hands) and _pov_eat_hands.visible:
+			var eat_t: float = fposmod(_pose_elapsed, EAT_CYCLE_TIME)
+			var acc: float = 0.0
+			var frame_idx: int = EAT_FRAME_DURATIONS.size() - 1
+			for idx: int in range(EAT_FRAME_DURATIONS.size()):
+				acc += EAT_FRAME_DURATIONS[idx]
+				if eat_t < acc:
+					frame_idx = idx
+					break
+			_pov_eat_hands.frame = frame_idx
+		if is_instance_valid(_pov_phone_2217_hand) and _pov_phone_2217_hand.visible:
+			_pov_phone_2217_hand.frame = int(_pose_elapsed / PHONE_2217_BREATH_TIME) % 2
+		if is_instance_valid(_pov_cooler_npc) and _pov_cooler_npc.visible:
+			var npc_t: float = fposmod(_pose_elapsed, 5.6)
+			if npc_t < 1.30:
+				_pov_cooler_npc.frame = 0
+			elif npc_t < 2.25:
+				_pov_cooler_npc.frame = 1
+			elif npc_t < 3.25:
+				_pov_cooler_npc.frame = 0
+			elif npc_t < 4.55:
+				_pov_cooler_npc.frame = 2
+			else:
+				_pov_cooler_npc.frame = 0
+		if is_instance_valid(_pov_freshfood_npc) and _pov_freshfood_npc.visible:
+			var ff_t: float = fposmod(_pose_elapsed + 2.4, 6.4)
+			if ff_t < 1.60:
+				_pov_freshfood_npc.frame = 0
+			elif ff_t < 2.65:
+				_pov_freshfood_npc.frame = 1
+			elif ff_t < 3.70:
+				_pov_freshfood_npc.frame = 0
+			elif ff_t < 5.20:
+				_pov_freshfood_npc.frame = 2
+			else:
+				_pov_freshfood_npc.frame = 0
+		if is_instance_valid(_pov_flicker):
+			var cycle: float = fmod(_pose_elapsed, 4.6)
+			var flicker_alpha: float = 0.015 + 0.015 * sin(_pose_elapsed * 2.4)
+			if cycle > 4.35 and cycle < 4.48:
+				flicker_alpha = 0.075
+			_pov_flicker.color.a = flicker_alpha
+	if _presentation == &"eat":
+		_arm.position.y = roundf(sin(_pose_elapsed * 6.0) * 2.0)
+	if _presentation == &"pour":
+		_pour_stream.modulate.a = 0.65 + sin(_pose_elapsed * 8.0) * 0.25
+	if _presentation == &"pack":
+		var fraction: float = clampf(_pose_elapsed / PACK_TIME, 0.0, 1.0)
+		_player.global_position = _stand_from.lerp(_stand_to, fraction)
+	super._process(delta)
+
+
+func _marker(marker_name: StringName) -> Vector2:
+	return _store_area.get_node("NarrativeMarkers/" + String(marker_name)).global_position
+
+
+func _lock_story() -> void:
+	_ui.hide_thought_bark()
+	if _router.is_explore():
+		_begin_ui_context(SessionInputRouter.InputContext.SCRIPTED)
+	else:
+		_router.context = SessionInputRouter.InputContext.SCRIPTED
+		_player.movement_enabled = false
+		_player.velocity = Vector2.ZERO
+		_sync_interaction_permission()
+	_ui.get_node("RootControl/PhoneButton").disabled = true
+
+
+func _release_story() -> void:
+	_presentation = &""
+	_pose_note.hide()
+	_pour_stream.hide()
+	_standing_sprite.scale = Vector2.ONE
+	_standing_sprite.position = STANDING_SPRITE_POSITION
+	_restore_exploration()
+	_ui.get_node("RootControl/PhoneButton").disabled = false
+	if is_instance_valid(_store_area) and _store_area.area_id == &"store":
+		_refresh_store()
+
+
+func _set_seated(seated: bool) -> void:
+	_seated_pose.visible = seated
+	_standing_sprite.visible = not seated
+	_study_sprite.hide()
+	_frustrated_sprite.hide()
+	for child: Node in _seated_pose.get_children():
+		if child is Polygon2D:
+			child.visible = seated
+	_player.get_node("DialogueAnchor").position = Vector2(0, -44.0 if seated else -54.0)
+	_player.get_node("Visuals").scale.x = 1.0
+
+
+func set_study_pose(pose: StringName) -> void:
+	if pose not in [&"sit_study", &"sit_frustrated"] or not _seated_pose.visible:
+		return
+	_study_sprite.texture = STUDY_IDLE_TEX
+	_study_sprite.visible = pose == &"sit_study"
+	_frustrated_sprite.visible = pose == &"sit_frustrated"
+	for child: Node in _seated_pose.get_children():
+		if child is Polygon2D:
+			child.hide()
+	_player.get_node("DialogueAnchor").position = Vector2(-46, -112)
+
+
+func _play_dialogue(sequence_id: StringName, dialogue: DialogueSequence) -> void:
+	_active_story_sequence = sequence_id
+	if not _sequence.try_start(sequence_id, dialogue):
+		_fail_story("Không thể bắt đầu hội thoại cửa hàng.")
+
+
+func _play_cue(sequence_id: StringName, duration: float) -> void:
+	_active_story_sequence = sequence_id
+	if not _sequence.try_start_cue(sequence_id, duration):
+		_fail_story("Không thể bắt đầu sự kiện cửa hàng.")
+
+
+func _on_sequence_started(sequence_id: StringName) -> void:
+	_lock_story()
+	_pose_elapsed = 0.0
+	_pour_stream.hide()
+	_pose_note.show()
+	match sequence_id:
+		PrologueSequence.STORE_STUDY:
+			_presentation = &"study"
+			_pose_note.text = "Đang viết bài..."
+		PrologueSequence.STORE_STUDY_POV:
+			_presentation = &"study_pov"
+			_pose_note.hide()
+		PrologueSequence.STORE_HUNGER:
+			_presentation = &"hunger"
+			_pose_note.text = "Ục..."
+		PrologueSequence.STORE_STAND, PrologueSequence.STORE_PACK:
+			_presentation = &"stand" if sequence_id == PrologueSequence.STORE_STAND else &"pack"
+			_stand_from = _player.global_position
+			_stand_to = _stand_from + Vector2(STAND_UP_START_OFFSET_X, 0) \
+				if _presentation == &"stand" else _marker(&"PackBelongings")
+			if sequence_id == PrologueSequence.STORE_PACK:
+				_phone_table_lit_timer = 0.0
+				_set_pov_mode(&"off")
+				_pov.hide()
+				_set_pov_high_res_scaling(false)
+				_ui.set_dialogue_bottom_mode(false)
+			_set_seated(false)
+			if sequence_id == PrologueSequence.STORE_STAND:
+				_standing_sprite.position = STANDING_SPRITE_POSITION + Vector2(
+					STAND_UP_START_OFFSET_X, 0)
+				_player.play_stand_up()
+			_pose_note.text = "Đứng dậy..." if _presentation == &"stand" else "Thu đồ · Đeo balô..."
+		PrologueSequence.STORE_PICKUP:
+			_presentation = &"pickup"
+			_pose_note.text = "Chọn một ly mì..."
+		PrologueSequence.STORE_CHECKOUT:
+			_presentation = &"checkout"
+			_pose_note.text = "Thanh toán..."
+		PrologueSequence.STORE_POUR:
+			_presentation = &"pour"
+			_pour_stream.show()
+			_pose_note.text = "Đang rót nước nóng..."
+		PrologueSequence.STORE_EAT:
+			_presentation = &"eat"
+			_player.global_position = _marker(&"EatSeat")
+			_set_seated(true)
+			_pose_note.text = "Đang ăn mì..."
+			_pose_note.hide()
+			_set_pov_high_res_scaling(true)
+			_set_pov_mode(&"eat")
+			_pov.show()
+			_ui.set_dialogue_bottom_mode(true)
+		PrologueSequence.STORE_DEPARTURE:
+			_presentation = &"departure"
+			_pose_note.hide()
+	_feedback.text = "E / Enter: đọc tiếp · Esc: tạm dừng" if sequence_id in [
+		PrologueSequence.STORE_STUDY, PrologueSequence.STORE_HUNGER,
+		PrologueSequence.STORE_STUDY_POV, PrologueSequence.STORE_CHECKOUT,
+		PrologueSequence.STORE_DEPARTURE,
+	] else _pose_note.text
+	_refresh_noodle_cup()
+
+
+func _on_sequence_dialogue_requested(dialogue: DialogueSequence) -> void:
+	_pose_note.hide()
+	super._on_sequence_dialogue_requested(dialogue)
+	if _ui.is_dialogue_active():
+		_feedback.text = "E / Enter: đọc tiếp · Esc: tạm dừng"
+	else:
+		_fail_story("Không thể hiển thị hội thoại cửa hàng.")
+
+
+func _on_story_line_changed(line: DialogueLine) -> void:
+	if _router.exiting or get_tree().paused:
+		return
+	if _active_story_sequence == PrologueSequence.STORE_STUDY:
+		if line.line_id == &"store_study_01":
+			_study_writing = false
+			set_study_pose(&"sit_frustrated")
+		elif line.line_id == &"store_study_02":
+			_study_writing = true
+			set_study_pose(&"sit_study")
+	if line.speaker == "Nhân viên":
+		_staff_anchor.global_position = _marker(&"StaffPosition") + Vector2(0, -54)
+		_ui.set_dialogue_anchor(_staff_anchor)
+	else:
+		_ui.set_dialogue_anchor(_player.get_node("DialogueAnchor"))
+	if _active_story_sequence == PrologueSequence.STORE_DEPARTURE \
+			and line.line_id == &"store_departure_time":
+		_phone_table_lit_timer = 0.0
+		_clock.show()
+		_set_pov_mode(&"phone_2217")
+
+
+func _on_sequence_finished(sequence_id: StringName) -> void:
+	if _router.exiting or get_tree().paused or _ui.is_dialogue_active() or _sequence.is_running():
+		return
+	if sequence_id != _active_story_sequence:
+		return
+	_active_story_sequence = &""
+	match sequence_id:
+		PrologueSequence.STORE_STUDY:
+			_study_writing = false
+			_start_fade(&"pov_enter_out", true)
+		PrologueSequence.STORE_STUDY_POV:
+			_start_fade(&"pov_exit_out", true)
+		PrologueSequence.STORE_HUNGER:
+			_play_cue(PrologueSequence.STORE_STAND, STAND_TIME)
+		PrologueSequence.STORE_STAND:
+			_player.global_position = _stand_to
+			_standing_sprite.position = STANDING_SPRITE_POSITION
+			_standing_sprite.play(&"idle_right")
+			_commit_and_release(PrologueProgress.STORE_INTRO_DONE)
+		PrologueSequence.STORE_PICKUP:
+			_commit_and_release(PrologueProgress.STORE_NOODLES_TAKEN)
+		PrologueSequence.STORE_CHECKOUT:
+			_commit_and_release(PrologueProgress.STORE_PAID)
+		PrologueSequence.STORE_POUR:
+			_commit_and_release(PrologueProgress.STORE_PREPARED)
+		PrologueSequence.STORE_EAT:
+			_presentation = &""
+			_pose_note.hide()
+			_start_fade(&"meal_out", true)
+		PrologueSequence.STORE_DEPARTURE:
+			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
+		PrologueSequence.STORE_PACK:
+			_player.global_position = _stand_to
+			_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
+
+
+func _commit_and_release(step_id: StringName) -> void:
+	if not _progress.complete_step(step_id):
+		_fail_story("Sự kiện không khớp tiến trình cửa hàng.")
+		return
+	_release_story()
+
+
+func _start_fade(purpose: StringName, fade_out: bool) -> void:
+	_ui.hide_thought_bark()
+	_lock_story()
+	_fade_purpose = purpose
+	if not _transition.fade_in_place(fade_out):
+		_fail_story("Không thể chuyển sáng tối trong cửa hàng.")
+
+
+func _on_story_fade_finished(faded_out: bool) -> void:
+	if _router.exiting or get_tree().paused or _transition.is_busy():
+		return
+	match _fade_purpose:
+		&"pov_enter_out":
+			if faded_out:
+				_set_pov_high_res_scaling(true)
+				_set_pov_mode(&"study")
+				_pov.show()
+				_ui.set_dialogue_bottom_mode(true)
+				_start_fade(&"pov_enter_in", false)
+		&"pov_enter_in":
+			if not faded_out:
+				_fade_purpose = &""
+				_play_dialogue(PrologueSequence.STORE_STUDY_POV, study_pov_dialogue)
+		&"pov_exit_out":
+			if faded_out:
+				_set_pov_mode(&"off")
+				_pov.hide()
+				_set_pov_high_res_scaling(false)
+				_ui.set_dialogue_bottom_mode(false)
+				_start_fade(&"pov_exit_in", false)
+		&"pov_exit_in":
+			if not faded_out:
+				_fade_purpose = &""
+				_play_dialogue(PrologueSequence.STORE_HUNGER, hunger_dialogue)
+		&"meal_out":
+			if faded_out:
+				_set_late_night_customers_visible(false)
+				_set_pov_mode(&"after_eat")
+				_meal_dark_hold_left = MEAL_DARK_HOLD_TIME
+		&"meal_in":
+			if not faded_out:
+				_fade_purpose = &""
+				if not _progress.complete_step(PrologueProgress.STORE_EATEN):
+					_fail_story("Chưa đủ điều kiện kết thúc bữa ăn.")
+					return
+				_phone_table_lit_timer = PHONE_TABLE_LIT_DELAY
+				_play_dialogue(PrologueSequence.STORE_DEPARTURE, departure_dialogue)
+		&"demo_end_out":
+			if faded_out:
+				_fade_purpose = &""
+				_clock.hide()
+				_ending_title.text = "KẾT THÚC BẢN DEMO"
+				_ending_text.text = "Minh bước ra khỏi cửa hàng tiện lợi lúc 22:17.\nCảm ơn đã trải nghiệm bản demo The Fourth Floor."
+				_ending.show()
+
+
+func _on_interaction_requested(target: Interactable) -> void:
+	if _router.exiting or get_tree().paused or not _router.is_explore():
+		return
+	if not _player.movement_enabled or not is_instance_valid(target):
+		return
+	if target.is_queued_for_deletion() or target != _sensor.get_current_target():
+		return
+	if not target.can_interact() or _sequence.is_running() or _transition.is_busy():
+		return
+	if target is TransitionDoor:
+		if not target.required_step.is_empty() and not _progress.has_completed(target.required_step):
+			_feedback.text = "Minh chưa thể đi tiếp."
+			return
+		if target.interact():
+			request_area_transition(target.destination_area, target.destination_entry)
+		return
+	if String(target.interaction_id).begins_with("store_examine_"):
+		target.flash_prompt()
+		_show_store_examine_bark(target.interaction_id)
+		return
+	var step_id: StringName = &""
+	match target.interaction_id:
+		&"store_noodles": step_id = PrologueProgress.STORE_NOODLES_TAKEN
+		&"store_checkout": step_id = PrologueProgress.STORE_PAID
+		&"store_hot_water": step_id = PrologueProgress.STORE_PREPARED
+		&"store_desk": step_id = PrologueProgress.STORE_EATEN
+		&"store_exit": step_id = PrologueProgress.STORE_EXITED
+	if not _progress.can_complete(step_id):
+		_feedback.text = "Việc này đã xong rồi." if _progress.has_completed(step_id) else _goal()
+		target.flash_prompt()
+		_show_store_examine_bark(target.interaction_id)
+		return
+	if not target.interact():
+		return
+	_interactions.record()
+	match step_id:
+		PrologueProgress.STORE_NOODLES_TAKEN:
+			_play_cue(PrologueSequence.STORE_PICKUP, 0.5)
+		PrologueProgress.STORE_PAID:
+			_play_dialogue(PrologueSequence.STORE_CHECKOUT, checkout_dialogue)
+		PrologueProgress.STORE_PREPARED:
+			_play_cue(PrologueSequence.STORE_POUR, 1.6)
+		PrologueProgress.STORE_EATEN:
+			_play_cue(PrologueSequence.STORE_EAT, EAT_DURATION)
+		PrologueProgress.STORE_EXITED:
+			if not _progress.complete_step(PrologueProgress.STORE_EXITED):
+				_fail_story("Không thể ghi nhận việc rời cửa hàng.")
+				return
+			_start_fade(&"demo_end_out", true)
+
+
+func _on_progress_changed() -> void:
+	if is_instance_valid(_store_area) and _store_area.area_id == &"store" and not _router.exiting:
+		_refresh_store()
+
+
+func _refresh_noodle_cup() -> void:
+	if not is_instance_valid(_store_area) or _store_area.area_id != &"store":
+		_player.idle_holding_enabled = false
+		_cup.hide()
+		return
+	var state: PrologueProgress.NoodleState = _progress.get_noodle_state()
+	var has_cup: bool = state > PrologueProgress.NoodleState.NONE and state < PrologueProgress.NoodleState.EATEN
+	var on_table: bool = _presentation == &"eat" or _fade_purpose in [&"meal_out", &"meal_in"]
+	var table_cup: Sprite2D = _store_area.get_node("Furnishings/StudyDesk/TableNoodleCup")
+	if state == PrologueProgress.NoodleState.EATEN:
+		table_cup.visible = true
+		table_cup.texture = CUP_EMPTY
+	else:
+		table_cup.visible = has_cup and on_table
+		table_cup.texture = CUP_OPEN
+	_player.idle_holding_enabled = (
+		has_cup and not on_table and _presentation != &"pour"
+		and state in [PrologueProgress.NoodleState.UNPAID, PrologueProgress.NoodleState.PAID]
+		and _standing_sprite.visible
+	)
+	var hide_carried_cup: bool = (
+		_standing_sprite.animation == &"idle_holding"
+		or String(_standing_sprite.animation).begins_with("walk")
+	)
+	_cup.visible = has_cup and not on_table and not hide_carried_cup
+	_cup.texture = CUP_OPEN if state == PrologueProgress.NoodleState.PREPARED or _presentation == &"pour" else CUP_CLOSED
+	_cup.position = Vector2(12, -29) if _presentation == &"pour" else Vector2(12, -31)
+
+
+func _refresh_store() -> void:
+	var state: PrologueProgress.NoodleState = _progress.get_noodle_state()
+	_refresh_noodle_cup()
+	var ready: bool = _progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	_backpack.visible = ready
+	_store_area.get_node("Furnishings/Chair/Backpack").visible = not ready
+	_store_area.get_node("Furnishings/StudyDesk/Notebook").visible = not ready
+	_store_area.get_node("Furnishings/StudyDesk/Pen").hide()
+	$EmptyCup.hide()
+	_set_action_label("Noodles", "Chọn mì" if state == PrologueProgress.NoodleState.NONE else "Đã chọn mì")
+	_set_action_label("Checkout", "Thanh toán" if state == PrologueProgress.NoodleState.UNPAID else "Quầy thu ngân")
+	_set_action_label("HotWater", "Trụng mì" if state == PrologueProgress.NoodleState.PAID else "Trạm nước nóng")
+	_set_action_label("StudyDesk", "Ngồi ăn" if state == PrologueProgress.NoodleState.PREPARED else "Bàn học")
+	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
+	if _router.is_explore():
+		_feedback.text = _goal()
+
+
+func _set_action_label(node_name: String, text: String) -> void:
+	var target: Interactable = _store_area.get_node("Interactables/" + node_name)
+	target.action_label = text
+	if target == _focused_target:
+		target.set_focused(true)
+
+
+func _goal() -> String:
+	if not _progress.has_completed(PrologueProgress.STORE_NOODLES_TAKEN):
+		return "Đến kệ chọn một ly mì trước nhé."
+	if not _progress.has_completed(PrologueProgress.STORE_PAID):
+		return "Mang mì tới quầy thanh toán trước nhé."
+	if not _progress.has_completed(PrologueProgress.STORE_PREPARED):
+		return "Quay về trạm nước nóng để trụng mì."
+	if not _progress.has_completed(PrologueProgress.STORE_EATEN):
+		return "Mì đã trụng rồi. Về bàn ngồi ăn thôi."
+	return "Đồ đã thu dọn xong. Đi qua quầy tới cửa bên phải để ra ngoài."
+
+
+func _fail_story(reason: String) -> void:
+	_active_story_sequence = &""
+	_fade_purpose = &""
+	_sequence.cancel()
+	_transition.cancel()
+	_lock_story()
+	_ending_title.text = "Chưa thể tiếp tục phân cảnh"
+	_ending_text.text = reason + "\nChơi lại hoặc nhấn Esc để về tiêu đề."
+	_ending.show()
+
+
+func _exit_tree() -> void:
+	_set_pov_high_res_scaling(false)
+
+
+func _set_late_night_customers_visible(show_customers: bool) -> void:
+	# Ẩn khách mua đồ (NPC #2 & #3) lúc 22:17 để cửa hàng vắng đi về khuya; giữ nguyên NPC #1 ở quầy bar.
+	if is_instance_valid(_pov_cooler_npc):
+		_pov_cooler_npc.visible = show_customers
+	if is_instance_valid(_pov_freshfood_npc):
+		_pov_freshfood_npc.visible = show_customers
+	if is_instance_valid(_store_area):
+		for rel: String in ["Furnishings/NpcCoolerCustomer", "Furnishings/NpcFreshFoodCustomer"]:
+			var npc_node: Node = _store_area.get_node_or_null(rel)
+			if npc_node is CanvasItem:
+				(npc_node as CanvasItem).visible = show_customers
+
+
+func _show_minh_bark(key: StringName, lines: Array[String]) -> void:
+	if lines.is_empty():
+		return
+	var idx: int = int(_examine_counts.get(key, 0)) % lines.size()
+	_examine_counts[key] = idx + 1
+	_ui.show_thought_bark(lines[idx], _player.get_node("DialogueAnchor"))
+
+
+func _show_store_examine_bark(interaction_id: StringName) -> void:
+	var state: PrologueProgress.NoodleState = _progress.get_noodle_state()
+	var ate: bool = state == PrologueProgress.NoodleState.EATEN
+	match interaction_id:
+		&"store_hot_water":
+			if state in [PrologueProgress.NoodleState.NONE, PrologueProgress.NoodleState.UNPAID]:
+				_show_minh_bark(&"water_early", [
+					"Máy nước nóng còn bốc hơi nhẹ... lấy ly mì tính tiền trước rồi hẳn trụng.",
+					"Vòi nước sôi nóng phết, bấm nhầm khi chưa có ly là bỏng tay như chơi.",
+				])
+			else:
+				_show_minh_bark(&"water_after", [
+					"Nước sôi xong máy vẫn kêu rì rì đều đều.",
+					"Đủ nước nóng rồi, không cần trụng thêm nữa đâu.",
+				])
+		&"store_noodles":
+			if ate:
+				_show_minh_bark(&"noodles_ate", [
+					"No căng bụng rồi, nhìn thêm ly nữa lại ngán.",
+				])
+			else:
+				_show_minh_bark(&"noodles_idle", [
+					"Cầm một ly vị cay là đủ ấm bụng rồi, lấy thêm ăn sao hết.",
+					"Kệ mì này toàn mấy vị quen, đêm nào cày bài cũng ghé ngó.",
+				])
+		&"store_checkout":
+			if state == PrologueProgress.NoodleState.NONE:
+				_show_minh_bark(&"checkout_empty", [
+					"Chưa cầm gì mà ra quầy đứng... ngại chết.",
+					"Chị thu ngân nhìn màn hình suốt, giờ khuya cũng vắng khách dần.",
+				])
+			else:
+				_show_minh_bark(&"checkout_paid", [
+					"Thanh toán xong xuôi rồi, không cần phiền chị ấy nữa.",
+					"Bảng giá vẫn sáng trưng, chỉ có ngoài cửa vắng hẳn.",
+				])
+		&"store_desk":
+			if ate:
+				_show_minh_bark(&"desk_ate", [
+					"Ly mì ăn sạch bách rồi, thu dọn đồ về ký túc xá thôi.",
+				])
+			else:
+				_show_minh_bark(&"desk_pending", [
+					"Bụng cồn cào quá, làm ly mì lót dạ đã rồi tính tiếp.",
+					"Lon Bepsi vẫn còn mát lạnh trên bàn... ăn nhanh còn về.",
+				])
+		&"store_exit":
+			_show_minh_bark(&"exit_early", [
+				"Ngoài trời khuya lạnh rồi... ăn no đã rồi hẳn bước ra.",
+				"Cửa kính phản chiếu ánh đèn trong tiệm sáng choang.",
+			])
+		&"store_examine_wc":
+			if ate:
+				_show_minh_bark(&"wc_late", [
+					"Muộn rồi, tự nhiên nhìn cánh cửa tối om lại thấy hơi rờn rợn...",
+					"Không buồn đi nữa, về phòng cho xong.",
+				])
+			else:
+				_show_minh_bark(&"wc", [
+					"Cửa nhà vệ sinh khoá hờ, bên trong đèn tắt tối om.",
+					"Chưa cần đi, lát về ký túc xá hẳn hay.",
+				])
+		&"store_examine_trash":
+			if ate:
+				_show_minh_bark(&"trash_late", [
+					"Mấy vệt nước sốt vẫn còn đọng dưới miệng thùng phân loại.",
+					"Lát nữa để nhân viên dọn nốt bàn vậy.",
+				])
+			else:
+				_show_minh_bark(&"trash", [
+					"Thùng phân loại thức ăn thừa và rác nhựa gọn gàng phết.",
+					"Mấy cửa hàng tiện lợi ban đêm sạch sẽ thật.",
+				])
+		&"store_examine_bar_npc":
+			if ate:
+				_show_minh_bark(&"bar_npc_late", [
+					"Ngồi bất động từ lúc mình ăn tới giờ luôn... chắc đang cày game.",
+					"Cả tiệm còn đúng cậu này với mình thức khuya.",
+				])
+			else:
+				_show_minh_bark(&"bar_npc", [
+					"Cậu bạn kia đeo tai nghe cắm mặt vào điện thoại nãy giờ chẳng nhúc nhích.",
+					"Khuya vậy rồi mà vẫn còn người ngồi lì ở quầy giống mình.",
+				])
+		&"store_examine_snack_shelf":
+			_show_minh_bark(&"snack_shelf", [
+				"Snack khoai tây, kẹo dẻo, sô-cô-la... giá hơi chát so với ví sinh viên.",
+				"Thôi, đêm nay ăn mì cho chắc bụng, không mua vặt.",
+			])
+		&"store_examine_cooler":
+			if ate:
+				_show_minh_bark(&"cooler_late", [
+					"Tủ nước sáng trưng giữa tiệm vắng, nghe rõ cả tiếng máy nén kêu ù ù.",
+					"Đèn tủ lạnh thỉnh thoảng hơi chớp nhẹ một cái...",
+				])
+			else:
+				_show_minh_bark(&"cooler", [
+					"Tủ lạnh kêu ù ù mát rượi... chị kia đứng chọn nước lâu ghê.",
+					"Mình có lon Bepsi trên bàn rồi, không cần mua thêm nước.",
+				])
+		&"store_examine_drink_shelf":
+			_show_minh_bark(&"drink_shelf", [
+				"Cà phê lon, trà đóng chai xếp thẳng tắp... uống giờ này chắc thức trắng tới sáng.",
+				"Ngày mai còn tiết sớm, tuyệt đối không đụng vào cà phê.",
+			])
+		&"store_examine_freshfood":
+			if ate:
+				_show_minh_bark(&"freshfood_late", [
+					"Mấy khay cơm nắm trống gần hết, chỉ còn lác đác vài hộp cuối ngày.",
+				])
+			else:
+				_show_minh_bark(&"freshfood", [
+					"Tủ cơm nắm, kimbap... anh kia đang ngó mấy hộp cơm cuộn.",
+					"Giờ này đồ ăn nóng chắc cũng hết phân nửa rồi.",
+				])
+		&"store_examine_bun_warmer":
+			if ate:
+				_show_minh_bark(&"bun_late", [
+					"Bánh bao cuối ngày hơi xẹp xuống rồi, chắc sắp tắt tủ dọn quầy.",
+				])
+			else:
+				_show_minh_bark(&"bun", [
+					"Tủ hấp bánh bao hơi nước mờ cả mặt kính... nhìn thèm mà thôi ăn mì rồi.",
+					"Bên trong còn mấy cái bánh bao nhân thịt bốc khói ấm sực.",
+				])
+		&"store_examine_extinguisher":
+			_show_minh_bark(&"extinguisher", [
+				"Bình chữa cháy đặt ngay lối thoát hiểm, kim đồng hồ vẫn ở vạch xanh.",
+				"Hi vọng tối nay về ký túc xá yên bình, không có chuyện gì...",
+			])
+
+
+func _set_pov_mode(mode: StringName) -> void:
+	_pov_mode = mode
+	if is_instance_valid(_pov_study_bg):
+		_pov_study_bg.visible = mode == &"study"
+	if is_instance_valid(_pov_hand):
+		_pov_hand.visible = mode == &"study"
+	if is_instance_valid(_pov_eat_bg):
+		_pov_eat_bg.visible = mode in [&"eat", &"after_eat", &"after_eat_phone_lit", &"phone_2217"]
+	if is_instance_valid(_pov_phone_table):
+		_pov_phone_table.visible = mode in [&"eat", &"after_eat"]
+	if is_instance_valid(_pov_phone_table_lit):
+		_pov_phone_table_lit.visible = mode == &"after_eat_phone_lit"
+	if is_instance_valid(_pov_empty_cup):
+		_pov_empty_cup.visible = mode in [&"after_eat", &"after_eat_phone_lit", &"phone_2217"]
+	if is_instance_valid(_pov_eat_hands):
+		_pov_eat_hands.visible = mode == &"eat"
+		_pov_eat_hands.frame = 0
+	if is_instance_valid(_pov_phone_2217_hand):
+		_pov_phone_2217_hand.visible = mode == &"phone_2217"
+		_pov_phone_2217_hand.frame = 0
+
+
+func _set_pov_high_res_scaling(enabled: bool) -> void:
+	if _pov_scale_active == enabled:
+		return
+	var win: Window = get_window()
+	if win == null:
+		return
+	if enabled:
+		_saved_scale_mode = win.content_scale_mode
+		win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	else:
+		win.content_scale_mode = _saved_scale_mode
+	_pov_scale_active = enabled
+
+
+func _restart_story() -> void:
+	if _router.exiting:
+		return
+	_router.exiting = true
+	_meal_dark_hold_left = 0.0
+	_phone_table_lit_timer = 0.0
+	_examine_counts.clear()
+	_ui.hide_thought_bark()
+	_set_pov_mode(&"off")
+	_sequence.cancel()
+	_transition.cancel()
+	_pause_menu.shutdown()
+	get_tree().paused = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+	# Hosted by Main: let the host free this session and spawn a clean one.
+	if not replay_requested.get_connections().is_empty():
+		replay_requested.emit()
+		return
+	# F6 runs this scene without a host, so there is nothing else to restart.
+	get_tree().call_deferred("change_scene_to_file", STORY_PATH)
