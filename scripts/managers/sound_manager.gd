@@ -421,6 +421,10 @@ func play_interact_object() -> void:
 	play_sfx(&"interact_ok", -11.5, randf_range(0.97, 1.03))
 
 
+func play_title_flicker_buzz() -> void:
+	play_sfx(&"fluorescent_pop", -22.0, randf_range(0.90, 1.05))
+
+
 func get_water_pour_loop_info() -> Dictionary:
 	if _pour_player == null or not (_pour_player.stream is AudioStreamWAV):
 		return {"valid": false, "loop_begin": 0, "loop_end": 0, "total_samples": 0}

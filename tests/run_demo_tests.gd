@@ -516,6 +516,43 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	var menu := main.get_node("MainMenu")
 	var keyart := menu.get_node_or_null("RootControl/KeyArtBackdrop") as TextureRect
 	_chk(keyart != null and keyart.texture != null and menu.get_node_or_null("RootControl/BackdropViewportContainer") == null, "Title uses dedicated KeyArtBackdrop instead of live gameplay SubViewport")
+	_chk(keyart.texture.get_size() == Vector2(640, 360) and keyart.texture.resource_path.ends_with("title_elevator_frame_1_on.png"), "Title KeyArtBackdrop starts on 640x360 elevator frame 1")
+	_chk(menu.TITLE_ELEVATOR_FRAMES.size() == 5, "Title preloads all 5 elevator flicker frames")
+	for fi: int in range(menu.TITLE_ELEVATOR_FRAMES.size()):
+		var ft: Texture2D = menu.TITLE_ELEVATOR_FRAMES[fi]
+		_chk(ft != null and ft.get_size() == Vector2(640, 360), "Elevator title frame %d is valid 640x360 texture" % (fi + 1))
+
+	# Verify reduce_flicker locks to frame 1
+	var orig_flicker: bool = bool(gs.get("reduce_flicker"))
+	gs.set("reduce_flicker", true)
+	gs.emit_signal("settings_changed")
+	await _wait_sec(0.08)
+	_chk(int(menu.call("get_title_flicker_frame")) == 1 and bool(menu.call("is_title_flicker_paused")), "reduce_flicker pauses title elevator animation cleanly at frame 1")
+
+	# Verify active flicker cycles past frame 1 without locking menu input, then returns to frame 1
+	gs.set("reduce_flicker", false)
+	gs.emit_signal("settings_changed")
+	await _wait_sec(0.06)
+	var seen_frames: Dictionary = {}
+	var start_btn := menu.get_node("RootControl/MenuPanel/Margin/LeftDock/Start") as Button
+	var flicker_guard: int = 0
+	var returned_to_one: bool = false
+	while flicker_guard < 95:
+		var cur_f: int = int(menu.call("get_title_flicker_frame"))
+		seen_frames[cur_f] = true
+		if cur_f > 1 and start_btn.disabled:
+			_chk(false, "Start button stayed enabled during title flicker frame %d" % cur_f)
+		if cur_f == 1 and seen_frames.size() >= 3:
+			returned_to_one = true
+			break
+		await _wait_sec(0.05)
+		flicker_guard += 1
+	_chk(seen_frames.has(2) and seen_frames.has(3) and seen_frames.has(5) and returned_to_one, "Title elevator flicker advances through frames (%s) and returns cleanly to frame 1" % [str(seen_frames.keys())])
+	_chk(not start_btn.disabled and start_btn.focus_mode == Control.FOCUS_ALL, "Title menu buttons remain interactive throughout flicker cycle")
+	gs.set("reduce_flicker", orig_flicker)
+	gs.save_settings()
+	gs.emit_signal("settings_changed")
+
 	_chk(menu.get_node_or_null("RootControl/MenuPillBg") == null and menu.get_node_or_null("RootControl/MenuPanel") != null, "Title uses compact MenuPanel without oversized gray MenuPillBg")
 	menu.call("_open_controls")
 	var ctrl_txt: String = menu.get_node("RootControl/ModalBackdrop/InfoHost/Margin/Box/Body").text

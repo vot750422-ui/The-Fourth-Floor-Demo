@@ -1,7 +1,7 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/title_key_art_m24.png" id="2_keyart"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/title_elevator_frame_1_on.png" id="2_keyart"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="3_settings"]
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="5_mono"]
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexSans-Medium.ttf" id="6_sans_med"]
@@ -17,9 +17,9 @@ content_margin_right = 6.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_title_focus"]
-bg_color = Color(0.08, 0.20, 0.29, 0.84)
+bg_color = Color(0.24, 0.19, 0.09, 0.86)
 border_width_left = 2
-border_color = Color(0.56, 0.90, 1.0, 1)
+border_color = Color(1.0, 0.77, 0.36, 1.0)
 corner_radius_top_left = 1
 corner_radius_top_right = 1
 corner_radius_bottom_right = 1
@@ -30,12 +30,12 @@ content_margin_right = 6.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
-bg_color = Color(0.014, 0.024, 0.042, 0.94)
+bg_color = Color(0.04, 0.042, 0.042, 0.90)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.36, 0.72, 0.84, 0.88)
+border_color = Color(0.72, 0.62, 0.40, 0.78)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -82,7 +82,7 @@ color = Color(0.01, 0.02, 0.04, 0.0)
 
 [node name="HeaderGroup" type="VBoxContainer" parent="RootControl"]
 layout_mode = 0
-offset_left = 22.0
+offset_left = 20.0
 offset_top = 18.0
 offset_right = 260.0
 offset_bottom = 68.0
@@ -91,24 +91,24 @@ theme_override_constants/separation = 3
 
 [node name="Title" type="Label" parent="RootControl/HeaderGroup"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_colors/font_color = Color(0.96, 0.94, 0.89, 1)
 theme_override_colors/font_shadow_color = Color(0.01, 0.02, 0.04, 0.94)
 theme_override_colors/font_outline_color = Color(0.01, 0.02, 0.04, 0.96)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 2
-theme_override_constants/outline_size = 3
+theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("6_sans_med")
 theme_override_font_sizes/font_size = 19
 text = "THE FOURTH FLOOR"
 
 [node name="Subtitle" type="Label" parent="RootControl/HeaderGroup"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.70, 0.88, 0.95, 0.96)
-theme_override_colors/font_shadow_color = Color(0.01, 0.02, 0.04, 0.92)
-theme_override_colors/font_outline_color = Color(0.01, 0.02, 0.04, 0.92)
+theme_override_colors/font_color = Color(0.92, 0.87, 0.72, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.02, 0.03, 0.98)
+theme_override_colors/font_outline_color = Color(0.01, 0.02, 0.03, 0.98)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_constants/outline_size = 2
+theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("5_mono")
 theme_override_font_sizes/font_size = 8
 text = "Prologue Demo · Cửa hàng khuya"
@@ -142,9 +142,9 @@ visible = false
 custom_minimum_size = Vector2(108, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
@@ -157,9 +157,9 @@ alignment = 0
 custom_minimum_size = Vector2(108, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
@@ -172,9 +172,9 @@ alignment = 0
 custom_minimum_size = Vector2(108, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
@@ -187,9 +187,9 @@ alignment = 0
 custom_minimum_size = Vector2(108, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
@@ -202,9 +202,9 @@ alignment = 0
 custom_minimum_size = Vector2(108, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
@@ -217,9 +217,9 @@ alignment = 0
 custom_minimum_size = Vector2(108, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
@@ -292,9 +292,9 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 focus_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
-theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
-theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_color = Color(0.90, 0.89, 0.84, 1)
+theme_override_colors/font_focus_color = Color(1.0, 0.98, 0.92, 1)
+theme_override_colors/font_hover_color = Color(1.0, 0.98, 0.92, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")

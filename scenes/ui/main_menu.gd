@@ -1,15 +1,27 @@
 extends CanvasLayer
-## Title screen with dedicated M24 key art backdrop, compact menu cluster, settings & Continue.
+## Title screen with close-up elevator POV backdrop, 5-frame flicker animation, compact menu & Continue.
 
 signal start_requested
 signal continue_requested
 signal quit_requested
 
+const TITLE_ELEVATOR_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/ui/title_elevator_frame_1_on.png"),
+	preload("res://assets/sprites/ui/title_elevator_frame_2_dim.png"),
+	preload("res://assets/sprites/ui/title_elevator_frame_3_off.png"),
+	preload("res://assets/sprites/ui/title_elevator_frame_4_glitch.png"),
+	preload("res://assets/sprites/ui/title_elevator_frame_5_surge.png"),
+]
+
 @export var focus_style: StyleBox
 
 var _base_labels: Dictionary = {}
 var _last_menu_btn: Button = null
+var _flicker_frame_idx: int = 0
+var _flicker_timer: float = 2.75
+var _flicker_paused: bool = false
 
+@onready var _keyart_backdrop: TextureRect = $RootControl/KeyArtBackdrop
 @onready var _flicker_mask: ColorRect = $RootControl/LedFlickerMask
 @onready var _menu_panel: PanelContainer = $RootControl/MenuPanel
 @onready var _left_dock: VBoxContainer = $RootControl/MenuPanel/Margin/LeftDock
@@ -63,15 +75,28 @@ func _ready() -> void:
 		modal_btn.mouse_entered.connect(_play_hover)
 		modal_btn.focus_entered.connect(_play_hover)
 
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null and not gs.settings_changed.is_connected(_on_settings_changed):
+		gs.settings_changed.connect(_on_settings_changed)
+
 	visibility_changed.connect(_on_visibility_changed)
 	_on_visibility_changed()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not visible:
 		return
 	if is_instance_valid(_flicker_mask):
 		_flicker_mask.color.a = 0.0
+	if _is_reduce_flicker_enabled():
+		if not _flicker_paused or _flicker_frame_idx != 0:
+			_apply_flicker_frame(0)
+			_flicker_paused = true
+		return
+	_flicker_paused = false
+	_flicker_timer -= delta
+	if _flicker_timer <= 0.0:
+		_advance_flicker_frame()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -85,10 +110,74 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_visibility_changed() -> void:
 	if visible:
+		_reset_flicker_cycle(true)
 		refresh_menu_state()
 		var sm: Node = get_node_or_null("/root/SoundManager")
 		if sm != null:
 			sm.call("start_title_ambience")
+
+
+func _on_settings_changed() -> void:
+	if _is_reduce_flicker_enabled():
+		_apply_flicker_frame(0)
+		_flicker_paused = true
+	else:
+		_flicker_paused = false
+
+
+func _is_reduce_flicker_enabled() -> bool:
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	return false if gs == null else bool(gs.get("reduce_flicker"))
+
+
+func _reset_flicker_cycle(is_initial: bool = false) -> void:
+	_apply_flicker_frame(0)
+	_flicker_paused = _is_reduce_flicker_enabled()
+	_flicker_timer = 2.75 if is_initial else randf_range(2.60, 3.20)
+
+
+func _advance_flicker_frame() -> void:
+	var next_idx: int = (_flicker_frame_idx + 1) % TITLE_ELEVATOR_FRAMES.size()
+	_apply_flicker_frame(next_idx)
+	match next_idx:
+		0:
+			_flicker_timer = randf_range(2.60, 3.20)
+		1:
+			_flicker_timer = randf_range(0.10, 0.14)
+			if not (is_instance_valid(_warning_overlay) and _warning_overlay.visible):
+				_play_title_flicker_buzz()
+		2:
+			_flicker_timer = randf_range(0.07, 0.10)
+		3:
+			_flicker_timer = randf_range(0.09, 0.13)
+		4:
+			_flicker_timer = randf_range(0.14, 0.18)
+
+
+func _apply_flicker_frame(idx: int) -> void:
+	var clamped_idx: int = clampi(idx, 0, TITLE_ELEVATOR_FRAMES.size() - 1)
+	_flicker_frame_idx = clamped_idx
+	if is_instance_valid(_keyart_backdrop):
+		_keyart_backdrop.texture = TITLE_ELEVATOR_FRAMES[clamped_idx]
+
+
+func _play_title_flicker_buzz() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("play_title_flicker_buzz"):
+		sm.call("play_title_flicker_buzz")
+
+
+func get_title_flicker_frame() -> int:
+	return _flicker_frame_idx + 1
+
+
+func is_title_flicker_paused() -> bool:
+	return _flicker_paused
+
+
+func set_title_flicker_frame_for_test(frame_num: int) -> void:
+	var clamped: int = clampi(frame_num, 1, TITLE_ELEVATOR_FRAMES.size())
+	_apply_flicker_frame(clamped - 1)
 
 
 func refresh_menu_state() -> void:
