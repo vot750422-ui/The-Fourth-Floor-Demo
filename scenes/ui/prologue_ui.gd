@@ -21,6 +21,7 @@ var _active_tab: int = 0
 @onready var _dialogue_layer: Control = $RootControl/DialogueLayer
 @onready var _dialogue_box: DialogueBox = $RootControl/DialogueLayer/DialogueBox
 @onready var _modal_host: ColorRect = $RootControl/ModalHost
+@onready var _phone_panel: PanelContainer = $RootControl/ModalHost/PhonePanel
 @onready var _status_clock: Label = $RootControl/ModalHost/PhonePanel/Margin/Lines/StatusBar/Clock
 @onready var _tab_msg: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Tabs/TabMessages
 @onready var _tab_notes: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Tabs/TabNotes
@@ -177,6 +178,15 @@ func open_phone() -> bool:
 	hide_thought_bark()
 	_render_active_tab()
 	_modal_host.show()
+	if is_instance_valid(_phone_panel):
+		_phone_panel.modulate.a = 0.0
+		_phone_panel.offset_left = -202.0
+		_phone_panel.offset_right = 2.0
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_phone_panel, "modulate:a", 1.0, 0.14)
+		tw.tween_property(_phone_panel, "offset_left", -218.0, 0.14)
+		tw.tween_property(_phone_panel, "offset_right", -14.0, 0.14)
 	add_to_group(&"diegetic_phone_open")
 	var tabs: Array[Button] = [_tab_msg, _tab_notes, _tab_receipt, _tab_photos]
 	if _active_tab >= 0 and _active_tab < tabs.size():

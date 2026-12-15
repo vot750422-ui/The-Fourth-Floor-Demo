@@ -220,6 +220,10 @@ func _test_replay_title_and_pause_safety() -> void:
 
 	# Wait until opening dialogue is actually active (cue_duration is 0.75s)
 	var story := sc.get_child(0)
+	var phone_panel := story.get_node("UI/RootControl/ModalHost/PhonePanel") as Control
+	_chk(phone_panel.size.x <= 640.0 * 0.35, "Compact smartphone width <= 35%% viewport (%.0fpx)" % phone_panel.size.x)
+	var p_ui_src: String = FileAccess.get_file_as_string("res://scenes/ui/prologue_ui.tscn")
+	_chk(not p_ui_src.contains("desk_pov_until_then"), "PrologueUI no longer references legacy desk_pov_until_then")
 	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
 	var w: int = 0
 	while not dlg.is_active() and w < 60:

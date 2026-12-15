@@ -4,8 +4,22 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="2_settings"]
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="3_mono"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_receipt_shell"]
-bg_color = Color(0.025, 0.042, 0.064, 0.96)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_receipt_paper"]
+bg_color = Color(0.87, 0.89, 0.90, 0.98)
+border_width_left = 1
+border_width_top = 3
+border_width_right = 1
+border_width_bottom = 3
+border_color = Color(0.16, 0.24, 0.34, 0.92)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+shadow_color = Color(0, 0, 0, 0.58)
+shadow_size = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_dark"]
+bg_color = Color(0.025, 0.042, 0.064, 0.97)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -15,26 +29,44 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
-shadow_color = Color(0, 0, 0, 0.55)
+shadow_color = Color(0, 0, 0, 0.60)
 shadow_size = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
-bg_color = Color(0.11, 0.24, 0.33, 0.92)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_receipt_btn_normal"]
+bg_color = Color(0.80, 0.83, 0.85, 0.65)
 border_width_left = 2
+border_color = Color(0.55, 0.63, 0.70, 0.55)
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_receipt_btn_hover"]
+bg_color = Color(0.14, 0.34, 0.46, 0.22)
+border_width_left = 2
+border_color = Color(0.12, 0.46, 0.62, 0.95)
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
+bg_color = Color(0.11, 0.34, 0.46, 0.28)
+border_width_left = 3
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.58, 0.90, 1.0, 1)
+border_color = Color(0.08, 0.48, 0.64, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+content_margin_left = 8.0
+content_margin_right = 8.0
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
 layer = 100
 script = ExtResource("1_pause")
 focus_style = SubResource("StyleBoxFlat_btn_focus")
+receipt_panel_style = SubResource("StyleBoxFlat_receipt_paper")
+settings_panel_style = SubResource("StyleBoxFlat_settings_dark")
 
 [node name="RootControl" type="ColorRect" parent="."]
 process_mode = 2
@@ -44,7 +76,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.004, 0.01, 0.02, 0.80)
+color = Color(0.004, 0.01, 0.02, 0.72)
 
 [node name="Center" type="CenterContainer" parent="RootControl"]
 layout_mode = 1
@@ -56,17 +88,17 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="RootControl/Center"]
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_receipt_shell")
+theme_override_styles/panel = SubResource("StyleBoxFlat_receipt_paper")
 
 [node name="Margin" type="MarginContainer" parent="RootControl/Center/Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
 
 [node name="Pages" type="VBoxContainer" parent="RootControl/Center/Panel/Margin"]
 layout_mode = 2
@@ -75,59 +107,88 @@ mouse_filter = 2
 [node name="Menu" type="VBoxContainer" parent="RootControl/Center/Panel/Margin/Pages"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
+
+[node name="StoreTitle" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.08, 0.14, 0.22, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+text = "M24 · HÓA ĐƠN CA ĐÊM"
+horizontal_alignment = 1
 
 [node name="ReceiptHeader" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_colors/font_color = Color(0.24, 0.34, 0.44, 1)
 theme_override_fonts/font = ExtResource("3_mono")
-theme_override_font_sizes/font_size = 11
-text = "CA ĐÊM · TẠM DỪNG"
+theme_override_font_sizes/font_size = 9
+text = "TẠM DỪNG · QUẦY THU NGÂN 01"
 horizontal_alignment = 1
 
 [node name="DividerTop" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.62, 0.72, 0.65)
+theme_override_colors/font_color = Color(0.32, 0.40, 0.48, 0.85)
 theme_override_fonts/font = ExtResource("3_mono")
 theme_override_font_sizes/font_size = 9
-text = "- - - - - - - - - - - - - - - - - - -"
+text = "- - - - - - - - - - - - - - - -"
 horizontal_alignment = 1
 
 [node name="Resume" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.07, 0.12, 0.18, 1)
+theme_override_colors/font_focus_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_receipt_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_receipt_btn_hover")
 text = "Tiếp tục"
+alignment = 0
 
 [node name="Settings" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.07, 0.12, 0.18, 1)
+theme_override_colors/font_focus_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_receipt_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_receipt_btn_hover")
 text = "Cài đặt"
+alignment = 0
 
 [node name="Title" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.07, 0.12, 0.18, 1)
+theme_override_colors/font_focus_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_receipt_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_receipt_btn_hover")
 text = "Về màn hình tiêu đề"
+alignment = 0
 
 [node name="DividerBot" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.62, 0.72, 0.65)
+theme_override_colors/font_color = Color(0.32, 0.40, 0.48, 0.85)
 theme_override_fonts/font = ExtResource("3_mono")
 theme_override_font_sizes/font_size = 9
-text = "- - - - - - - - - - - - - - - - - - -"
+text = "- - - - - - - - - - - - - - - -"
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Menu"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.76, 0.82, 0.9)
+theme_override_colors/font_color = Color(0.22, 0.30, 0.38, 0.95)
 theme_override_fonts/font = ExtResource("3_mono")
-theme_override_font_sizes/font_size = 10
-text = "WASD/Mũi tên: đi · E: chạm · Tab/F: ĐT · Esc: tạm dừng"
+theme_override_font_sizes/font_size = 9
+text = "WASD: đi · E: chạm · Tab/F: ĐT · Esc"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -139,33 +200,45 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_colors/font_color = Color(0.08, 0.14, 0.22, 1)
 theme_override_fonts/font = ExtResource("3_mono")
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "VỀ MÀN HÌNH TIÊU ĐỀ?"
 horizontal_alignment = 1
 
 [node name="Warning" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Các mốc đã lưu (sau thanh toán / sau ăn) vẫn được giữ."
+theme_override_colors/font_color = Color(0.18, 0.25, 0.34, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 10
+text = "Mốc lưu gần nhất (thanh toán / sau ăn) vẫn được giữ."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Cancel" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.07, 0.12, 0.18, 1)
+theme_override_colors/font_focus_color = Color(0.04, 0.12, 0.20, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_receipt_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_receipt_btn_hover")
 text = "Hủy"
 
 [node name="Accept" type="Button" parent="RootControl/Center/Panel/Margin/Pages/Confirm"]
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.45, 0.12, 0.12, 1)
+theme_override_colors/font_focus_color = Color(0.45, 0.10, 0.10, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_receipt_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_receipt_btn_hover")
 text = "Về tiêu đề"

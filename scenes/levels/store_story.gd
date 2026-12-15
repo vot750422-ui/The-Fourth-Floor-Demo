@@ -14,7 +14,7 @@ const PHONE_TABLE_LIT_DELAY: float = 0.50
 const POS_SCAN_DURATION: float = 0.50
 const PICKUP_CUE_DURATION: float = 0.50
 const STAND_UP_TARGET_OFFSET: Vector2 = Vector2(-46.0, 14.0)
-const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(118.0, -112.0)
+const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 
 @export var study_dialogue: DialogueSequence
 @export var study_pov_dialogue: DialogueSequence

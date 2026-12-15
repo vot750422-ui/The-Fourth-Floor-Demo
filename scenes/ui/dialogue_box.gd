@@ -44,6 +44,7 @@ var _blip_staff: AudioStreamWAV
 func _ready() -> void:
 	hide()
 	_counter.hide()
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	gui_input.connect(_on_gui_input)
 	_init_blip_audio()
 
@@ -246,11 +247,12 @@ func _update_position() -> void:
 
 	match _mode:
 		PresentationMode.POV_SUBTITLE:
-			var w: float = viewport_size.x - 32.0
+			var w: float = minf(516.0, viewport_size.x - 48.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
-			var h: float = clampf(text_h + 10.0, 24.0, 44.0)
+			var extra_hint: float = 12.0 if _hint.visible else 0.0
+			var h: float = clampf(text_h + 10.0 + extra_hint, 24.0, 52.0)
 			size = Vector2(w, h)
-			position = Vector2(16.0, viewport_size.y - h - 5.0).round()
+			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 6.0).round()
 		PresentationMode.THOUGHT_FLOAT:
 			var w: float = minf(520.0, viewport_size.x - 32.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 32.0)
@@ -266,9 +268,11 @@ func _update_position() -> void:
 			position = Vector2(16.0, viewport_size.y - h - 8.0).round()
 		PresentationMode.STAFF_BUBBLE:
 			var one_line_w: float = font.get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
-			var w: float = clampf(one_line_w + 28.0, 148.0, 226.0)
-			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 22.0)
-			var h: float = clampf(text_h + 28.0, 38.0, 58.0)
+			var w: float = clampf(one_line_w + 34.0, 156.0, 236.0)
+			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 24.0)
+			_scroll.custom_minimum_size.y = text_h + 4.0
+			var hint_h: float = 14.0 if _hint.visible else 0.0
+			var h: float = clampf(text_h + 36.0 + hint_h, 44.0, 128.0)
 			size = Vector2(w, h)
 			var anchor_pos := Vector2(viewport_size.x * 0.65, viewport_size.y * 0.45)
 			if is_instance_valid(_anchor) and _anchor.is_inside_tree():

@@ -5,8 +5,11 @@ extends CanvasLayer
 signal title_requested
 
 @export var focus_style: StyleBox
+@export var receipt_panel_style: StyleBox
+@export var settings_panel_style: StyleBox
 
 @onready var _root: Control = $RootControl
+@onready var _panel: PanelContainer = $RootControl/Center/Panel
 @onready var _menu: VBoxContainer = $RootControl/Center/Panel/Margin/Pages/Menu
 @onready var _settings: SettingsPanel = $RootControl/Center/Panel/Margin/Pages/Settings
 @onready var _confirm: VBoxContainer = $RootControl/Center/Panel/Margin/Pages/Confirm
@@ -67,6 +70,10 @@ func shutdown() -> void:
 
 
 func _show_menu() -> void:
+	if is_instance_valid(_panel):
+		_panel.custom_minimum_size = Vector2(248.0, 0.0)
+		if receipt_panel_style != null:
+			_panel.add_theme_stylebox_override("panel", receipt_panel_style)
 	_menu.show()
 	_settings.hide()
 	_confirm.hide()
@@ -74,6 +81,10 @@ func _show_menu() -> void:
 
 
 func _show_settings() -> void:
+	if is_instance_valid(_panel):
+		_panel.custom_minimum_size = Vector2(344.0, 0.0)
+		if settings_panel_style != null:
+			_panel.add_theme_stylebox_override("panel", settings_panel_style)
 	_menu.hide()
 	_settings.show()
 	_confirm.hide()
@@ -81,6 +92,10 @@ func _show_settings() -> void:
 
 
 func _show_confirm() -> void:
+	if is_instance_valid(_panel):
+		_panel.custom_minimum_size = Vector2(248.0, 0.0)
+		if receipt_panel_style != null:
+			_panel.add_theme_stylebox_override("panel", receipt_panel_style)
 	_menu.hide()
 	_settings.hide()
 	_confirm.show()
