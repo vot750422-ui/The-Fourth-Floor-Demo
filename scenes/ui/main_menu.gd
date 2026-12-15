@@ -462,7 +462,7 @@ func _open_credits() -> void:
 	_settings_host.hide()
 	_info_host.show()
 	_info_title.text = "CREDITS"
-	_info_body.text = "THE FOURTH FLOOR — PROLOGUE DEMO\n\n• Thiết kế, Kịch bản, Pixel Art: Trong Minh\n• Font chữ: IBM Plex Sans & IBM Plex Mono (SIL OFL 1.1)\n• Âm thanh cửa hàng: zebragrrl (Door Chime, CC BY 4.0 — từ 'Door Chime 3' của Taira Komori), Freesound CC0 (Breviceps, macdaddyno1, Qvantor, fthgurdy) & ZapSplat (https://www.zapsplat.com)\n• Giao diện, Foley & Nhạc nền: Kenney (CC0), OpenGameArt (rubberduck, CC0), blip hơi thở (Muse) & nhạc lo-fi dự án (CC0)"
+	_info_body.text = "THE FOURTH FLOOR — PROLOGUE DEMO\n\n• Thiết kế, Kịch bản, Pixel Art: Trong Minh\n• Font chữ: IBM Plex Sans & IBM Plex Mono (SIL OFL 1.1)\n• Âm thanh cửa hàng: zebragrrl (Door Chime, CC BY 4.0 — từ 'Door Chime 3' của Taira Komori), Freesound CC0 (Breviceps, macdaddyno1, Qvantor, fthgurdy) & ZapSplat (https://www.zapsplat.com)\n• Giao diện & Foley: Kenney (CC0), OpenGameArt (rubberduck, CC0), blip hơi thở (Muse)\n• Nhạc Title & Loa cửa hàng (bản nộp Đồ án 2 nội bộ): \"Classical 7\" — Jonny S. (Mixkit); \"Sweet September\" — Arulo (Mixkit)"
 	_center_modal(_info_host)
 	call_deferred("_center_modal", _info_host)
 	_info_back.grab_focus()
@@ -507,11 +507,17 @@ func _play_cancel() -> void:
 
 func _on_start_pressed() -> void:
 	_play_select()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("fade_out_title_music"):
+		sm.call("fade_out_title_music", 1.6)
 	start_requested.emit()
 
 
 func _on_continue_pressed() -> void:
 	_play_select()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("fade_out_title_music"):
+		sm.call("fade_out_title_music", 0.8)
 	continue_requested.emit()
 
 

@@ -38,3 +38,9 @@ __pycache__/
 # Test logs & temporary test runs
 *.log
 tests/*.tmp*
+
+# Mixkit academic demo music (local-only, never push to public repo)
+assets/audio/music/music_title_classical_7.ogg
+assets/audio/music/music_title_classical_7.ogg.import
+assets/audio/music/music_store_sweet_september_loop.ogg
+assets/audio/music/music_store_sweet_september_loop.ogg.import

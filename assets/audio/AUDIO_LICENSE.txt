@@ -157,3 +157,20 @@ sine fades, and -5.0..-4.0 dBFS peak normalization:
   * Source: Do Muse tổng hợp riêng cho dự án The Fourth Floor; Minh đã chốt bản hơi thở ngày 16/12/2026.
   * License: Project asset (CC0 1.0).
   * Note: File demo `text_blip_hoi_tho_demo_mo_dau.wav` chỉ dùng tham chiếu nội bộ, không đưa vào build game.
+
+-------------------------------------------------------------------------------
+7. TITLE & STORE DEMO MUSIC (MIXKIT — INTERNAL ACADEMIC DO AN 2 ONLY)
+-------------------------------------------------------------------------------
+IMPORTANT LICENSE NOTICE: Mixkit audio tracks restrict video game usage.
+These two files are strictly for internal academic review (Do an 2 submission)
+on Minh's local build, excluded from the public git repository via `.gitignore`,
+and MUST be replaced or separately licensed before any public/commercial release
+(when omitted locally, SoundManager falls back cleanly to CC0 assets in bgm/).
+
+1. Title Screen Music — music/music_title_classical_7.ogg (151.400s loop, stereo 44.1 kHz, -18.01 LUFS / TP -2.69 dBTP)
+   * Track: "Classical 7" by Jonny S. (Mixkit, source: `mixkit-classical-7-714.mp3`)
+   * Cuts & Processing: Trimmed head at 0.680s (first note 0.743s) and tail at 153.000s (post final resolving chord decay); 1.000s raised-cosine tail folded over initial 1.000s for seamless loop; linear loudnorm to -18.0 LUFS; playback -15.5 dB base with fade-in 2.0s, ducked to -42.0 dB during elevator door open/void/ghost stages, faded out 1.6s on Start.
+
+2. Store Ceiling-Speaker Music — music/music_store_sweet_september_loop.ogg (12.700s / 4-bar 76 BPM loop, stereo 44.1 kHz, -18.54 LUFS / TP -2.02 dBTP)
+   * Track: "Sweet September" by Arulo (Mixkit, source: `mixkit-sweet-september-282.mp3`)
+   * Cuts & Processing: Extracted ONLY the red-circled 4-bar intro phrase 0.000s..12.560s (70ms clear before 12.63s drum drop — zero drums); ceiling-speaker EQ (2-pole HPF 240 Hz, 2-pole LPF 5.2 kHz, +2.0 dB presence @ 1.35 kHz, 80/20 stereo narrow); 6ms head ramp, 120ms tail cosine fade + 72ms rhythmic rest pad; linear loudnorm to -18.0 LUFS; playback -18.0 dB base with spatial attenuation near exit and -4.0 dB (~37%) dialogue ducking.

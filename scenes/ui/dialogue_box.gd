@@ -208,6 +208,8 @@ func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, 
 	else:
 		remove_from_group(&"optional_npc_banter")
 	_choice_panel.hide()
+	if _playback_mode != DialogueSequence.PlaybackMode.CINEMATIC:
+		_set_dialogue_ducked_safe(true)
 	_show_line()
 	show()
 	_update_position()
@@ -310,6 +312,17 @@ func _clear_dialogue_state() -> void:
 		_choice_panel.hide()
 	if is_in_group(&"optional_npc_banter"):
 		remove_from_group(&"optional_npc_banter")
+	_set_dialogue_ducked_safe(false)
+
+
+func _exit_tree() -> void:
+	_set_dialogue_ducked_safe(false)
+
+
+func _set_dialogue_ducked_safe(ducked: bool) -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("set_dialogue_ducked"):
+		sm.call("set_dialogue_ducked", ducked)
 
 
 func _maybe_show_choices() -> void:

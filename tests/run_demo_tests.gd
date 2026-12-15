@@ -242,12 +242,41 @@ func _test_audio_license_and_speaker_bgm() -> void:
 		_chk(FileAccess.file_exists("res://assets/audio/sfx/" + extra_wav), "Audio WAV exists: %s" % extra_wav)
 	_chk(not FileAccess.file_exists("res://assets/audio/sfx/text_blip_hoi_tho_demo_mo_dau.wav") and not FileAccess.file_exists("res://assets/audio/text_blip_hoi_tho_demo_mo_dau.wav"), "Demo WAV text_blip_hoi_tho_demo_mo_dau.wav excluded from project assets")
 	_chk(lic_txt.contains("sfx_text_blip_breath.wav") and lic_txt.contains("Muse"), "AUDIO_LICENSE credits sfx_text_blip_breath.wav (Muse)")
+	for mcred: String in ["Classical 7", "Jonny S.", "Sweet September", "Arulo", "Mixkit"]:
+		_chk(lic_txt.contains(mcred), "AUDIO_LICENSE documents Mixkit academic credit: %s" % mcred)
+	var gitignore_txt: String = FileAccess.get_file_as_string("res://.gitignore")
+	_chk(
+		gitignore_txt.contains("music_title_classical_7.ogg") and gitignore_txt.contains("music_store_sweet_september_loop.ogg"),
+		".gitignore excludes local-only Mixkit OGG files from public git pushes"
+	)
 	var menu_src: String = FileAccess.get_file_as_string("res://scenes/ui/main_menu.gd")
 	_chk(menu_src.contains("zebragrrl") and menu_src.contains("zapsplat.com") and menu_src.contains("Muse"), "Main menu credits include CC BY 4.0, ZapSplat, and Muse breath blip")
+	_chk(menu_src.contains("Classical 7") and menu_src.contains("Sweet September") and menu_src.contains("Mixkit"), "Main menu credits include Classical 7 (Jonny S.) and Sweet September (Arulo)")
 	var sm := root.get_node_or_null("SoundManager")
 	_chk(sm != null, "SoundManager autoload exists")
 	if sm != null:
-		_chk(int(sm.call("get_loaded_stream_count")) >= 44, "SoundManager loaded all >=44 streams cleanly (including sfx_text_blip_breath.wav & sfx_ui_cancel.wav)")
+		_chk(int(sm.call("get_loaded_stream_count")) >= 45, "SoundManager loaded all >=45 streams cleanly (including Classical 7 title music & Sweet September loop)")
+		var paths: Dictionary = sm.call("get_active_music_paths")
+		_chk(str(paths.get("title", "")).ends_with("music_title_classical_7.ogg"), "Title music resolves to Classical 7 OGG (%s)" % str(paths.get("title", "")))
+		_chk(str(paths.get("store", "")).ends_with("music_store_sweet_september_loop.ogg"), "Store speaker resolves to Sweet September intro loop (%s)" % str(paths.get("store", "")))
+
+		# Verify title music fade-in, door-crack ducking, and fade-out for black-screen intro
+		sm.call("start_title_ambience")
+		await _wait_sec(2.1)
+		_chk(bool(sm.call("is_title_music_playing")), "Title music (Classical 7) plays on title screen")
+		var db_title_norm: float = float(sm.call("get_title_music_volume_db"))
+		sm.call("set_title_ambience_ducked", true, 0.15)
+		await _wait_sec(0.22)
+		var db_title_duck: float = float(sm.call("get_title_music_volume_db"))
+		_chk(db_title_duck < db_title_norm - 15.0 and db_title_duck < -30.0, "Title music ducks sharply during elevator crack/void (%.2f -> %.2f dB)" % [db_title_norm, db_title_duck])
+		sm.call("set_title_ambience_ducked", false, 0.15)
+		await _wait_sec(0.22)
+		var db_title_restored: float = float(sm.call("get_title_music_volume_db"))
+		_chk(db_title_restored > -22.0, "Title music restores smoothly after door closes (%.2f dB)" % db_title_restored)
+		sm.call("fade_out_title_music", 0.2)
+		await _wait_sec(0.28)
+		_chk(not bool(sm.call("is_title_music_playing")), "Title music stops after Start fade-out (opening narration stays silent)")
+
 		var pour_info: Dictionary = sm.call("get_water_pour_loop_info")
 		_chk(bool(pour_info.get("valid", false)) and int(pour_info.get("loop_begin", 0)) > 0 and int(pour_info.get("loop_end", 0)) < int(pour_info.get("total_samples", 0)), "Water pour loop bounds valid inside new WAV (%s)" % str(pour_info))
 		var bite_slurps: Array = []
@@ -262,6 +291,30 @@ func _test_audio_license_and_speaker_bgm() -> void:
 		await _wait_sec(1.05)
 		_chk(bool(sm.call("is_speaker_music_playing")), "Diegetic store speaker music starts inside store")
 		var db_inside: float = float(sm.call("get_speaker_music_volume_db"))
+		# Verify dialogue ducking reduces speaker volume and restores cleanly
+		sm.call("set_dialogue_ducked", true)
+		await _wait_sec(0.32)
+		_chk(float(sm.call("get_dialogue_duck_db")) <= -3.8, "Dialogue ducking applies ~-4.0 dB reduction (got %.2f dB)" % float(sm.call("get_dialogue_duck_db")))
+		for _d: int in range(8):
+			sm.call("update_store_listener_x", 700.0, false)
+			await _wait_sec(0.02)
+		var db_dlg_ducked: float = float(sm.call("get_speaker_music_volume_db"))
+		_chk(db_dlg_ducked < db_inside - 2.0, "Store speaker attenuates during NPC/Minh dialogue (%.2f -> %.2f dB)" % [db_inside, db_dlg_ducked])
+		sm.call("set_dialogue_ducked", false)
+		await _wait_sec(0.5)
+		_chk(is_zero_approx(float(sm.call("get_dialogue_duck_db"))), "Dialogue ducking restores cleanly to 0.0 dB")
+
+		# Verify Music volume slider mute & restore affects Music bus cleanly
+		var gs_aud := root.get_node("GameSettings")
+		var orig_mvol: float = float(gs_aud.get("music_volume"))
+		var mbus: int = AudioServer.get_bus_index(&"Music")
+		gs_aud.set("music_volume", 0.0)
+		gs_aud.call("apply_audio")
+		_chk(AudioServer.is_bus_mute(mbus), "Setting music_volume=0 mutes Music bus")
+		gs_aud.set("music_volume", orig_mvol)
+		gs_aud.call("apply_audio")
+		_chk(not AudioServer.is_bus_mute(mbus), "Restoring music_volume unmutes Music bus cleanly")
+
 		for _k: int in range(18):
 			sm.call("update_store_listener_x", 1540.0, false)
 			await _wait_sec(0.03)

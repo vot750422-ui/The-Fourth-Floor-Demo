@@ -9,6 +9,8 @@ const AMBIENCE_PATHS := {
 }
 const BGM_SPEAKER_PATH := "res://assets/audio/bgm/bgm_store_speaker_lofi.ogg"
 const BGM_DRONE_PATH := "res://assets/audio/bgm/bgm_title_drone.ogg"
+const MUSIC_TITLE_PATH := "res://assets/audio/music/music_title_classical_7.ogg"
+const MUSIC_STORE_PATH := "res://assets/audio/music/music_store_sweet_september_loop.ogg"
 
 const FOOTSTEP_KEYS: Array[StringName] = [
 	&"footstep_01", &"footstep_02", &"footstep_03", &"footstep_04", &"footstep_05"
@@ -66,11 +68,15 @@ const AMB_TARGET_DB := {
 	&"ac": -19.0,
 	&"street": -21.0,
 }
-const SPEAKER_BASE_DB: float = -17.5
+const SPEAKER_BASE_DB: float = -18.0
+const TITLE_MUSIC_BASE_DB: float = -15.5
+const TITLE_MUSIC_DUCKED_DB: float = -42.0
+const DIALOGUE_DUCK_DB: float = -4.0
 
 var _amb_players: Dictionary = {}
 var _speaker_player: AudioStreamPlayer
 var _bgm_player: AudioStreamPlayer
+var _title_music_player: AudioStreamPlayer
 var _pour_player: AudioStreamPlayer
 var _pen_player: AudioStreamPlayer
 var _footstep_randomizer: AudioStreamRandomizer
@@ -82,6 +88,10 @@ var _blip_cursor: int = 0
 var _tweens: Dictionary = {}
 var _speaker_duck_db: float = 0.0
 var _speaker_duck_tween: Tween
+var _dialogue_duck_db: float = 0.0
+var _dialogue_duck_tween: Tween
+var _active_title_music_path: String = ""
+var _active_store_music_path: String = ""
 var _last_slurp_idx: int = -1
 var _exiting_store: bool = false
 var _amb_clock: float = 0.0
@@ -105,7 +115,9 @@ func _ready() -> void:
 	_speaker_player.name = "StoreSpeakerMusic"
 	_speaker_player.bus = &"Music"
 	_speaker_player.volume_db = -60.0
-	var spk_st: AudioStream = load(BGM_SPEAKER_PATH) as AudioStream
+	var spk_path: String = MUSIC_STORE_PATH if ResourceLoader.exists(MUSIC_STORE_PATH) else BGM_SPEAKER_PATH
+	_active_store_music_path = spk_path
+	var spk_st: AudioStream = load(spk_path) as AudioStream
 	if spk_st is AudioStreamOggVorbis:
 		(spk_st as AudioStreamOggVorbis).loop = true
 	_speaker_player.stream = spk_st
@@ -120,6 +132,18 @@ func _ready() -> void:
 		(drone as AudioStreamOggVorbis).loop = true
 	_bgm_player.stream = drone
 	add_child(_bgm_player)
+
+	_title_music_player = AudioStreamPlayer.new()
+	_title_music_player.name = "TitleMusic"
+	_title_music_player.bus = &"Music"
+	_title_music_player.volume_db = -60.0
+	var title_path: String = MUSIC_TITLE_PATH if ResourceLoader.exists(MUSIC_TITLE_PATH) else BGM_DRONE_PATH
+	_active_title_music_path = title_path
+	var title_st: AudioStream = load(title_path) as AudioStream
+	if title_st is AudioStreamOggVorbis:
+		(title_st as AudioStreamOggVorbis).loop = true
+	_title_music_player.stream = title_st
+	add_child(_title_music_player)
 
 	_pour_player = AudioStreamPlayer.new()
 	_pour_player.name = "WaterPourLoop"
@@ -179,6 +203,8 @@ func get_loaded_stream_count() -> int:
 		n += 1
 	if _bgm_player.stream != null:
 		n += 1
+	if _title_music_player != null and _title_music_player.stream != null:
+		n += 1
 	for st: AudioStream in _sfx_streams.values():
 		if st != null:
 			n += 1
@@ -193,20 +219,47 @@ func get_speaker_music_volume_db() -> float:
 	return -60.0 if not is_instance_valid(_speaker_player) else _speaker_player.volume_db
 
 
+func is_title_music_playing() -> bool:
+	return is_instance_valid(_title_music_player) and _title_music_player.playing
+
+
+func get_title_music_volume_db() -> float:
+	return -60.0 if not is_instance_valid(_title_music_player) else _title_music_player.volume_db
+
+
+func get_dialogue_duck_db() -> float:
+	return _dialogue_duck_db
+
+
+func get_active_music_paths() -> Dictionary:
+	return {
+		"title": _active_title_music_path,
+		"store": _active_store_music_path,
+	}
+
+
 func start_title_ambience() -> void:
-	# Quiet ordinary late-night convenience store room tone — no horror drone before future scenes.
 	_exiting_store = false
+	_dialogue_duck_db = 0.0
 	_fade_player(_bgm_player, -60.0, 0.4, false)
-	_fade_player(_speaker_player, -28.0, 0.9, true)
-	_fade_player(_amb_players[&"fridge"], -24.0, 0.9, true)
-	_fade_player(_amb_players[&"ac"], -26.0, 0.9, true)
-	_fade_player(_amb_players[&"street"], -23.0, 0.9, true)
-	_fade_player(_amb_players[&"fluorescent"], -60.0, 0.4, false)
+	_fade_player(_speaker_player, -60.0, 0.6, false)
+	for key: StringName in _amb_players.keys():
+		_fade_player(_amb_players[key], -60.0, 0.6, false)
+	if is_instance_valid(_title_music_player) and not _title_music_player.playing:
+		_title_music_player.volume_db = -60.0
+	_fade_player(_title_music_player, TITLE_MUSIC_BASE_DB, 2.0, true)
+
+
+func fade_out_title_music(fade_sec: float = 1.6) -> void:
+	if is_instance_valid(_title_music_player) and _title_music_player.playing:
+		_fade_player(_title_music_player, -60.0, maxf(fade_sec, 0.08), false)
 
 
 func start_store_ambience(fade_sec: float = 0.9) -> void:
 	_exiting_store = false
+	_dialogue_duck_db = 0.0
 	_fade_player(_bgm_player, -60.0, 0.4, false)
+	_fade_player(_title_music_player, -60.0, 0.6, false)
 	_fade_player(_speaker_player, SPEAKER_BASE_DB, fade_sec, true)
 	for key: StringName in _amb_players.keys():
 		_fade_player(_amb_players[key], float(AMB_TARGET_DB[key]), fade_sec, true)
@@ -230,7 +283,7 @@ func update_store_listener_x(player_x: float, is_eating: bool = false, delta: fl
 	var study_t: float = 1.0 - clampf(absf(player_x - 360.0) / 600.0, 0.0, 1.0)
 
 	var eat_duck: float = -3.5 if is_eating else 0.0
-	var spk_target: float = lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t) + _speaker_duck_db
+	var spk_target: float = lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t) + _speaker_duck_db + _dialogue_duck_db
 	_speaker_player.volume_db = lerpf(_speaker_player.volume_db, spk_target, 0.18)
 
 	var fridge_p: AudioStreamPlayer = _amb_players.get(&"fridge", null) as AudioStreamPlayer
@@ -288,8 +341,12 @@ func start_ending_drone() -> void:
 
 func stop_all_ambience() -> void:
 	_exiting_store = false
+	if is_instance_valid(_dialogue_duck_tween):
+		_dialogue_duck_tween.kill()
+	_dialogue_duck_db = 0.0
 	stop_water_pour()
 	stop_pen_write(0.15)
+	_fade_player(_title_music_player, -60.0, 0.4, false)
 	_fade_player(_speaker_player, -60.0, 0.4, false)
 	_fade_player(_bgm_player, -60.0, 0.4, false)
 	for key: StringName in _amb_players.keys():
@@ -422,7 +479,7 @@ func play_interact_object() -> void:
 
 
 func play_title_flicker_buzz() -> void:
-	play_sfx(&"fluorescent_pop", -22.0, randf_range(0.90, 1.05))
+	play_sfx(&"fluorescent_pop", -17.5, randf_range(0.90, 1.05))
 
 
 func play_title_door_slide(closing: bool = false) -> void:
@@ -434,13 +491,20 @@ func play_title_door_stop() -> void:
 
 
 func set_title_ambience_ducked(ducked: bool, fade_sec: float = 1.2) -> void:
-	if _exiting_store:
+	if _exiting_store or not is_instance_valid(_title_music_player) or not _title_music_player.playing:
 		return
 	var dur: float = maxf(fade_sec, 0.1)
-	_fade_player(_speaker_player, -48.0 if ducked else -28.0, dur, true)
-	_fade_player(_amb_players.get(&"fridge") as AudioStreamPlayer, -46.0 if ducked else -24.0, dur, true)
-	_fade_player(_amb_players.get(&"ac") as AudioStreamPlayer, -48.0 if ducked else -26.0, dur, true)
-	_fade_player(_amb_players.get(&"street") as AudioStreamPlayer, -46.0 if ducked else -23.0, dur, true)
+	_fade_player(_title_music_player, TITLE_MUSIC_DUCKED_DB if ducked else TITLE_MUSIC_BASE_DB, dur, true)
+
+
+func set_dialogue_ducked(ducked: bool) -> void:
+	if is_instance_valid(_dialogue_duck_tween):
+		_dialogue_duck_tween.kill()
+	var target: float = DIALOGUE_DUCK_DB if ducked else 0.0
+	var dur: float = 0.25 if ducked else 0.45
+	_dialogue_duck_tween = create_tween()
+	_dialogue_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_dialogue_duck_tween.tween_property(self, "_dialogue_duck_db", target, dur)
 
 
 func get_water_pour_loop_info() -> Dictionary:
@@ -561,9 +625,15 @@ func shutdown_streams() -> void:
 	if is_instance_valid(_bgm_player):
 		_bgm_player.stop()
 		_bgm_player.stream = null
+	if is_instance_valid(_title_music_player):
+		_title_music_player.stop()
+		_title_music_player.stream = null
 	if is_instance_valid(_speaker_duck_tween):
 		_speaker_duck_tween.kill()
 	_speaker_duck_db = 0.0
+	if is_instance_valid(_dialogue_duck_tween):
+		_dialogue_duck_tween.kill()
+	_dialogue_duck_db = 0.0
 	if is_instance_valid(_pen_player):
 		_pen_player.stop()
 		_pen_player.stream = null
