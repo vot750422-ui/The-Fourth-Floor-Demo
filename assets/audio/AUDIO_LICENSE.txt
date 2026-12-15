@@ -1,0 +1,89 @@
+THE FOURTH FLOOR — AUDIO LICENSE & ATTRIBUTION LOG
+===================================================
+
+Every audio file shipped in `assets/audio/` is either Public Domain (CC0 1.0)
+from verified third-party packs, project-composed CC0 1.0, or a clearly labeled
+procedural CC0 1.0 placeholder (for ambient recordings that require a manual
+Freesound login). Only CC0 1.0 assets are included (no Attribution-NonCommercial,
+Sampling+, or unverified files).
+
+Bus routing (`default_bus_layout.tres`):
+- Master -> game master slider
+- Music  -> store ceiling speaker music (`bgm_store_speaker_lofi.ogg`) & ambient loops (`amb_*.ogg`)
+- SFX    -> gameplay foley, UI clicks, dialogue blips (`sfx_*.wav`)
+
+-------------------------------------------------------------------------------
+1. DIEGETIC STORE SPEAKER BGM
+-------------------------------------------------------------------------------
+- bgm/bgm_store_speaker_lofi.ogg
+  * Source: Project-composed instrumental lo-fi/jazz-keys loop filtered for ceiling speaker acoustics (ffmpeg bandpass)
+  * Author: Team The Fourth Floor
+  * License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+- bgm/bgm_title_drone.ogg (unused in ordinary store demo; retained cleanly for later chapters)
+  * Source: Project procedural synth (CC0 1.0)
+  * Author: Team The Fourth Floor
+  * License: CC0 1.0 Universal
+
+-------------------------------------------------------------------------------
+2. AMBIENCE LOOPS (PROCEDURAL PLACEHOLDERS PENDING FREESOUND RECORDINGS)
+-------------------------------------------------------------------------------
+Note: Freesound raw recordings require an authenticated user account to download.
+Until real field recordings are manually downloaded by the developer, these 4 files
+remain seamless procedural CC0 1.0 placeholders:
+- ambience/amb_ac_air.ogg           | Procedural placeholder | Team The Fourth Floor | CC0 1.0
+- ambience/amb_fluorescent_buzz.ogg | Procedural placeholder | Team The Fourth Floor | CC0 1.0
+- ambience/amb_fridge_hum.ogg       | Procedural placeholder | Team The Fourth Floor | CC0 1.0
+- ambience/amb_street_night.ogg     | Procedural placeholder | Team The Fourth Floor | CC0 1.0
+
+-------------------------------------------------------------------------------
+3. THIRD-PARTY CC0 FOLEY & UI PACKS (CONVERTED FROM ORIGINAL .OGG)
+-------------------------------------------------------------------------------
+Pack A — Kenney Interface Sounds (v1.0)
+- Author: Kenney (https://www.kenney.nl)
+- Source URL: https://kenney.nl/assets/interface-sounds
+- License: CC0 1.0 Universal (copy at `assets/audio/licenses/Kenney_Interface_Sounds_License.txt`)
+  * sfx/sfx_ui_hover.wav      <- Audio/click_002.ogg
+  * sfx/sfx_ui_select.wav     <- Audio/select_002.ogg
+  * sfx/sfx_phone_unlock.wav  <- Audio/switch_001.ogg
+  * sfx/sfx_interact_ok.wav   <- Audio/confirmation_002.ogg
+  * sfx/sfx_interact_fail.wav <- Audio/error_004.ogg
+  * sfx/sfx_door_chime.wav    <- Audio/confirmation_003.ogg (soft store door chime)
+
+Pack B — Kenney RPG Audio
+- Author: Kenney Vleugels (https://www.kenney.nl)
+- Source URL: https://kenney.nl/assets/rpg-audio
+- License: CC0 1.0 Universal (copy at `assets/audio/licenses/Kenney_RPG_Audio_License.txt`)
+  * sfx/sfx_footstep_01.wav   <- Audio/footstep00.ogg
+  * sfx/sfx_footstep_02.wav   <- Audio/footstep01.ogg
+  * sfx/sfx_footstep_03.wav   <- Audio/footstep02.ogg
+  * sfx/sfx_footstep_04.wav   <- Audio/footstep03.ogg
+  * sfx/sfx_footstep_05.wav   <- Audio/footstep04.ogg
+  * sfx/sfx_page_turn.wav     <- Audio/bookFlip1.ogg
+  * sfx/sfx_cash_coins.wav    <- Audio/handleCoins.ogg
+  * sfx/sfx_cup_set_down.wav  <- Audio/bookPlace1.ogg (low-passed soft paper cup thud)
+
+Pack C — OpenGameArt "100 CC0 SFX"
+- Author: rubberduck
+- Source URL: https://opengameart.org/content/100-cc0-sfx
+- License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+  * sfx/sfx_cup_lid_open.wav  <- paper_01.ogg
+  * sfx/sfx_cup_pickup.wav    <- dishes_01.ogg
+  * sfx/sfx_door_slide.wav    <- door_open.ogg
+  * sfx/sfx_receipt_print.wav <- machine_01.ogg
+
+-------------------------------------------------------------------------------
+4. PROJECT ELECTRONIC & PROCEDURAL SFX
+-------------------------------------------------------------------------------
+- sfx/sfx_barcode_beep.wav    | Project electronic tone | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_phone_vibrate.wav   | Project electronic buzz | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_type_minh.wav       | Project UI voice blip   | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_type_staff.wav      | Project UI voice blip   | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_npc_scroll.wav      | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_chair_scrape.wav    | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_pen_write.wav       | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_water_pour.wav      | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_noodle_slurp_01.wav | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_noodle_slurp_02.wav | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_water_drip.wav      | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
+- sfx/sfx_fluorescent_pop.wav | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
+- sfx/sfx_elevator_ding.wav   | Unused in store demo (reserved CC0 placeholder) | CC0 1.0

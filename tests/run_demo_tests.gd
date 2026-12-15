@@ -44,6 +44,7 @@ func _run() -> void:
 	_test_progress_ordering()
 	_test_dialogue_resources()
 	_test_no_early_lore_in_store_demo()
+	await _test_audio_license_and_speaker_bgm()
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
 	await _test_full_e2e_demo_walkthrough()
@@ -146,6 +147,30 @@ func _test_no_early_lore_in_store_demo() -> void:
 	_chk(not AnomalyController.STORE_ANOMALIES_ENABLED, "AnomalyController.STORE_ANOMALIES_ENABLED is false for ordinary store demo")
 
 
+func _test_audio_license_and_speaker_bgm() -> void:
+	_chk(FileAccess.file_exists("res://assets/audio/AUDIO_LICENSE.txt"), "AUDIO_LICENSE.txt exists")
+	_chk(FileAccess.file_exists("res://assets/audio/licenses/Kenney_Interface_Sounds_License.txt"), "Kenney Interface License.txt exists")
+	_chk(FileAccess.file_exists("res://assets/audio/licenses/Kenney_RPG_Audio_License.txt"), "Kenney RPG License.txt exists")
+	var lic_txt: String = FileAccess.get_file_as_string("res://assets/audio/AUDIO_LICENSE.txt")
+	_chk(lic_txt.contains("bgm_store_speaker_lofi.ogg") and not lic_txt.contains("BY-NC"), "AUDIO_LICENSE lists speaker BGM and excludes BY-NC")
+	var sm := root.get_node_or_null("SoundManager")
+	_chk(sm != null, "SoundManager autoload exists")
+	if sm != null:
+		_chk(int(sm.call("get_loaded_stream_count")) >= 36, "SoundManager loaded all >=36 streams cleanly")
+		sm.call("start_store_ambience")
+		await _wait_sec(1.05)
+		_chk(bool(sm.call("is_speaker_music_playing")), "Diegetic store speaker music starts inside store")
+		var db_inside: float = float(sm.call("get_speaker_music_volume_db"))
+		for _k: int in range(18):
+			sm.call("update_store_listener_x", 1540.0, false)
+			await _wait_sec(0.03)
+		var db_door: float = float(sm.call("get_speaker_music_volume_db"))
+		_chk(db_door < db_inside - 3.0, "Speaker music attenuates near store exit (%.2f -> %.2f dB)" % [db_inside, db_door])
+		sm.call("fade_out_store_exit")
+		await _wait_sec(1.1)
+		_chk(not bool(sm.call("is_speaker_music_playing")), "Speaker music stops after exiting store")
+
+
 func _test_settings_persistence() -> void:
 	var gs := root.get_node("GameSettings")
 	var orig_master: float = gs.master_volume
@@ -164,11 +189,15 @@ func _test_settings_persistence() -> void:
 	_chk(gs.get_action_key_label("phone") == "G", "Settings round-trip restored rebound phone key G")
 
 	# Clean defaults for subsequent gameplay checks
+	gs.master_volume = 0.0
+	gs.apply_all()
+	_chk(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Master")), "Master slider=0 mutes Master bus cleanly")
 	gs.master_volume = orig_master
-	gs.music_volume = 80.0
+	gs.music_volume = 75.0
 	gs.sfx_volume = 85.0
 	gs.typewriter_enabled = orig_typewriter
 	gs.reset_controls_to_default()
+	gs.apply_all()
 	gs.save_settings()
 
 

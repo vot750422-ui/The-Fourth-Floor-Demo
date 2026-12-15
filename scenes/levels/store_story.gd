@@ -169,6 +169,10 @@ func _process(delta: float) -> void:
 			_play_dialogue(PrologueSequence.STORE_CHECKOUT, _build_dynamic_checkout_dialogue())
 	if _pour_active:
 		_process_interactive_pour(delta)
+	if is_instance_valid(_player):
+		var sm_lis: Node = get_node_or_null("/root/SoundManager")
+		if sm_lis != null and sm_lis.has_method("update_store_listener_x"):
+			sm_lis.call("update_store_listener_x", _player.global_position.x, _eat_active)
 	if _router.is_explore() and is_instance_valid(_player):
 		_anomalies.check_crossing_beats(_player.global_position.x, _progress, _store_area)
 	if _pour_active or _presentation == &"pour":
@@ -565,7 +569,7 @@ func _on_interaction_requested(target: Interactable) -> void:
 			_play_sfx(&"door_slide", -4.0)
 			var sm_exit_fade: Node = get_node_or_null("/root/SoundManager")
 			if sm_exit_fade != null:
-				sm_exit_fade.call("stop_all_ambience")
+				sm_exit_fade.call("fade_out_store_exit")
 			_start_fade(&"demo_end_out", true)
 
 

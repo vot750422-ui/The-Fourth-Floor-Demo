@@ -1,5 +1,5 @@
 extends Node
-## Centralized procedural ambience, sparse drone BGM, and pooled SFX manager.
+## Centralized store speaker music, ambience loops, and CC0/randomized SFX manager.
 
 const AMBIENCE_PATHS := {
 	&"fridge": "res://assets/audio/ambience/amb_fridge_hum.ogg",
@@ -7,12 +7,19 @@ const AMBIENCE_PATHS := {
 	&"ac": "res://assets/audio/ambience/amb_ac_air.ogg",
 	&"street": "res://assets/audio/ambience/amb_street_night.ogg",
 }
+const BGM_SPEAKER_PATH := "res://assets/audio/bgm/bgm_store_speaker_lofi.ogg"
 const BGM_DRONE_PATH := "res://assets/audio/bgm/bgm_title_drone.ogg"
+
+const FOOTSTEP_KEYS: Array[StringName] = [
+	&"footstep_01", &"footstep_02", &"footstep_03", &"footstep_04", &"footstep_05"
+]
 
 const SFX_PATHS := {
 	&"footstep_01": "res://assets/audio/sfx/sfx_footstep_01.wav",
 	&"footstep_02": "res://assets/audio/sfx/sfx_footstep_02.wav",
 	&"footstep_03": "res://assets/audio/sfx/sfx_footstep_03.wav",
+	&"footstep_04": "res://assets/audio/sfx/sfx_footstep_04.wav",
+	&"footstep_05": "res://assets/audio/sfx/sfx_footstep_05.wav",
 	&"chair_scrape": "res://assets/audio/sfx/sfx_chair_scrape.wav",
 	&"page_turn": "res://assets/audio/sfx/sfx_page_turn.wav",
 	&"pen_write": "res://assets/audio/sfx/sfx_pen_write.wav",
@@ -42,19 +49,23 @@ const SFX_PATHS := {
 }
 
 const AMB_TARGET_DB := {
-	&"fridge": -11.0,
-	&"fluorescent": -17.0,
-	&"ac": -15.0,
-	&"street": -19.0,
+	&"fridge": -16.0,
+	&"fluorescent": -21.0,
+	&"ac": -19.0,
+	&"street": -21.0,
 }
+const SPEAKER_BASE_DB: float = -17.5
 
 var _amb_players: Dictionary = {}
+var _speaker_player: AudioStreamPlayer
 var _bgm_player: AudioStreamPlayer
 var _pour_player: AudioStreamPlayer
+var _footstep_randomizer: AudioStreamRandomizer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_streams: Dictionary = {}
 var _pool_cursor: int = 0
 var _tweens: Dictionary = {}
+var _exiting_store: bool = false
 
 
 func _ready() -> void:
@@ -70,6 +81,16 @@ func _ready() -> void:
 		p.stream = st
 		add_child(p)
 		_amb_players[key] = p
+
+	_speaker_player = AudioStreamPlayer.new()
+	_speaker_player.name = "StoreSpeakerMusic"
+	_speaker_player.bus = &"Music"
+	_speaker_player.volume_db = -60.0
+	var spk_st: AudioStream = load(BGM_SPEAKER_PATH) as AudioStream
+	if spk_st is AudioStreamOggVorbis:
+		(spk_st as AudioStreamOggVorbis).loop = true
+	_speaker_player.stream = spk_st
+	add_child(_speaker_player)
 
 	_bgm_player = AudioStreamPlayer.new()
 	_bgm_player.name = "BgmDrone"
@@ -96,6 +117,14 @@ func _ready() -> void:
 	for sfx_key: StringName in SFX_PATHS.keys():
 		_sfx_streams[sfx_key] = load(SFX_PATHS[sfx_key]) as AudioStream
 
+	_footstep_randomizer = AudioStreamRandomizer.new()
+	_footstep_randomizer.random_pitch = 1.10
+	_footstep_randomizer.random_volume_offset_db = 1.5
+	for fk: StringName in FOOTSTEP_KEYS:
+		var fst: AudioStream = _sfx_streams.get(fk, null) as AudioStream
+		if fst != null:
+			_footstep_randomizer.add_stream(-1, fst)
+
 	for i: int in range(10):
 		var sp := AudioStreamPlayer.new()
 		sp.name = "SfxPool_%d" % i
@@ -109,6 +138,8 @@ func get_loaded_stream_count() -> int:
 	for p: AudioStreamPlayer in _amb_players.values():
 		if p.stream != null:
 			n += 1
+	if _speaker_player.stream != null:
+		n += 1
 	if _bgm_player.stream != null:
 		n += 1
 	for st: AudioStream in _sfx_streams.values():
@@ -117,34 +148,70 @@ func get_loaded_stream_count() -> int:
 	return n
 
 
+func is_speaker_music_playing() -> bool:
+	return is_instance_valid(_speaker_player) and _speaker_player.playing
+
+
+func get_speaker_music_volume_db() -> float:
+	return -60.0 if not is_instance_valid(_speaker_player) else _speaker_player.volume_db
+
+
 func start_title_ambience() -> void:
-	_fade_player(_bgm_player, -14.0, 1.0, true)
-	_fade_player(_amb_players[&"fridge"], -18.0, 1.0, true)
-	for key: StringName in [&"fluorescent", &"ac", &"street"]:
-		_fade_player(_amb_players[key], -60.0, 0.6, false)
+	# Quiet ordinary late-night convenience store room tone — no horror drone before future scenes.
+	_exiting_store = false
+	_fade_player(_bgm_player, -60.0, 0.4, false)
+	_fade_player(_speaker_player, -28.0, 0.9, true)
+	_fade_player(_amb_players[&"fridge"], -24.0, 0.9, true)
+	_fade_player(_amb_players[&"ac"], -26.0, 0.9, true)
+	_fade_player(_amb_players[&"street"], -23.0, 0.9, true)
+	_fade_player(_amb_players[&"fluorescent"], -60.0, 0.4, false)
 
 
 func start_store_ambience() -> void:
-	_fade_player(_bgm_player, -60.0, 0.8, false)
+	_exiting_store = false
+	_fade_player(_bgm_player, -60.0, 0.4, false)
+	_fade_player(_speaker_player, SPEAKER_BASE_DB, 0.9, true)
 	for key: StringName in _amb_players.keys():
 		_fade_player(_amb_players[key], float(AMB_TARGET_DB[key]), 0.9, true)
 
 
+func update_store_listener_x(player_x: float, is_eating: bool = false) -> void:
+	if _exiting_store or not is_instance_valid(_speaker_player) or not _speaker_player.playing:
+		return
+	var active_tw: Tween = _tweens.get(_speaker_player, null) as Tween
+	if is_instance_valid(active_tw) and active_tw.is_running():
+		return
+	var exit_t: float = clampf((player_x - 1340.0) / 210.0, 0.0, 1.0)
+	var eat_duck: float = -3.5 if is_eating else 0.0
+	var spk_target: float = lerpf(SPEAKER_BASE_DB + eat_duck, -28.0, exit_t)
+	_speaker_player.volume_db = lerpf(_speaker_player.volume_db, spk_target, 0.18)
+	var street_p: AudioStreamPlayer = _amb_players.get(&"street", null) as AudioStreamPlayer
+	if is_instance_valid(street_p) and street_p.playing:
+		var st_target: float = lerpf(float(AMB_TARGET_DB[&"street"]), -14.5, exit_t)
+		street_p.volume_db = lerpf(street_p.volume_db, st_target, 0.18)
+
+
+func fade_out_store_exit() -> void:
+	_exiting_store = true
+	stop_water_pour()
+	_fade_player(_speaker_player, -60.0, 0.85, false)
+	for key: StringName in [&"fridge", &"fluorescent", &"ac", &"street"]:
+		_fade_player(_amb_players[key], -60.0, 1.05 if key == &"street" else 0.75, false)
+
+
 func drop_fridge_hum(fade_sec: float = 1.2) -> void:
-	# Simulates post-22:17 compressor shutdown to create sudden uncanny silence.
 	_fade_player(_amb_players[&"fridge"], -60.0, fade_sec, false)
 	_fade_player(_amb_players[&"ac"], -26.0, fade_sec, true)
 
 
 func start_ending_drone() -> void:
-	stop_water_pour()
-	for key: StringName in _amb_players.keys():
-		_fade_player(_amb_players[key], -60.0, 0.7, false)
-	_fade_player(_bgm_player, -15.0, 1.1, true)
+	fade_out_store_exit()
 
 
 func stop_all_ambience() -> void:
+	_exiting_store = false
 	stop_water_pour()
+	_fade_player(_speaker_player, -60.0, 0.4, false)
 	_fade_player(_bgm_player, -60.0, 0.4, false)
 	for key: StringName in _amb_players.keys():
 		_fade_player(_amb_players[key], -60.0, 0.4, false)
@@ -180,9 +247,16 @@ func play_sfx(sfx_name: StringName, volume_db: float = -2.0, pitch: float = 1.0)
 
 
 func play_footstep(speed_ratio: float = 1.0) -> void:
+	if _footstep_randomizer != null and _footstep_randomizer.streams_count > 0 and not _sfx_pool.is_empty():
+		var player: AudioStreamPlayer = _sfx_pool[_pool_cursor]
+		_pool_cursor = (_pool_cursor + 1) % _sfx_pool.size()
+		player.stream = _footstep_randomizer
+		player.volume_db = -10.5
+		player.pitch_scale = clampf(0.95 + speed_ratio * 0.05, 0.88, 1.10)
+		player.play()
+		return
 	var idx: int = randi_range(1, 3)
-	var key: StringName = StringName("footstep_0%d" % idx)
-	play_sfx(key, -9.0, clampf(0.94 + speed_ratio * 0.06 + randf_range(-0.05, 0.05), 0.85, 1.15))
+	play_sfx(StringName("footstep_0%d" % idx), -10.5, clampf(0.94 + speed_ratio * 0.06, 0.85, 1.15))
 
 
 func play_slurp() -> void:
