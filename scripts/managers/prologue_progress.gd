@@ -21,16 +21,47 @@ const STORE_STEPS: Array[StringName] = [
 
 enum NoodleState { NONE, UNPAID, PAID, PREPARED, EATEN }
 
+const STARTING_WALLET_VND: int = 45000
+
 var _completed_steps: Array[StringName] = []
 var selected_noodle_flavor: StringName = &"spicy"
+var wallet_vnd: int = STARTING_WALLET_VND
+var pour_outcome: StringName = &"clean"
+var eat_pace: StringName = &"normal"
+var examined_count: int = 0
+var _noodle_paid_deducted: bool = false
 
 
 func get_flavor_title() -> String:
 	return "Mì Gà Nấm Thanh" if selected_noodle_flavor == &"chicken" else "Mì Cay Hải Sản"
 
 
+func get_flavor_price_vnd() -> int:
+	return 15000 if selected_noodle_flavor == &"chicken" else 18000
+
+
 func get_flavor_price_text() -> String:
-	return "15.000đ" if selected_noodle_flavor == &"chicken" else "18.000đ"
+	return format_vnd(get_flavor_price_vnd())
+
+
+static func format_vnd(amount: int) -> String:
+	var s: String = str(absi(amount))
+	var out: String = ""
+	var cnt: int = 0
+	for i: int in range(s.length() - 1, -1, -1):
+		if cnt > 0 and cnt % 3 == 0:
+			out = "." + out
+		out = s[i] + out
+		cnt += 1
+	return ("-" if amount < 0 else "") + out + "đ"
+
+
+func spend_for_noodle() -> void:
+	if _noodle_paid_deducted:
+		return
+	_noodle_paid_deducted = true
+	wallet_vnd = maxi(0, wallet_vnd - get_flavor_price_vnd())
+	progress_changed.emit()
 
 
 func has_completed(step_id: StringName) -> bool:
@@ -71,4 +102,9 @@ func complete_step(step_id: StringName) -> bool:
 func reset() -> void:
 	_completed_steps.clear()
 	selected_noodle_flavor = &"spicy"
+	wallet_vnd = STARTING_WALLET_VND
+	pour_outcome = &"clean"
+	eat_pace = &"normal"
+	examined_count = 0
+	_noodle_paid_deducted = false
 	progress_changed.emit()

@@ -9,6 +9,7 @@ extends Resource
 @export var max_noodle_state: int = 99
 @export var required_held_item: StringName = &""
 @export var required_flavor: StringName = &""
+@export var required_action_tag: StringName = &""
 @export var talk_count_min: int = 0
 @export var talk_count_max: int = 99
 @export var lines: Array[DialogueLine] = []

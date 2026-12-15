@@ -29,7 +29,8 @@ func query_next_chat(
 		held_item: StringName,
 		flavor: StringName,
 		talk_count: int,
-		used_entry_ids: Dictionary
+		used_entry_ids: Dictionary,
+		action_tags: Array[StringName] = []
 ) -> Dictionary:
 	var profile: NpcChatProfile = get_profile(npc_id)
 	if profile == null:
@@ -48,8 +49,12 @@ func query_next_chat(
 			continue
 		if not entry.required_flavor.is_empty() and entry.required_flavor != flavor:
 			continue
+		if not entry.required_action_tag.is_empty() and not (entry.required_action_tag in action_tags):
+			continue
 
 		var score: int = 1
+		if not entry.required_action_tag.is_empty():
+			score += 8
 		if not entry.required_held_item.is_empty():
 			score += 6
 		if not entry.required_flavor.is_empty():
@@ -108,7 +113,8 @@ func _mk_entry(
 		held_req: StringName,
 		flavor_req: StringName,
 		t_min: int,
-		lines_arr: Array[DialogueLine]
+		lines_arr: Array[DialogueLine],
+		action_req: StringName = &""
 ) -> NpcChatEntry:
 	var e := NpcChatEntry.new()
 	e.entry_id = StringName(id_str)
@@ -118,6 +124,7 @@ func _mk_entry(
 	e.max_noodle_state = max_st
 	e.required_held_item = held_req
 	e.required_flavor = flavor_req
+	e.required_action_tag = action_req
 	e.talk_count_min = t_min
 	e.lines = lines_arr
 	return e
@@ -145,6 +152,15 @@ func _build_store_profiles() -> void:
 			_mk_line("st_2a", "Nhân viên", &"staff", "Ca đêm nay cũng vắng hơn mọi hôm, chủ yếu mấy bạn học khuya ghé mua mì."),
 			_mk_line("st_2b", "Nhân viên", &"staff", "À, nhà vệ sinh tụi chị vừa khóa lau dọn sau 22 giờ rồi nha em."),
 		]),
+		_mk_entry("staff_intro_3", &"staff", &"store", s_none, s_prep, &"", &"", 2, [
+			_mk_line("st_2c", "Nhân viên", &"staff", "Chị trực ca khuya tới sáu giờ sáng, ban ngày ngủ bù rồi chiều phụ mẹ bán hàng."),
+		]),
+		_mk_entry("staff_pour_stopped", &"staff", &"store", s_prep, s_prep, &"noodle_cup", &"", 0, [
+			_mk_line("st_ps", "Nhân viên", &"staff", "Nãy thấy em buông vòi sớm, nước chưa ngập vạch ăn mì dễ bị sượng đó."),
+		], &"pour_stopped"),
+		_mk_entry("staff_pour_clean", &"staff", &"store", s_prep, s_prep, &"noodle_cup", &"", 0, [
+			_mk_line("st_pc", "Nhân viên", &"staff", "Chế nước vừa vạch rồi đó em, đậy nắp tầm hai phút là mì chín đều."),
+		], &"pour_clean"),
 		_mk_entry("staff_cup_1", &"staff", &"store", s_paid, s_prep, &"noodle_cup", &"", 0, [
 			_mk_line("st_3a", "Nhân viên", &"staff", "Cây nước nóng ngay cạnh bàn tròn đó em, nhấn vòi vừa tay thôi kẻo bắn."),
 			_mk_line("st_3b", "Nhân viên", &"staff", "Giấy ăn với đũa thêm chị để sẵn trong hũ nhỏ trên quầy bar."),
@@ -152,6 +168,12 @@ func _build_store_profiles() -> void:
 		_mk_entry("staff_cup_2", &"staff", &"store", s_paid, s_prep, &"noodle_cup", &"", 1, [
 			_mk_line("st_4a", "Nhân viên", &"staff", "Vị đó tối nay mấy bạn sinh viên mua nhiều nhất luôn đấy."),
 		]),
+		_mk_entry("staff_eat_fast", &"staff", &"store", s_eaten, s_eaten, &"", &"", 0, [
+			_mk_line("st_ef", "Nhân viên", &"staff", "Ăn nhanh vậy khuya dễ nặng bụng đó em, uống miếng nước rồi hãy về."),
+		], &"eat_fast"),
+		_mk_entry("staff_eat_slow", &"staff", &"store", s_eaten, s_eaten, &"", &"", 0, [
+			_mk_line("st_es", "Nhân viên", &"staff", "Ngồi ăn thong thả vậy dễ tiêu hơn hẳn, ngoài đường khuya giờ cũng mát."),
+		], &"eat_slow"),
 		_mk_entry("staff_eaten_1", &"staff", &"store", s_eaten, s_eaten, &"", &"", 0, [
 			_mk_line("st_5a", "Nhân viên", &"staff", "Ăn xong rồi hả em. Ngoài đường khuya gió hơi lạnh, đi về cẩn thận nhé."),
 		]),
@@ -185,13 +207,19 @@ func _build_store_profiles() -> void:
 		_mk_line("gl_2a", "Cô gái tủ nước", &"cooler_girl", "Mai mình có bài kiểm tra tiết đầu, ở nhà buồn ngủ quá nên ra đây ngồi tỉnh táo chút."),
 		_mk_line("gl_2b", "Cô gái tủ nước", &"cooler_girl", "À, dãy bàn góc trong có một ổ cắm bị lỏng đấy, nãy mình cắm thử không vào điện."),
 	])
+	var g3_life := _mk_entry("girl_intro_3", &"cooler_girl", &"store", s_none, s_prep, &"", &"", 2, [
+		_mk_line("gl_2c", "Cô gái tủ nước", &"cooler_girl", "Mình mới tan ca làm thêm ngoài quán lúc chín rưỡi, tiện tạt qua mua chai nước về ôn bài."),
+	])
+	var g_pour_stop := _mk_entry("girl_pour_stopped", &"cooler_girl", &"store", s_prep, s_prep, &"noodle_cup", &"", 0, [
+		_mk_line("gl_ps", "Cô gái tủ nước", &"cooler_girl", "Ủa nãy thấy cậu buông tay ở bình nước nóng sớm thế, nhớ chế đủ không mì còn cứng đấy."),
+	], &"pour_stopped")
 	var g3_spicy := _mk_entry("girl_cup_spicy", &"cooler_girl", &"store", s_unpaid, s_prep, &"noodle_cup", &"spicy", 0, [
 		_mk_line("gl_3s", "Cô gái tủ nước", &"cooler_girl", "Ly mì hải sản đó cay lắm đấy, lát châm nước nóng nhớ canh vạch vừa đủ thôi."),
 	])
 	var g3_chicken := _mk_entry("girl_cup_chicken", &"cooler_girl", &"store", s_unpaid, s_prep, &"noodle_cup", &"chicken", 0, [
 		_mk_line("gl_3c", "Cô gái tủ nước", &"cooler_girl", "Vị gà nấm thanh hơn hẳn, giờ khuya ăn vậy đỡ nóng ruột."),
 	])
-	girl.entries = [g1, g2, g3_spicy, g3_chicken]
+	girl.entries = [g1, g2, g3_life, g_pour_stop, g3_spicy, g3_chicken]
 	girl.fallback_lines = [
 		_mk_line("gl_fb_0", "Cô gái tủ nước", &"cooler_girl", "Mình lấy chai này xong cũng về luôn đây."),
 		_mk_line("gl_fb_1", "Cô gái tủ nước", &"cooler_girl", "Cậu ăn tối tự nhiên nhé."),
@@ -212,8 +240,14 @@ func _build_store_profiles() -> void:
 			_mk_line("bp_2a", "Anh balo", &"backpack_guy", "Xe buýt chuyến cuối khu này chạy ngang lúc 21 giờ rưỡi rồi."),
 			_mk_line("bp_2b", "Anh balo", &"backpack_guy", "Giờ này quanh đây chỉ còn quán hủ tiếu đầu ngõ mở đèn tới khuya thôi."),
 		]),
-		_mk_entry("bp_cup_1", &"backpack_guy", &"store", s_unpaid, s_prep, &"noodle_cup", &"", 0, [
-			_mk_line("bp_3a", "Anh balo", &"backpack_guy", "Ăn ly mì nóng xong ngồi nghỉ vài phút rồi hãy về ngủ, đỡ xót ruột."),
+		_mk_entry("bp_intro_3", &"backpack_guy", &"store", s_none, s_prep, &"", &"", 2, [
+			_mk_line("bp_2c", "Anh balo", &"backpack_guy", "Anh làm kiểm kho bến xe gần đây, hôm nào tăng ca cũng ghé tủ này lót dạ rồi mới về."),
+		]),
+		_mk_entry("bp_cup_spicy", &"backpack_guy", &"store", s_unpaid, s_prep, &"noodle_cup", &"spicy", 0, [
+			_mk_line("bp_3s", "Anh balo", &"backpack_guy", "Vị cay hải sản nóng người phết, đêm gió ăn một ly là tỉnh ngủ luôn."),
+		]),
+		_mk_entry("bp_cup_chicken", &"backpack_guy", &"store", s_unpaid, s_prep, &"noodle_cup", &"chicken", 0, [
+			_mk_line("bp_3c", "Anh balo", &"backpack_guy", "Mì gà nấm dễ nuốt hơn mấy vị cay, ăn xong ngủ cũng êm bụng."),
 		]),
 	]
 	bg.fallback_lines = [
@@ -245,13 +279,25 @@ func _build_store_profiles() -> void:
 	var b2 := _mk_entry("bar_intro_2", &"bar_student", &"store", s_none, s_prep, &"", &"", 1, [
 		_mk_line("br_2a", "Cậu tai nghe", &"bar_student", "Ngồi dãy bar sát kính nhìn ra phố đỡ mỏi mắt hơn ngồi phòng kín."),
 	])
-	var b3 := _mk_entry("bar_cup_1", &"bar_student", &"store", s_unpaid, s_prep, &"noodle_cup", &"", 0, [
-		_mk_line("br_3a", "Cậu tai nghe", &"bar_student", "Mùi mì thơm ghê... chắc lát mình cũng lấy thêm một ly."),
+	var b2_life := _mk_entry("bar_intro_3", &"bar_student", &"store", s_none, s_eaten, &"", &"", 2, [
+		_mk_line("br_2b", "Cậu tai nghe", &"bar_student", "Mình đang sửa dở bài thiết kế cuối kỳ nên ra đây ngồi tránh gõ phím ồn ào phòng trọ."),
 	])
+	var b3_spicy := _mk_entry("bar_cup_spicy", &"bar_student", &"store", s_unpaid, s_prep, &"noodle_cup", &"spicy", 0, [
+		_mk_line("br_3s", "Cậu tai nghe", &"bar_student", "Mùi mì hải sản cay bay tới tận đây... chắc lát mình cũng lấy thêm một ly."),
+	])
+	var b3_chicken := _mk_entry("bar_cup_chicken", &"bar_student", &"store", s_unpaid, s_prep, &"noodle_cup", &"chicken", 0, [
+		_mk_line("br_3c", "Cậu tai nghe", &"bar_student", "Mì gà nấm thơm dịu ghê, ngồi cạnh ngửi thôi đã thấy đói bụng rồi."),
+	])
+	var b_eat_fast := _mk_entry("bar_eat_fast", &"bar_student", &"store", s_eaten, s_eaten, &"", &"", 0, [
+		_mk_line("br_ef", "Cậu tai nghe", &"bar_student", "Thấy cậu ăn loáng cái đã hết ly mì, tối nay còn chạy hạn bài nộp hả."),
+	], &"eat_fast")
+	var b_eat_slow := _mk_entry("bar_eat_slow", &"bar_student", &"store", s_eaten, s_eaten, &"", &"", 0, [
+		_mk_line("br_es", "Cậu tai nghe", &"bar_student", "Cậu ngồi ăn từ tốn nhìn thư thả hẳn, ngoài đường giờ vắng xe rồi."),
+	], &"eat_slow")
 	var b4 := _mk_entry("bar_eaten_1", &"bar_student", &"store", s_eaten, s_eaten, &"", &"", 0, [
 		_mk_line("br_4a", "Cậu tai nghe", &"bar_student", "Ngoài đường giờ vắng hẳn xe, mình ngồi thêm chút nữa rồi cũng thu đồ về."),
 	])
-	bar.entries = [b1, b2, b3, b4]
+	bar.entries = [b1, b2, b2_life, b3_spicy, b3_chicken, b_eat_fast, b_eat_slow, b4]
 	bar.fallback_lines = [
 		_mk_line("br_fb_0", "Cậu tai nghe", &"bar_student", "(Cậu ấy gật đầu nhẹ rồi đeo lại tai nghe.)"),
 		_mk_line("br_fb_1", "Cậu tai nghe", &"bar_student", "Về cẩn thận nhé."),

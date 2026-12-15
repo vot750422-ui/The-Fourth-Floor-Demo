@@ -86,12 +86,22 @@ func _ready() -> void:
 	update_phone_state(0, "Mì Cay Hải Sản", "18.000đ", false)
 
 
-func update_phone_state(noodle_state: int, flavor_title: String, price_text: String, receipt_printed: bool) -> void:
+func update_phone_state(
+		noodle_state: int,
+		flavor_title: String,
+		price_text: String,
+		receipt_printed: bool,
+		clock_str: String = "",
+		wallet_vnd: int = 45000,
+		receipt_time: String = "21:48"
+) -> void:
 	var eaten: bool = noodle_state >= PrologueProgress.NoodleState.EATEN
 	var prepared: bool = noodle_state >= PrologueProgress.NoodleState.PREPARED
 	var paid: bool = noodle_state >= PrologueProgress.NoodleState.PAID
 	var unpaid: bool = noodle_state >= PrologueProgress.NoodleState.UNPAID
-	if eaten:
+	if not clock_str.is_empty():
+		_phone_clock_str = clock_str
+	elif eaten:
 		_phone_clock_str = "22:17"
 	elif prepared:
 		_phone_clock_str = "21:52"
@@ -102,30 +112,31 @@ func update_phone_state(noodle_state: int, flavor_title: String, price_text: Str
 	else:
 		_phone_clock_str = "21:34"
 
-	_phone_messages_str = "[20:45] Lâm (Phòng 302):\nMua thêm đồ ăn đi Minh ơi, khuya căng tin đóng cửa rồi đấy.\n\n[21:20] Nhóm Giải tích:\nNhớ nộp bài tập chương 3 trước 8 giờ sáng mai nhé mọi người."
+	_phone_messages_str = "[20:45] Lâm (Phòng 302):\nMua thêm đồ ăn đi Minh ơi, khuya căng tin đóng cửa rồi đấy.\n\n[21:05] Mẹ:\nHọc khuya nhớ ăn uống tử tế, đừng uống cà phê tối nha con.\n\n[21:20] Nhóm Giải tích:\nNhớ nộp bài tập chương 3 trước 8 giờ sáng mai nhé mọi người."
 	if eaten:
 		_phone_messages_str += "\n\n[22:15] Lâm (Phòng 302):\nVề chưa ông, tôi để cửa khép hờ đấy."
 
-	var note_task: String = "• Giải nốt đề Giải tích\n"
+	var wallet_str: String = PrologueProgress.format_vnd(wallet_vnd)
+	var note_task: String = "• Giải nốt đề Giải tích (hạn 08:00 sáng)\n• Ví hiện còn: %s\n" % wallet_str
 	match noodle_state:
 		PrologueProgress.NoodleState.NONE:
-			note_task += "• Bụng đói quá — kiếm ly mì trên kệ rồi tính tiếp."
+			note_task += "• Bụng đói rồi — kiếm ly mì trên kệ rồi tính tiếp."
 		PrologueProgress.NoodleState.UNPAID:
 			note_task += "• Mang %s (%s) ra quầy thanh toán." % [flavor_title, price_text]
 		PrologueProgress.NoodleState.PAID:
-			note_task += "• Ra trạm nước nóng trụng mì."
+			note_task += "• Ra bình nước sôi chế mì."
 		PrologueProgress.NoodleState.PREPARED:
-			note_task += "• Về bàn ăn cho nóng."
+			note_task += "• Về bàn ăn kẻo nguội."
 		_:
-			note_task += "• 22:17 rồi. Thu dọn đồ rồi về thôi."
+			note_task += "• %s rồi. Thu dọn vở rồi về thôi." % _phone_clock_str
 	_phone_notes_str = "GHI CHÚ TỐI NAY\n--------------------\n%s" % note_task
 
 	if paid or receipt_printed:
-		_phone_receipt_str = "HÓA ĐƠN BÁN LẺ · M24\n--------------------\nCửa hàng tiện lợi M24\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: 21:48" % [flavor_title, price_text]
+		_phone_receipt_str = "VÍ SINH VIÊN: %s\n(Đã trừ %s)\n\nHÓA ĐƠN BÁN LẺ · M24\n--------------------\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: %s" % [wallet_str, price_text, flavor_title, price_text, receipt_time]
 	else:
-		_phone_receipt_str = "Chưa có hóa đơn mới nào tối nay."
+		_phone_receipt_str = "VÍ SINH VIÊN: %s\n--------------------\nChưa có hóa đơn mới nào tối nay." % wallet_str
 
-	_phone_photo_caption = "Ảnh gần nhất · 21:18\nBàn học góc cửa sổ (mặt vở bài tập)"
+	_phone_photo_caption = "Ảnh gần nhất · 21:18\nBàn học góc cửa sổ · M24"
 	if _modal_host.visible:
 		_render_active_tab()
 

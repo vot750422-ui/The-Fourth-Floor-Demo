@@ -65,6 +65,7 @@ func _run() -> void:
 	await _test_replay_title_and_pause_safety()
 	await _test_backlog_auto_advance_and_checkpoint()
 	await _test_phase3_walk_camera_spatial_audio_typewriter_sfx()
+	await _test_phase4_actions_npc_layers_wallet_clock()
 	await _test_ui_layering_and_text_fit()
 	await _test_live_npc_banter_all_four_twice()
 	await _test_directional_collisions_no_stuck()
@@ -508,6 +509,88 @@ func _test_phase3_walk_camera_spatial_audio_typewriter_sfx() -> void:
 
 	gs.set("typewriter_sfx_enabled", true)
 	gs.save_settings()
+	await _cleanup_node(main)
+	CheckpointManager.clear_checkpoint()
+
+
+func _test_phase4_actions_npc_layers_wallet_clock() -> void:
+	# Test 3-layer progression & action-reactive lines in NpcChatDatabase
+	var db := NpcChatDatabase.new()
+	var used: Dictionary = {}
+	var s_none: int = PrologueProgress.NoodleState.NONE
+	var s_prep: int = PrologueProgress.NoodleState.PREPARED
+	var s_eat: int = PrologueProgress.NoodleState.EATEN
+
+	# Talk 1, 2, 3 for bar_student must differ sequentially (3 progressive layers)
+	var b1: Dictionary = db.query_next_chat(&"bar_student", s_none, &"", &"spicy", 0, used)
+	used[b1["entry_id"]] = true
+	var b2: Dictionary = db.query_next_chat(&"bar_student", s_none, &"", &"spicy", 1, used)
+	used[b2["entry_id"]] = true
+	var b3: Dictionary = db.query_next_chat(&"bar_student", s_none, &"", &"spicy", 2, used)
+	_chk(b1["entry_id"] != b2["entry_id"] and b2["entry_id"] != b3["entry_id"] and not bool(b3["is_fallback"]), "bar_student has 3 progressive authored layers before fallback")
+
+	# Action tag pour_stopped unlocks specific staff reaction
+	var st_stop: Dictionary = db.query_next_chat(&"staff", s_prep, &"noodle_cup", &"spicy", 0, {}, [&"pour_stopped"])
+	_chk(st_stop["entry_id"] == &"staff_pour_stopped", "Stopped pour action triggers staff_pour_stopped reaction")
+	var st_clean: Dictionary = db.query_next_chat(&"staff", s_prep, &"noodle_cup", &"spicy", 0, {}, [&"pour_clean"])
+	_chk(st_clean["entry_id"] == &"staff_pour_clean", "Clean pour action triggers staff_pour_clean reaction")
+	var br_fast: Dictionary = db.query_next_chat(&"bar_student", s_eat, &"", &"chicken", 0, {}, [&"eat_fast"])
+	_chk(br_fast["entry_id"] == &"bar_eat_fast", "Fast eat pace unlocks bar_eat_fast reaction")
+
+	# Live wallet deduction & living clock progression
+	CheckpointManager.clear_checkpoint()
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var progress := story.get_node("Progress") as PrologueProgress
+	var ui := story.get_node("UI")
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	story.call("skip_opening_intro")
+	while not player.movement_enabled:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+
+	_chk(progress.wallet_vnd == 45000, "Student wallet initializes at 45.000đ")
+	# Examine once -> living clock advances +1 minute (21:34 -> 21:35)
+	player.global_position = Vector2(344, 329)
+	await _wait_sec(0.06)
+	await _press_action("interact")
+	await _wait_sec(0.05)
+	var clk_after_exam: String = story.call("_get_current_clock_str")
+	_chk(clk_after_exam == "21:35", "Living clock advances cleanly on examine (21:34 -> %s)" % clk_after_exam)
+
+	# Pick spicy (18.000đ) & pay -> wallet 27.000đ & Receipt shows 27.000đ
+	player.global_position = Vector2(800, 329)
+	await _wait_sec(0.06)
+	await _press_action("interact")
+	await _wait_sec(0.08)
+	story.get_node("InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/SpicyBtn").emit_signal("pressed")
+	await _wait_sec(0.75)
+	player.global_position = Vector2(1176, 329)
+	await _wait_sec(0.06)
+	await _press_action("interact")
+	await _wait_sec(0.75)
+	while dlg.is_active() or not player.movement_enabled:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+	_chk(progress.wallet_vnd == 27000, "Spicy checkout deducts 18.000đ -> wallet 27.000đ (got %d)" % progress.wallet_vnd)
+	ui.call("open_phone")
+	ui.call("_select_tab", 2)
+	await _wait_sec(0.05)
+	var rec_txt: String = ui.get_node("RootControl/ModalHost/PhonePanel/Margin/Lines/ContentScroll/Body/ContentText").text
+	_chk(rec_txt.contains("27.000đ") and rec_txt.contains("18.000đ"), "Phone receipt tab displays updated student wallet & 18.000đ charge")
+	ui.call("close_phone")
+
 	await _cleanup_node(main)
 	CheckpointManager.clear_checkpoint()
 

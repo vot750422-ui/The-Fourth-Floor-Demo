@@ -49,6 +49,11 @@ var _intro_elapsed: float = 0.0
 var _intro_page_played: bool = false
 var _intro_rumble_played: bool = false
 var _intro_skip_hold: float = 0.0
+var _examined_session_total: int = 0
+var _clock_minutes: int = 21 * 60 + 34
+var _clock_idle_accum: float = 0.0
+var _receipt_time_str: String = "21:48"
+var _eat_start_sec: float = 0.0
 var _meal_dark_hold_left: float = 0.0
 var _phone_table_lit_timer: float = 0.0
 var _examine_counts: Dictionary[StringName, int] = {}
@@ -156,6 +161,12 @@ func _process(delta: float) -> void:
 	if _router.is_explore() and is_instance_valid(_player) and _player.movement_enabled:
 		var has_mv: bool = absf(Input.get_axis("move_left", "move_right")) > 0.1 or absf(Input.get_axis("move_up", "move_down")) > 0.1
 		_playtest_log.step_movement_monitor(delta, has_mv, _player.global_position, _get_current_clock_str())
+		if not _progress.has_completed(PrologueProgress.STORE_EATEN):
+			_clock_idle_accum += delta
+			if _clock_idle_accum >= 25.0:
+				_clock_idle_accum = 0.0
+				_clock_minutes = mini(_clock_minutes + 1, 21 * 60 + 58)
+				_refresh_store()
 	if _meal_dark_hold_left > 0.0 and _fade_purpose == &"meal_out":
 		_meal_dark_hold_left = maxf(0.0, _meal_dark_hold_left - delta)
 		if _meal_dark_hold_left <= 0.0 and not _transition.is_busy():
@@ -301,13 +312,18 @@ func _on_pause_backlog_requested() -> void:
 
 
 func _get_current_clock_str() -> String:
-	var st: PrologueProgress.NoodleState = _progress.get_noodle_state()
-	match st:
-		PrologueProgress.NoodleState.NONE: return "21:34"
-		PrologueProgress.NoodleState.UNPAID: return "21:40"
-		PrologueProgress.NoodleState.PAID: return "21:48"
-		PrologueProgress.NoodleState.PREPARED: return "21:52"
-		_: return "22:17"
+	var hh: int = (_clock_minutes / 60) % 24
+	var mm: int = _clock_minutes % 60
+	return "%02d:%02d" % [hh, mm]
+
+
+func _build_action_tags() -> Array[StringName]:
+	var tags: Array[StringName] = []
+	if _progress.has_completed(PrologueProgress.STORE_PREPARED):
+		tags.append(&"pour_stopped" if _progress.pour_outcome == &"stopped_once" else &"pour_clean")
+	if _progress.has_completed(PrologueProgress.STORE_EATEN):
+		tags.append(&"eat_fast" if _progress.eat_pace == &"fast" else &"eat_slow")
+	return tags
 
 
 func _build_stage_label() -> String:
@@ -349,6 +365,13 @@ func apply_checkpoint(data: Dictionary) -> void:
 			_progress._completed_steps.append(StringName(str(s)))
 	_progress.selected_noodle_flavor = StringName(str(data.get("flavor", "spicy")))
 	_anomalies.receipt_printed = bool(data.get("receipt_printed", data.get("receipt_2217", false)))
+	_clock_minutes = int(data.get("clock_minutes", 21 * 60 + 34))
+	_receipt_time_str = str(data.get("receipt_time_str", "21:48"))
+	_progress.wallet_vnd = int(data.get("wallet_vnd", PrologueProgress.STARTING_WALLET_VND))
+	_progress._noodle_paid_deducted = _progress.has_completed(PrologueProgress.STORE_PAID)
+	_progress.pour_outcome = StringName(str(data.get("pour_outcome", "clean")))
+	_progress.eat_pace = StringName(str(data.get("eat_pace", "normal")))
+	_progress.examined_count = int(data.get("examined_count", 0))
 	var talks_var: Variant = data.get("npc_talk_counts", {})
 	if talks_var is Dictionary:
 		_npc_talk_counts.clear()
@@ -403,6 +426,12 @@ func save_checkpoint_now() -> void:
 		"player_y": _player.global_position.y,
 		"stage_label": _build_stage_label(),
 		"clock_str": _get_current_clock_str(),
+		"clock_minutes": _clock_minutes,
+		"receipt_time_str": _receipt_time_str,
+		"wallet_vnd": _progress.wallet_vnd,
+		"pour_outcome": String(_progress.pour_outcome),
+		"eat_pace": String(_progress.eat_pace),
+		"examined_count": _progress.examined_count,
 		"npc_talk_counts": talks_out,
 		"npc_used_entries": used_out,
 		"examine_counts": ex_out,
@@ -463,7 +492,15 @@ func _refresh_store() -> void:
 	_set_action_label("ExamineFreshFood", "Nói chuyện" if fresh_npc_vis else "Tủ đồ ăn nhanh")
 	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
 	if is_instance_valid(_ui) and _ui.has_method("update_phone_state"):
-		_ui.update_phone_state(int(state), _progress.get_flavor_title(), _progress.get_flavor_price_text(), _anomalies.receipt_printed)
+		_ui.update_phone_state(
+			int(state),
+			_progress.get_flavor_title(),
+			_progress.get_flavor_price_text(),
+			_anomalies.receipt_printed,
+			_get_current_clock_str(),
+			_progress.wallet_vnd,
+			_receipt_time_str
+		)
 	if _router.is_explore():
 		_feedback.text = ""
 
@@ -590,14 +627,19 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 			_measured_timings["explore_sec"] = _game_clock
 			_commit_and_release(PrologueProgress.STORE_INTRO_DONE)
 		PrologueSequence.STORE_PICKUP:
+			_clock_minutes = maxi(_clock_minutes + 3, 21 * 60 + 40)
 			_commit_and_release(PrologueProgress.STORE_NOODLES_TAKEN)
 		PrologueSequence.STORE_CHECKOUT:
 			_anomalies.receipt_printed = true
+			_clock_minutes = maxi(_clock_minutes + 4, 21 * 60 + 48)
+			_receipt_time_str = _get_current_clock_str()
+			_progress.spend_for_noodle()
 			_commit_and_release(PrologueProgress.STORE_PAID)
 		PrologueSequence.STORE_POUR:
 			var sm_stop: Node = get_node_or_null("/root/SoundManager")
 			if sm_stop != null:
 				sm_stop.call("stop_water_pour")
+			_clock_minutes = maxi(_clock_minutes + (4 if _progress.pour_outcome == &"stopped_once" else 3), 21 * 60 + 52)
 			_commit_and_release(PrologueProgress.STORE_PREPARED)
 		PrologueSequence.STORE_DEPARTURE:
 			_start_fade(&"silence_enter_out", true)
@@ -662,9 +704,11 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 		&"meal_in":
 			if not faded_out:
 				_fade_purpose = &""
+				_clock_minutes = 22 * 60 + 17
 				if not _progress.complete_step(PrologueProgress.STORE_EATEN):
 					_fail_story("Chưa đủ điều kiện kết thúc bữa ăn.")
 					return
+				_refresh_store()
 				_phone_table_lit_timer = PHONE_TABLE_LIT_DELAY
 				_play_sfx(&"phone_vibrate", -5.0)
 				_play_dialogue(PrologueSequence.STORE_DEPARTURE, departure_dialogue)
@@ -789,7 +833,7 @@ func _start_npc_banter(npc_id: StringName, _target: Interactable) -> void:
 	] else &""
 	var talk_cnt: int = int(_npc_talk_counts.get(npc_id, 0))
 	var res: Dictionary = _npc_db.query_next_chat(
-		npc_id, state, held_item, _progress.selected_noodle_flavor, talk_cnt, _npc_used_entries
+		npc_id, state, held_item, _progress.selected_noodle_flavor, talk_cnt, _npc_used_entries, _build_action_tags()
 	)
 	if res.is_empty():
 		return
@@ -832,6 +876,11 @@ func _show_store_examine_bark(interaction_id: StringName) -> void:
 	var prev: int = int(_examine_counts.get(interaction_id, 0))
 	var visit: int = prev + 1
 	_examine_counts[interaction_id] = visit
+	_progress.examined_count += 1
+	_examined_session_total += 1
+	if _examined_session_total % 2 == 1 and not _progress.has_completed(PrologueProgress.STORE_EATEN):
+		_clock_minutes = mini(_clock_minutes + 1, 21 * 60 + 58)
+		_refresh_store()
 	var entry: Dictionary = ExamineBarkDatabase.query_entry(
 		interaction_id, state, visit, _progress.selected_noodle_flavor
 	)
@@ -852,6 +901,7 @@ func _start_interactive_eat() -> void:
 	_eat_active = true
 	_eat_bites_done = 0
 	_pov_ctrl.reset_eat_anim()
+	_eat_start_sec = _game_clock
 	_measured_timings["eat_start_sec"] = _game_clock
 	_player.global_position = _marker(&"EatSeat")
 	_set_seated(true)
@@ -875,6 +925,8 @@ func _finish_interactive_eat() -> void:
 	_pov_ctrl.reset_eat_anim()
 	_presentation = &""
 	_measured_timings["eat_end_sec"] = _game_clock
+	var eat_dur: float = _game_clock - _eat_start_sec
+	_progress.eat_pace = &"fast" if eat_dur < 12.0 else &"slow"
 	_pov_ctrl.set_bite_hint_visible(false)
 	_play_sfx(&"cup_set_down", -4.0)
 	_start_fade(&"meal_out", true)
@@ -972,10 +1024,12 @@ func _process_interactive_pour(delta: float) -> void:
 		var sm_done: Node = get_node_or_null("/root/SoundManager")
 		if sm_done != null:
 			sm_done.call("stop_water_pour")
+		_clock_minutes = maxi(_clock_minutes + (4 if _progress.pour_outcome == &"stopped_once" else 3), 21 * 60 + 52)
 		_commit_and_release(PrologueProgress.STORE_PREPARED)
 
 
 func _cancel_incomplete_pour() -> void:
+	_progress.pour_outcome = &"stopped_once"
 	_pour_active = false
 	_pour_hud.hide()
 	_props_ctrl.set_pour_stream_visible(false)
@@ -996,6 +1050,10 @@ func _restart_story() -> void:
 	CheckpointManager.clear_checkpoint()
 	_eat_active = false
 	_pov_ctrl.reset_eat_anim()
+	_clock_minutes = 21 * 60 + 34
+	_clock_idle_accum = 0.0
+	_receipt_time_str = "21:48"
+	_examined_session_total = 0
 	_pour_active = false
 	_pour_elapsed = 0.0
 	_pour_progress_val = 0.0
