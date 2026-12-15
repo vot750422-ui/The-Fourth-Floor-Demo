@@ -6,21 +6,15 @@ signal back_requested
 
 @export var focus_style: StyleBox
 
-var _listening_action: String = ""
-
-@onready var _master: HSlider = $Scroll/Rows/Master/Slider
-@onready var _music: HSlider = $Scroll/Rows/Music/Slider
-@onready var _sfx: HSlider = $Scroll/Rows/Sfx/Slider
-@onready var _display_mode: OptionButton = $Scroll/Rows/DisplayMode/Mode
-@onready var _type_speed: HSlider = $Scroll/Rows/TypeSpeed/Slider
-@onready var _type_sfx_slider: HSlider = $Scroll/Rows/TypeSfx/Slider
-@onready var _auto_advance_toggle: CheckButton = $Scroll/Rows/AutoAdvance/Toggle
-@onready var _flicker_toggle: CheckButton = $Scroll/Rows/ReduceFlicker/Toggle
-@onready var _font_scale_opt: OptionButton = $Scroll/Rows/FontScale/Option
-@onready var _bind_interact: Button = $Scroll/Rows/BindInteract/Btn
-@onready var _bind_phone: Button = $Scroll/Rows/BindPhone/Btn
-@onready var _reset_keys_btn: Button = $Scroll/Rows/ResetKeys
-@onready var _hint: Label = $Hint
+@onready var _master: HSlider = $Rows/Master/Slider
+@onready var _music: HSlider = $Rows/Music/Slider
+@onready var _sfx: HSlider = $Rows/Sfx/Slider
+@onready var _display_mode: OptionButton = $Rows/DisplayMode/Mode
+@onready var _type_speed: HSlider = $Rows/TypeSpeed/Slider
+@onready var _type_sfx_slider: HSlider = $Rows/TypeSfx/Slider
+@onready var _auto_advance_toggle: CheckButton = $Rows/AutoAdvance/Toggle
+@onready var _flicker_toggle: CheckButton = $Rows/ReduceFlicker/Toggle
+@onready var _font_scale_opt: OptionButton = $Rows/FontScale/Option
 @onready var _back_btn: Button = $Back
 
 
@@ -34,24 +28,19 @@ func _ready() -> void:
 	_auto_advance_toggle.toggled.connect(_on_auto_advance_toggled)
 	_flicker_toggle.toggled.connect(_on_flicker_toggled)
 	_font_scale_opt.item_selected.connect(_on_font_scale_selected)
-	_bind_interact.pressed.connect(_start_rebind.bind("interact", _bind_interact))
-	_bind_phone.pressed.connect(_start_rebind.bind("phone", _bind_phone))
-	_reset_keys_btn.pressed.connect(_on_reset_keys)
 	_back_btn.pressed.connect(_on_back_pressed)
 
 	for ctrl: Control in [
-			_display_mode, _auto_advance_toggle, _flicker_toggle, _font_scale_opt,
-			_bind_interact, _bind_phone, _reset_keys_btn, _back_btn]:
+			_display_mode, _auto_advance_toggle, _flicker_toggle, _font_scale_opt, _back_btn]:
 		if focus_style != null and ctrl is Button:
 			(ctrl as Button).add_theme_stylebox_override("focus", focus_style)
 		ctrl.mouse_entered.connect(_play_hover)
 		ctrl.focus_entered.connect(_play_hover)
-		if ctrl is BaseButton:
+		if ctrl is BaseButton and ctrl != _back_btn:
 			(ctrl as BaseButton).pressed.connect(_play_select)
 
 
 func open_settings() -> void:
-	_listening_action = ""
 	sync_from_settings()
 	_back_btn.grab_focus()
 
@@ -91,41 +80,6 @@ func sync_from_settings() -> void:
 		_font_scale_opt.select(3)
 	else:
 		_font_scale_opt.select(4)
-
-	_bind_interact.text = gs.call("get_action_key_label", "interact")
-	_bind_phone.text = gs.call("get_action_key_label", "phone")
-	_hint.text = "Tự động lưu · Áp dụng ngay"
-
-
-func _input(event: InputEvent) -> void:
-	if _listening_action.is_empty():
-		return
-	if event is InputEventKey and event.pressed and not event.is_echo():
-		var k := event as InputEventKey
-		var code: int = int(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
-		get_viewport().set_input_as_handled()
-		if code == KEY_ESCAPE:
-			_listening_action = ""
-			sync_from_settings()
-			return
-		var gs: Node = get_node_or_null("/root/GameSettings")
-		if gs != null:
-			gs.call("rebind_action", _listening_action, code)
-		_listening_action = ""
-		sync_from_settings()
-
-
-func _start_rebind(action: String, btn: Button) -> void:
-	_listening_action = action
-	btn.text = "Nhấn phím..."
-	_hint.text = "Nhấn phím mới (Esc để hủy)"
-
-
-func _on_reset_keys() -> void:
-	var gs: Node = get_node_or_null("/root/GameSettings")
-	if gs != null:
-		gs.call("reset_controls_to_default")
-	sync_from_settings()
 
 
 func _on_vol_changed(val: float, bus: StringName, _slider: HSlider) -> void:
@@ -193,7 +147,7 @@ func _on_font_scale_selected(idx: int) -> void:
 
 
 func _on_back_pressed() -> void:
-	_listening_action = ""
+	_play_cancel()
 	back_requested.emit()
 
 
@@ -207,3 +161,9 @@ func _play_select() -> void:
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
 		sm.call("play_ui_select")
+
+
+func _play_cancel() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_cancel" if sm.has_method("play_ui_cancel") else "play_ui_select")

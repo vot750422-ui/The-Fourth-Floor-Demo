@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
-## Diegetic receipt/OLED pause overlay with full keyboard & gamepad navigation.
+## Diegetic receipt/OLED pause overlay with keyboard & mouse navigation.
 
 signal title_requested
 signal backlog_requested
@@ -31,12 +31,17 @@ func _ready() -> void:
 	_settings.back_requested.connect(_show_menu)
 	_cancel_btn.pressed.connect(_show_menu)
 	_accept_btn.pressed.connect(_on_title_confirmed)
-	for btn: Button in [_resume_btn, _backlog_btn, _settings_btn, _title_btn, _cancel_btn, _accept_btn]:
+	for btn: Button in [_resume_btn, _backlog_btn, _settings_btn, _title_btn, _accept_btn]:
 		if focus_style != null:
 			btn.add_theme_stylebox_override("focus", focus_style)
 		btn.mouse_entered.connect(_play_hover)
 		btn.focus_entered.connect(_play_hover)
 		btn.pressed.connect(_play_select)
+	if focus_style != null:
+		_cancel_btn.add_theme_stylebox_override("focus", focus_style)
+	_cancel_btn.mouse_entered.connect(_play_hover)
+	_cancel_btn.focus_entered.connect(_play_hover)
+	_cancel_btn.pressed.connect(_play_cancel)
 
 
 func _input(event: InputEvent) -> void:
@@ -54,8 +59,10 @@ func _input(event: InputEvent) -> void:
 	if not _root.visible:
 		open_pause()
 	elif not _menu.visible:
+		_play_cancel()
 		_show_menu()
 	else:
+		_play_cancel()
 		resume_game()
 
 
@@ -134,3 +141,9 @@ func _play_select() -> void:
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
 		sm.call("play_ui_select")
+
+
+func _play_cancel() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_cancel" if sm.has_method("play_ui_cancel") else "play_ui_select")

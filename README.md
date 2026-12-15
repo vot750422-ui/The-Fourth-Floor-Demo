@@ -18,15 +18,14 @@ Bản demo mở đầu của dự án game kinh dị tâm lý / slice-of-life 2D
 
 ## Điều khiển
 
-| Hành động | Bàn phím / Chuột | Gamepad |
-| :--- | :--- | :--- |
-| Di chuyển 4 hướng | `W A S D` hoặc phím mũi tên | Left Stick / D-Pad |
-| Tương tác / Nói chuyện / Giữ trụng / Gắp mì | `E` / `Chuột trái` (tại điểm) | `A` (Cross) |
-| Đọc tiếp hội thoại / Chọn đáp án | `E` / `Enter` / `Space` / `Click` | `A` (Cross) |
-| Mở / đóng Điện thoại diegetic | `Tab` / `F` | `Y` (Triangle) |
-| Tạm dừng / Thoát nhanh thoại tán gẫu | `Esc` | `Start` |
-
-*Mọi phím hành động đều có thể đổi lại trực tiếp trong menu **Cài đặt -> Điều khiển** và tự động lưu vào `user://settings.cfg`.*
+| Hành động | Bàn phím / Chuột |
+| :--- | :--- |
+| Di chuyển 4 hướng | `W A S D` hoặc phím mũi tên |
+| Tương tác / Nói chuyện / Giữ trụng / Gắp mì | `E` / `Chuột trái` (tại điểm) |
+| Đọc tiếp hội thoại / Chọn đáp án | `E` / `Enter` / `Space` / `Click` |
+| Mở / đóng Điện thoại diegetic | `Tab` / `F` |
+| Mở / đóng Nhật ký thoại | `L` |
+| Tạm dừng / Thoát nhanh thoại tán gẫu | `Esc` |
 
 ---
 
@@ -42,6 +41,6 @@ Bản demo mở đầu của dự án game kinh dị tâm lý / slice-of-life 2D
 ---
 
 ## Ghi công & Giấy phép (Credits & Licenses)
-- **Mã nguồn, thiết kế kịch bản & Pixel Art** (`M24`, `B-Cola`, nhân vật, POV): Team **The Fourth Floor** (`CC0 1.0`).
+- **Thiết kế, Kịch bản & Pixel Art** (`M24`, `B-Cola`, nhân vật, POV): **Trong Minh** (`CC0 1.0`).
 - **Typography**: `IBM Plex Sans` & `IBM Plex Mono` — **SIL Open Font License 1.1** (`assets/fonts/OFL.txt`).
 - **Nhạc loa & SFX UI/Foley**: Kenney *Interface Sounds* & *RPG Audio* (`CC0 1.0`, `assets/audio/licenses/`), OpenGameArt *100 CC0 SFX* của `rubberduck` (`CC0 1.0`), cùng nhạc lo-fi dự án & placeholder ambience thủ tục (`CC0 1.0` — chi tiết đầy đủ từng file tại `assets/audio/AUDIO_LICENSE.txt`).

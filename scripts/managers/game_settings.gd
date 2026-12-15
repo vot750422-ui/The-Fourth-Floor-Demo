@@ -36,7 +36,6 @@ const DEFAULT_KEYCODES: Dictionary = {
 
 func _ready() -> void:
 	_ensure_custom_actions()
-	_ensure_joypad_bindings()
 	load_settings()
 	apply_all()
 
@@ -47,55 +46,6 @@ func _ensure_custom_actions() -> void:
 		var kev := InputEventKey.new()
 		kev.physical_keycode = KEY_L
 		InputMap.action_add_event("backlog", kev)
-
-
-func _ensure_joypad_bindings() -> void:
-	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
-	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
-	_add_joy_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)
-	_add_joy_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
-	_add_joy_btn("move_left", JOY_BUTTON_DPAD_LEFT)
-	_add_joy_btn("move_right", JOY_BUTTON_DPAD_RIGHT)
-	_add_joy_btn("move_up", JOY_BUTTON_DPAD_UP)
-	_add_joy_btn("move_down", JOY_BUTTON_DPAD_DOWN)
-	_add_joy_btn("interact", JOY_BUTTON_A)
-	_add_joy_btn("dialogue_advance", JOY_BUTTON_A)
-	_add_joy_btn("pause", JOY_BUTTON_START)
-	_add_joy_btn("phone", JOY_BUTTON_Y)
-	_add_joy_btn("backlog", JOY_BUTTON_BACK)
-	_add_joy_btn("ui_accept", JOY_BUTTON_A)
-	_add_joy_btn("ui_cancel", JOY_BUTTON_B)
-	_add_joy_btn("ui_up", JOY_BUTTON_DPAD_UP)
-	_add_joy_btn("ui_down", JOY_BUTTON_DPAD_DOWN)
-	_add_joy_btn("ui_left", JOY_BUTTON_DPAD_LEFT)
-	_add_joy_btn("ui_right", JOY_BUTTON_DPAD_RIGHT)
-	_add_joy_axis("ui_up", JOY_AXIS_LEFT_Y, -1.0)
-	_add_joy_axis("ui_down", JOY_AXIS_LEFT_Y, 1.0)
-
-
-func _add_joy_btn(action: String, btn: JoyButton) -> void:
-	if not InputMap.has_action(action):
-		return
-	for ev: InputEvent in InputMap.action_get_events(action):
-		if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == btn:
-			return
-	var j := InputEventJoypadButton.new()
-	j.button_index = btn
-	InputMap.action_add_event(action, j)
-
-
-func _add_joy_axis(action: String, axis: JoyAxis, axis_val: float) -> void:
-	if not InputMap.has_action(action):
-		return
-	for ev: InputEvent in InputMap.action_get_events(action):
-		if ev is InputEventJoypadMotion:
-			var jm := ev as InputEventJoypadMotion
-			if jm.axis == axis and signf(jm.axis_value) == signf(axis_val):
-				return
-	var m := InputEventJoypadMotion.new()
-	m.axis = axis
-	m.axis_value = axis_val
-	InputMap.action_add_event(action, m)
 
 
 func load_settings(path_override: String = "") -> void:
@@ -120,9 +70,7 @@ func load_settings(path_override: String = "") -> void:
 	dialogue_font_scale = clampf(float(cfg.get_value("dialogue", "font_scale", 1.0)), 0.85, 1.55)
 	reduce_flicker = bool(cfg.get_value("accessibility", "reduce_flicker", false))
 	seen_epilepsy_warning = bool(cfg.get_value("accessibility", "seen_epilepsy_warning", false))
-	var loaded_keys: Variant = cfg.get_value("controls", "keybinds", {})
-	if loaded_keys is Dictionary:
-		keybinds = (loaded_keys as Dictionary).duplicate()
+	keybinds.clear()
 
 
 func save_settings() -> Error:
@@ -191,7 +139,7 @@ func apply_keybinds() -> void:
 		var primary := InputEventKey.new()
 		primary.physical_keycode = code as Key
 		InputMap.action_add_event(action, primary)
-		# Preserve arrow / secondary non-primary keys if helpful, or re-add joypad events
+		# Preserve arrow / secondary non-primary keys if helpful
 		for ev: InputEvent in kept:
 			InputMap.action_add_event(action, ev)
 		if action == "interact" and InputMap.has_action("dialogue_advance"):
@@ -227,7 +175,6 @@ func reset_controls_to_default() -> void:
 	for action: String in REBINDABLE_ACTIONS:
 		keybinds[action] = int(DEFAULT_KEYCODES.get(action, 0))
 	apply_keybinds()
-	_ensure_joypad_bindings()
 	save_settings()
 	settings_changed.emit()
 

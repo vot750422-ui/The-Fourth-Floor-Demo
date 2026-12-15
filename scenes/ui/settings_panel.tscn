@@ -1,104 +1,146 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/settings_panel.gd" id="1_set"]
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="2_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/IBMPlexSans-Regular.ttf" id="3_sans"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_norm"]
+bg_color = Color(0.014, 0.024, 0.042, 0.0)
+border_width_left = 2
+border_color = Color(0.36, 0.72, 0.84, 0.0)
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
-bg_color = Color(0.11, 0.24, 0.32, 0.9)
+bg_color = Color(0.08, 0.20, 0.29, 0.86)
 border_width_left = 2
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.56, 0.88, 0.98, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+border_color = Color(0.46, 0.84, 0.94, 0.96)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt"]
+bg_color = Color(0.025, 0.046, 0.074, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.62, 0.74, 0.78)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+content_margin_left = 6.0
+content_margin_right = 6.0
 
 [node name="SettingsPanel" type="VBoxContainer"]
+custom_minimum_size = Vector2(292, 0)
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 6
 script = ExtResource("1_set")
 focus_style = SubResource("StyleBoxFlat_focus")
 
 [node name="Header" type="Label" parent="."]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_colors/font_color = Color(0.58, 0.87, 0.92, 1)
 theme_override_fonts/font = ExtResource("2_mono")
-theme_override_font_sizes/font_size = 13
-text = "CÀI ĐẶT HỆ THỐNG"
+theme_override_font_sizes/font_size = 11
+text = "CÀI ĐẶT"
 horizontal_alignment = 1
 
-[node name="Scroll" type="ScrollContainer" parent="."]
-custom_minimum_size = Vector2(310, 178)
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="Rows" type="VBoxContainer" parent="Scroll"]
+[node name="Rows" type="VBoxContainer" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="Master" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="Master" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/Master"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/Master"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Âm lượng tổng"
 
-[node name="Slider" type="HSlider" parent="Scroll/Rows/Master"]
+[node name="Slider" type="HSlider" parent="Rows/Master"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 focus_mode = 2
 value = 85.0
 
-[node name="Music" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="Music" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/Music"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/Music"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Nhạc & Nền"
 
-[node name="Slider" type="HSlider" parent="Scroll/Rows/Music"]
+[node name="Slider" type="HSlider" parent="Rows/Music"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 focus_mode = 2
 value = 75.0
 
-[node name="Sfx" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="Sfx" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/Sfx"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/Sfx"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Hiệu ứng (SFX)"
 
-[node name="Slider" type="HSlider" parent="Scroll/Rows/Sfx"]
+[node name="Slider" type="HSlider" parent="Rows/Sfx"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 focus_mode = 2
 value = 85.0
 
-[node name="DisplayMode" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="DisplayMode" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/DisplayMode"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/DisplayMode"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Hiển thị"
 
-[node name="Mode" type="OptionButton" parent="Scroll/Rows/DisplayMode"]
-custom_minimum_size = Vector2(0, 22)
+[node name="Mode" type="OptionButton" parent="Rows/DisplayMode"]
+custom_minimum_size = Vector2(0, 19)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_opt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 item_count = 2
 selected = 1
 popup/item_0/text = "Toàn màn hình"
@@ -106,84 +148,106 @@ popup/item_0/id = 0
 popup/item_1/text = "Cửa sổ"
 popup/item_1/id = 1
 
-[node name="TypeSpeed" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="TypeSpeed" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/TypeSpeed"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/TypeSpeed"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Tốc độ thoại"
 
-[node name="Slider" type="HSlider" parent="Scroll/Rows/TypeSpeed"]
+[node name="Slider" type="HSlider" parent="Rows/TypeSpeed"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 focus_mode = 2
 min_value = 24.0
 max_value = 50.0
 value = 34.0
 
-[node name="TypeSfx" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="TypeSfx" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/TypeSfx"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/TypeSfx"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Âm lượng chữ"
 
-[node name="Slider" type="HSlider" parent="Scroll/Rows/TypeSfx"]
+[node name="Slider" type="HSlider" parent="Rows/TypeSfx"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 focus_mode = 2
 step = 5.0
 value = 80.0
 
-[node name="AutoAdvance" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="AutoAdvance" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/AutoAdvance"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/AutoAdvance"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Tự qua thoại NPC"
 
-[node name="Toggle" type="CheckButton" parent="Scroll/Rows/AutoAdvance"]
+[node name="Toggle" type="CheckButton" parent="Rows/AutoAdvance"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Tắt"
 
-[node name="ReduceFlicker" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="ReduceFlicker" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/ReduceFlicker"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/ReduceFlicker"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Giảm chớp sáng"
 
-[node name="Toggle" type="CheckButton" parent="Scroll/Rows/ReduceFlicker"]
+[node name="Toggle" type="CheckButton" parent="Rows/ReduceFlicker"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Tắt"
 
-[node name="FontScale" type="HBoxContainer" parent="Scroll/Rows"]
+[node name="FontScale" type="HBoxContainer" parent="Rows"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Scroll/Rows/FontScale"]
-custom_minimum_size = Vector2(138, 0)
+[node name="Label" type="Label" parent="Rows/FontScale"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.93, 0.97, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
 text = "Cỡ chữ thoại"
 
-[node name="Option" type="OptionButton" parent="Scroll/Rows/FontScale"]
-custom_minimum_size = Vector2(0, 22)
+[node name="Option" type="OptionButton" parent="Rows/FontScale"]
+custom_minimum_size = Vector2(0, 19)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_opt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 item_count = 5
 selected = 1
 popup/item_0/text = "Nhỏ (0.9×)"
@@ -197,67 +261,16 @@ popup/item_3/id = 3
 popup/item_4/text = "Cỡ TV (1.55×)"
 popup/item_4/id = 4
 
-[node name="RebindSep" type="HSeparator" parent="Scroll/Rows"]
-layout_mode = 2
-
-[node name="KeybindsHeader" type="Label" parent="Scroll/Rows"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
-theme_override_fonts/font = ExtResource("2_mono")
-theme_override_font_sizes/font_size = 10
-text = "ĐỔI PHÍM CHÍNH"
-
-[node name="BindInteract" type="HBoxContainer" parent="Scroll/Rows"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="Scroll/Rows/BindInteract"]
-custom_minimum_size = Vector2(138, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Tương tác / Thoại"
-
-[node name="Btn" type="Button" parent="Scroll/Rows/BindInteract"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "E"
-
-[node name="BindPhone" type="HBoxContainer" parent="Scroll/Rows"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="Scroll/Rows/BindPhone"]
-custom_minimum_size = Vector2(138, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Mở điện thoại"
-
-[node name="Btn" type="Button" parent="Scroll/Rows/BindPhone"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Tab"
-
-[node name="ResetKeys" type="Button" parent="Scroll/Rows"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-focus_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "Khôi phục phím mặc định"
-
-[node name="Hint" type="Label" parent="."]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.78, 0.84, 0.9)
-theme_override_font_sizes/font_size = 10
-text = "Tự động lưu · Áp dụng ngay"
-horizontal_alignment = 1
-
 [node name="Back" type="Button" parent="."]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 focus_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.91, 0.96, 1)
+theme_override_colors/font_focus_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_hover_color = Color(0.97, 0.99, 1, 1)
+theme_override_fonts/font = ExtResource("3_sans")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_norm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_focus")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_focus")
 text = "Quay lại"
