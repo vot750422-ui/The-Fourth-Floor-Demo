@@ -172,10 +172,42 @@ popup/item_0/id = 0
 popup/item_1/text = "Cửa sổ"
 popup/item_1/id = 1
 
+[node name="Typewriter" type="HBoxContainer" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings/Typewriter"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Chữ chạy (Typewriter)"
+
+[node name="Toggle" type="CheckButton" parent="RootControl/Center/Panel/Margin/Pages/Settings/Typewriter"]
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Bật"
+
+[node name="TypeSpeed" type="HBoxContainer" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings/TypeSpeed"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Tốc độ chữ"
+
+[node name="Slider" type="HSlider" parent="RootControl/Center/Panel/Margin/Pages/Settings/TypeSpeed"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+min_value = 24.0
+max_value = 50.0
+value = 34.0
+
 [node name="Hint" type="Label" parent="RootControl/Center/Panel/Margin/Pages/Settings"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "Áp dụng ngay · Chỉ giữ trong phiên chạy"
+text = "Áp dụng ngay · Tự động lưu"
 horizontal_alignment = 1
 autowrap_mode = 3
 

@@ -7,6 +7,7 @@
 script = ExtResource("2_line")
 line_id = &"store_study_01"
 speaker = "Minh"
+speaker_id = &"minh"
 text = "Bài này khó thật... làm mãi vẫn chưa ra."
 line_type = 1
 
@@ -14,6 +15,7 @@ line_type = 1
 script = ExtResource("2_line")
 line_id = &"store_study_02"
 speaker = "Minh"
+speaker_id = &"minh"
 text = "Thử đổi cách giải xem nào."
 line_type = 1
 

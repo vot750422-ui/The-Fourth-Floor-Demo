@@ -7,24 +7,28 @@
 script = ExtResource("2_line")
 line_id = &"store_checkout_01"
 speaker = "Minh"
+speaker_id = &"minh"
 text = "Cho em thanh toán ly mì này ạ."
 
 [sub_resource type="Resource" id="Checkout2"]
 script = ExtResource("2_line")
 line_id = &"store_checkout_02"
 speaker = "Nhân viên"
+speaker_id = &"staff"
 text = "Ừ, em thanh toán ở đây nhé."
 
 [sub_resource type="Resource" id="Checkout3"]
 script = ExtResource("2_line")
 line_id = &"store_checkout_03"
 speaker = "Minh"
+speaker_id = &"minh"
 text = "Em gửi tiền ạ."
 
 [sub_resource type="Resource" id="Checkout4"]
 script = ExtResource("2_line")
 line_id = &"store_checkout_04"
 speaker = "Nhân viên"
+speaker_id = &"staff"
 text = "Cảm ơn em. Nước nóng ở gần bàn nhé."
 
 [resource]

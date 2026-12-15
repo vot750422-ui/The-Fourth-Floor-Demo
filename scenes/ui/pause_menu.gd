@@ -14,6 +14,12 @@ signal title_requested
 @onready var _display_mode: OptionButton = (
 	$RootControl/Center/Panel/Margin/Pages/Settings/DisplayMode/Mode
 )
+@onready var _type_toggle: CheckButton = (
+	$RootControl/Center/Panel/Margin/Pages/Settings/Typewriter/Toggle
+)
+@onready var _type_speed: HSlider = (
+	$RootControl/Center/Panel/Margin/Pages/Settings/TypeSpeed/Slider
+)
 @onready var _settings_hint: Label = $RootControl/Center/Panel/Margin/Pages/Settings/Hint
 
 
@@ -29,6 +35,10 @@ func _ready() -> void:
 	_music.value_changed.connect(_on_volume_changed.bind(&"Music", _music))
 	_sfx.value_changed.connect(_on_volume_changed.bind(&"SFX", _sfx))
 	_display_mode.item_selected.connect(_on_display_mode_selected)
+	if is_instance_valid(_type_toggle):
+		_type_toggle.toggled.connect(_on_typewriter_toggled)
+	if is_instance_valid(_type_speed):
+		_type_speed.value_changed.connect(_on_typewriter_speed_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -80,6 +90,16 @@ func _show_settings() -> void:
 		)
 		slider.set_value_no_signal(value)
 		slider.tooltip_text = "%d%%" % roundi(value)
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null:
+		if is_instance_valid(_type_toggle):
+			var on: bool = bool(gs.get("typewriter_enabled"))
+			_type_toggle.set_pressed_no_signal(on)
+			_type_toggle.text = "Bật" if on else "Tắt"
+		if is_instance_valid(_type_speed):
+			var spd: float = float(gs.get("typewriter_speed"))
+			_type_speed.set_value_no_signal(spd)
+			_type_speed.tooltip_text = "%d ký tự/giây" % roundi(spd)
 	_sync_display_mode()
 
 
@@ -90,7 +110,7 @@ func _sync_display_mode() -> void:
 	_display_mode.select(0 if fullscreen else 1)
 	# Godot's embedded Game view cannot change the OS window mode.
 	_display_mode.set_item_disabled(0, Engine.is_embedded_in_editor())
-	_settings_hint.text = "Áp dụng ngay · Chỉ giữ trong phiên chạy"
+	_settings_hint.text = "Áp dụng ngay · Tự động lưu"
 	if Engine.is_embedded_in_editor():
 		_settings_hint.text = (
 			"Đang chạy nhúng trong Godot. Tắt Embed Game on Next Play để đổi chế độ."
@@ -104,10 +124,37 @@ func _show_confirm() -> void:
 
 
 func _on_volume_changed(value: float, bus_name: StringName, slider: HSlider) -> void:
-	var bus: int = AudioServer.get_bus_index(bus_name)
-	AudioServer.set_bus_mute(bus, value <= 0.0)
-	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(value / 100.0, 0.001)))
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null:
+		match bus_name:
+			&"Master": gs.set("master_volume", value)
+			&"Music": gs.set("music_volume", value)
+			&"SFX": gs.set("sfx_volume", value)
+		gs.call("apply_audio")
+		gs.call("save_settings")
+	else:
+		var bus: int = AudioServer.get_bus_index(bus_name)
+		AudioServer.set_bus_mute(bus, value <= 0.0)
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(value / 100.0, 0.001)))
 	slider.tooltip_text = "%d%%" % roundi(value)
+
+
+func _on_typewriter_toggled(on: bool) -> void:
+	_type_toggle.text = "Bật" if on else "Tắt"
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null:
+		gs.set("typewriter_enabled", on)
+		gs.call("save_settings")
+		gs.emit_signal("settings_changed")
+
+
+func _on_typewriter_speed_changed(val: float) -> void:
+	_type_speed.tooltip_text = "%d ký tự/giây" % roundi(val)
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null:
+		gs.set("typewriter_speed", val)
+		gs.call("save_settings")
+		gs.emit_signal("settings_changed")
 
 
 func _on_display_mode_selected(index: int) -> void:
@@ -118,6 +165,16 @@ func _on_display_mode_selected(index: int) -> void:
 func _apply_display_mode(index: int) -> void:
 	var fullscreen: bool = index == 0
 	PrototypeDisplay.set_fullscreen(get_window(), fullscreen)
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null:
+		if is_instance_valid(_type_toggle):
+			var on: bool = bool(gs.get("typewriter_enabled"))
+			_type_toggle.set_pressed_no_signal(on)
+			_type_toggle.text = "Bật" if on else "Tắt"
+		if is_instance_valid(_type_speed):
+			var spd: float = float(gs.get("typewriter_speed"))
+			_type_speed.set_value_no_signal(spd)
+			_type_speed.tooltip_text = "%d ký tự/giây" % roundi(spd)
 	_sync_display_mode()
 
 

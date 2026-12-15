@@ -309,8 +309,8 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 		elif line.line_id == &"store_study_02":
 			_study_writing = true
 			set_study_pose(&"sit_study")
-	if line.speaker == "Nhân viên":
-		_staff_anchor.global_position = _marker(&"StaffPosition") + Vector2(0, -54)
+	if line.speaker_id == &"staff" or line.speaker == "Nhân viên":
+		_staff_anchor.global_position = _marker(&"StaffPosition") + Vector2(118, -112)
 		_ui.set_dialogue_anchor(_staff_anchor)
 	else:
 		_ui.set_dialogue_anchor(_player.get_node("DialogueAnchor"))
