@@ -14,6 +14,9 @@ signal interacted(interaction_id: StringName)
 var _bob_t: float = 0.0
 var _appear_t: float = 0.0
 var _flash_t: float = 0.0
+var _was_focused_once: bool = false
+
+static var _seen_categories: Dictionary = {}
 
 @onready var _prompt: PanelContainer = $PromptAnchor/PromptPanel
 @onready var _prompt_label: Label = $PromptAnchor/PromptPanel/PromptRow/PromptLabel
@@ -23,13 +26,38 @@ var _flash_t: float = 0.0
 
 
 func _ready() -> void:
-	_prompt_anchor.position = prompt_offset
+	_prompt_anchor.position = Vector2(prompt_offset.x, minf(prompt_offset.y, -116.0))
 	if interaction_size != Vector2.ZERO and _shape.shape is RectangleShape2D:
 		var cloned: RectangleShape2D = _shape.shape.duplicate() as RectangleShape2D
 		cloned.size = interaction_size
 		_shape.shape = cloned
+	var ext_sz: Vector2 = interaction_size if interaction_size != Vector2.ZERO else Vector2(68, 64)
+	var ow: float = clampf(ext_sz.x * 0.34, 11.0, 32.0)
+	var oh: float = clampf(ext_sz.y * 0.68, 32.0, 52.0)
+	var ox: float = 0.0
+	if interaction_id == &"store_examine_extinguisher":
+		ox = 14.0
+		ow = 10.0
+		oh = 38.0
+		_focus_outline.position = Vector2(0.0, -4.0)
+		_prompt_anchor.position.x = 12.0
+	_focus_outline.points = PackedVector2Array([
+		Vector2(ox - ow, 0.0), Vector2(ox - ow, -oh), Vector2(ox + ow, -oh), Vector2(ox + ow, 0.0), Vector2(ox - ow, 0.0)
+	])
+	_focus_outline.width = 1.0
+	_focus_outline.default_color = Color(0.56, 0.86, 0.96, 0.48)
 	_focus_outline.visible = false
 	set_focused(false)
+
+
+static func reset_session_categories() -> void:
+	_seen_categories.clear()
+
+
+func _get_category() -> StringName:
+	if String(interaction_id).begins_with("store_examine_"):
+		return &"examine"
+	return interaction_id
 
 
 func _process(delta: float) -> void:
@@ -58,10 +86,16 @@ func can_interact() -> bool:
 
 func set_focused(focused: bool) -> void:
 	var was_visible: bool = _prompt.visible
+	var cat: StringName = _get_category()
+	if not focused and _was_focused_once:
+		_seen_categories[cat] = true
+	var show_text: bool = not _seen_categories.has(cat)
 	_prompt_label.text = action_label
+	_prompt_label.visible = show_text
 	_prompt.visible = focused
-	_focus_outline.visible = false
+	_focus_outline.visible = focused and can_interact()
 	if focused:
+		_was_focused_once = true
 		_prompt.reset_size()
 		if not was_visible:
 			_bob_t = 0.0
@@ -82,6 +116,7 @@ func interact() -> bool:
 		if sm_fail != null:
 			sm_fail.call("play_sfx", &"interact_fail")
 		return false
+	_seen_categories[_get_category()] = true
 	flash_prompt()
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:

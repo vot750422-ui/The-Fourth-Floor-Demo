@@ -23,6 +23,8 @@ const STAND_UP_START_OFFSET_X: float = -46.0
 const STAND_UP_TARGET_OFFSET := Vector2(-46.0, 14.0)
 const STANDING_SPRITE_POSITION := Vector2(0, -59)
 const PACK_TIME: float = 1.2
+const POUR_HOLD_TIME: float = 1.90
+const POUR_GRACE_TIME: float = 0.14
 
 @export var study_dialogue: DialogueSequence
 @export var study_pov_dialogue: DialogueSequence
@@ -60,8 +62,22 @@ var _staff_repeat_dialogue: DialogueSequence
 var _atmo: Node = null
 var _game_clock: float = 0.0
 var _measured_timings: Dictionary = {}
+var _pour_active: bool = false
+var _pour_elapsed: float = 0.0
+var _pour_progress_val: float = 0.0
+var _pour_hold_test_override: bool = false
+var _pos_scan_left: float = 0.0
 
 @onready var _pov_eat_hint: Label = $PovLayer/RootControl/EatBiteHint
+@onready var _pov_chicken_overlay: Sprite2D = $PovLayer/RootControl/EatChickenOverlay
+@onready var _noodle_picker: ColorRect = $InteractionHudLayer/NoodlePickerHost
+@onready var _spicy_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/SpicyBtn
+@onready var _chicken_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn
+@onready var _cancel_picker_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/CancelBtn
+@onready var _pour_hud: PanelContainer = $InteractionHudLayer/PourHudPanel
+@onready var _pour_bar: ProgressBar = $InteractionHudLayer/PourHudPanel/Margin/Col/Bar
+@onready var _pos_badge: PanelContainer = $InteractionHudLayer/PosBadge
+@onready var _pos_badge_lbl: Label = $InteractionHudLayer/PosBadge/Label
 @onready var _hook_image: TextureRect = $CompletionLayer/RootControl/HookImage
 @onready var _hook_msg: Label = $CompletionLayer/RootControl/HookMessage
 @onready var _ending_menu: CenterContainer = $CompletionLayer/RootControl/Center
@@ -97,8 +113,15 @@ var _measured_timings: Dictionary = {}
 func _ready() -> void:
 	super._ready()
 	DialogueBox.reset_session_hints()
+	Interactable.reset_session_categories()
 	_pose_note.hide()
 	_clock.hide()
+	_spicy_btn.pressed.connect(_on_flavor_chosen.bind(&"spicy"))
+	_chicken_btn.pressed.connect(_on_flavor_chosen.bind(&"chicken"))
+	_cancel_picker_btn.pressed.connect(_close_noodle_picker)
+	for pb: Button in [_spicy_btn, _chicken_btn, _cancel_picker_btn]:
+		pb.mouse_entered.connect(_play_ui_hover)
+		pb.focus_entered.connect(_play_ui_hover)
 	_store_area = _transition.current_area
 	_standing_sprite.animation_changed.connect(_refresh_noodle_cup)
 	_transition.fade_finished.connect(_on_story_fade_finished)
@@ -131,6 +154,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_noodle_picker) and _noodle_picker.visible and not _router.exiting and not get_tree().paused:
+		if event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			_close_noodle_picker()
+			return
 	if _eat_active and not _router.exiting and not get_tree().paused:
 		var bite_pressed: bool = (
 			event.is_action_pressed("interact")
@@ -212,6 +240,8 @@ func _process(delta: float) -> void:
 					break
 			if is_instance_valid(_pov_eat_hands):
 				_pov_eat_hands.frame = frame_idx
+			if is_instance_valid(_pov_chicken_overlay) and _pov_chicken_overlay.visible:
+				_pov_chicken_overlay.frame = frame_idx
 			_arm.position.y = roundf(sin(_eat_anim_timer * 6.0) * 2.0)
 			if _eat_anim_timer >= EAT_BITE_DURATION:
 				_eat_anim_playing = false
@@ -232,6 +262,13 @@ func _process(delta: float) -> void:
 			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
 	if _hook_stage >= 0:
 		_process_ending_hook(delta)
+	if _pos_scan_left > 0.0:
+		_pos_scan_left = maxf(0.0, _pos_scan_left - delta)
+		if _pos_scan_left <= 0.0:
+			_pos_badge.hide()
+			_play_dialogue(PrologueSequence.STORE_CHECKOUT, _build_dynamic_checkout_dialogue())
+	if _pour_active:
+		_process_interactive_pour(delta)
 	if _router.is_explore() and is_instance_valid(_player):
 		_check_crossing_beats(_player.global_position.x)
 	if _presentation == &"pour":
@@ -567,7 +604,8 @@ func _on_interaction_requested(target: Interactable) -> void:
 		if target.interaction_id == &"store_checkout" and _progress.has_completed(PrologueProgress.STORE_PAID):
 			var c_visit: int = int(_examine_counts.get(&"checkout_repeat", 0))
 			_examine_counts[&"checkout_repeat"] = c_visit + 1
-			if c_visit % 2 == 0 and _staff_repeat_dialogue != null:
+			if c_visit == 0 and _staff_repeat_dialogue != null:
+				_examine_counts[&"store_checkout"] = 1
 				_staff_anchor.global_position = _marker(&"StaffPosition") + Vector2(118, -112)
 				_ui.set_dialogue_anchor(_staff_anchor)
 				start_dialogue(_staff_repeat_dialogue)
@@ -579,11 +617,11 @@ func _on_interaction_requested(target: Interactable) -> void:
 	_interactions.record()
 	match step_id:
 		PrologueProgress.STORE_NOODLES_TAKEN:
-			_play_cue(PrologueSequence.STORE_PICKUP, 0.5)
+			_open_noodle_picker()
 		PrologueProgress.STORE_PAID:
-			_play_dialogue(PrologueSequence.STORE_CHECKOUT, checkout_dialogue)
+			_start_checkout_scan()
 		PrologueProgress.STORE_PREPARED:
-			_play_cue(PrologueSequence.STORE_POUR, 1.6)
+			_start_interactive_pour()
 		PrologueProgress.STORE_EATEN:
 			_start_interactive_eat()
 		PrologueProgress.STORE_EXITED:
@@ -627,6 +665,9 @@ func _refresh_noodle_cup() -> void:
 	_cup.visible = has_cup and not on_table and not hide_carried_cup
 	_cup.texture = CUP_OPEN if state == PrologueProgress.NoodleState.PREPARED or _presentation == &"pour" else CUP_CLOSED
 	_cup.position = Vector2(12, -29) if _presentation == &"pour" else Vector2(12, -31)
+	var cup_tint := Color(0.92, 1.0, 0.56, 1.0) if _progress.selected_noodle_flavor == &"chicken" else Color.WHITE
+	_cup.modulate = cup_tint
+	table_cup.modulate = cup_tint
 
 
 func _refresh_store() -> void:
@@ -710,135 +751,26 @@ func _show_minh_bark(key: StringName, lines: Array[String]) -> void:
 
 
 func _show_store_examine_bark(interaction_id: StringName) -> void:
-	var state: PrologueProgress.NoodleState = _progress.get_noodle_state()
-	var ate: bool = state == PrologueProgress.NoodleState.EATEN
-	match interaction_id:
-		&"store_hot_water":
-			if state in [PrologueProgress.NoodleState.NONE, PrologueProgress.NoodleState.UNPAID]:
-				_show_minh_bark(&"water_early", [
-					"Máy nước nóng còn bốc hơi nhẹ... lấy ly mì tính tiền trước rồi hẵng trụng.",
-					"Vòi nước sôi nóng phết, bấm nhầm khi chưa có ly là bỏng tay như chơi.",
-				])
-			else:
-				_show_minh_bark(&"water_after", [
-					"Nước sôi xong máy vẫn kêu rì rì đều đều.",
-					"Đủ nước nóng rồi, không cần trụng thêm nữa đâu.",
-				])
-		&"store_noodles":
-			if ate:
-				_show_minh_bark(&"noodles_ate", [
-					"No căng bụng rồi, nhìn thêm ly nữa lại ngán.",
-				])
-			else:
-				_show_minh_bark(&"noodles_idle", [
-					"Cầm một ly vị cay là đủ ấm bụng rồi, lấy thêm ăn sao hết.",
-					"Kệ mì này toàn mấy vị quen, đêm nào cày bài cũng ghé ngó.",
-				])
-		&"store_checkout":
-			if state == PrologueProgress.NoodleState.NONE:
-				_show_minh_bark(&"checkout_empty", [
-					"Chưa cầm gì mà ra quầy đứng... ngại chết.",
-					"Chị thu ngân nhìn màn hình suốt, giờ khuya cũng vắng khách dần.",
-				])
-			else:
-				_show_minh_bark(&"checkout_paid", [
-					"Thanh toán xong xuôi rồi, không cần phiền chị ấy nữa.",
-					"Bảng giá vẫn sáng trưng, chỉ có ngoài cửa vắng hẳn.",
-				])
-		&"store_desk":
-			if ate:
-				_show_minh_bark(&"desk_ate", [
-					"Ly mì ăn sạch bách rồi, thu dọn đồ về ký túc xá thôi.",
-				])
-			else:
-				_show_minh_bark(&"desk_pending", [
-					"Bụng cồn cào quá, làm ly mì lót dạ đã rồi tính tiếp.",
-					"Lon Bepsi vẫn còn mát lạnh trên bàn... ăn nhanh còn về.",
-				])
-		&"store_exit":
-			_show_minh_bark(&"exit_early", [
-				"Ngoài trời khuya lạnh rồi... ăn no đã rồi hẵng bước ra.",
-				"Cửa kính phản chiếu ánh đèn trong tiệm sáng choang.",
-			])
-		&"store_examine_wc":
-			if ate:
-				_show_minh_bark(&"wc_late", [
-					"Muộn rồi, tự nhiên nhìn cánh cửa tối om lại thấy hơi rờn rợn...",
-					"Không buồn đi nữa, về phòng cho xong.",
-				])
-			else:
-				_show_minh_bark(&"wc", [
-					"Cửa nhà vệ sinh khoá hờ, bên trong đèn tắt tối om.",
-					"Chưa cần đi, lát về ký túc xá hẵng hay.",
-				])
-		&"store_examine_trash":
-			if ate:
-				_show_minh_bark(&"trash_late", [
-					"Mấy vệt nước sốt vẫn còn đọng dưới miệng thùng phân loại.",
-					"Lát nữa để nhân viên dọn nốt bàn vậy.",
-				])
-			else:
-				_show_minh_bark(&"trash", [
-					"Thùng phân loại thức ăn thừa và rác nhựa gọn gàng phết.",
-					"Mấy cửa hàng tiện lợi ban đêm sạch sẽ thật.",
-				])
-		&"store_examine_bar_npc":
-			if ate:
-				_show_minh_bark(&"bar_npc_late", [
-					"Ngồi bất động từ lúc mình ăn tới giờ luôn... chắc đang cày game.",
-					"Cả tiệm còn đúng cậu này với mình thức khuya.",
-				])
-			else:
-				_show_minh_bark(&"bar_npc", [
-					"Cậu bạn kia đeo tai nghe cắm mặt vào điện thoại nãy giờ chẳng nhúc nhích.",
-					"Khuya vậy rồi mà vẫn còn người ngồi lì ở quầy giống mình.",
-				])
-		&"store_examine_snack_shelf":
-			_show_minh_bark(&"snack_shelf", [
-				"Snack khoai tây, kẹo dẻo, sô-cô-la... giá hơi chát so với ví sinh viên.",
-				"Thôi, đêm nay ăn mì cho chắc bụng, không mua vặt.",
-			])
-		&"store_examine_cooler":
-			if ate:
-				_show_minh_bark(&"cooler_late", [
-					"Tủ nước sáng trưng giữa tiệm vắng, nghe rõ cả tiếng máy nén kêu ù ù.",
-					"Đèn tủ lạnh thỉnh thoảng hơi chớp nhẹ một cái...",
-				])
-			else:
-				_show_minh_bark(&"cooler", [
-					"Tủ lạnh kêu ù ù mát rượi... chị kia đứng chọn nước lâu ghê.",
-					"Mình có lon Bepsi trên bàn rồi, không cần mua thêm nước.",
-				])
-		&"store_examine_drink_shelf":
-			_show_minh_bark(&"drink_shelf", [
-				"Cà phê lon, trà đóng chai xếp thẳng tắp... uống giờ này chắc thức trắng tới sáng.",
-				"Ngày mai còn tiết sớm, tuyệt đối không đụng vào cà phê.",
-			])
-		&"store_examine_freshfood":
-			if ate:
-				_show_minh_bark(&"freshfood_late", [
-					"Mấy khay cơm nắm trống gần hết, chỉ còn lác đác vài hộp cuối ngày.",
-				])
-			else:
-				_show_minh_bark(&"freshfood", [
-					"Tủ cơm nắm, kimbap... anh kia đang ngó mấy hộp cơm cuộn.",
-					"Giờ này đồ ăn nóng chắc cũng hết phân nửa rồi.",
-				])
-		&"store_examine_bun_warmer":
-			if ate:
-				_show_minh_bark(&"bun_late", [
-					"Bánh bao cuối ngày hơi xẹp xuống rồi, chắc sắp tắt tủ dọn quầy.",
-				])
-			else:
-				_show_minh_bark(&"bun", [
-					"Tủ hấp bánh bao hơi nước mờ cả mặt kính... nhìn thèm mà thôi ăn mì rồi.",
-					"Bên trong còn mấy cái bánh bao nhân thịt bốc khói ấm sực.",
-				])
-		&"store_examine_extinguisher":
-			_show_minh_bark(&"extinguisher", [
-				"Bình chữa cháy đặt ngay lối thoát hiểm, kim đồng hồ vẫn ở vạch xanh.",
-				"Hi vọng tối nay về ký túc xá yên bình, không có chuyện gì...",
-			])
+	var state: int = int(_progress.get_noodle_state())
+	var prev: int = int(_examine_counts.get(interaction_id, 0))
+	var visit: int = prev + 1
+	_examine_counts[interaction_id] = visit
+	var entry: Dictionary = ExamineBarkDatabase.query_entry(
+		interaction_id, state, visit, _progress.selected_noodle_flavor
+	)
+	if entry.is_empty():
+		return
+	var effect: StringName = entry.get("world_effect", &"")
+	if not effect.is_empty():
+		if effect == &"receipt_2217":
+			_receipt_2217_printed = true
+		if _atmo != null and _atmo.has_method("apply_world_effect"):
+			_atmo.call("apply_world_effect", effect)
+	var lines_var: Variant = entry.get("lines", [])
+	if lines_var is Array and not (lines_var as Array).is_empty():
+		var lines: Array = lines_var as Array
+		var msg: String = str(lines[prev % lines.size()])
+		_ui.show_thought_bark(msg, _player.get_node("DialogueAnchor"))
 
 
 func _set_pov_mode(mode: StringName) -> void:
@@ -858,6 +790,9 @@ func _set_pov_mode(mode: StringName) -> void:
 	if is_instance_valid(_pov_eat_hands):
 		_pov_eat_hands.visible = mode == &"eat"
 		_pov_eat_hands.frame = 0
+	if is_instance_valid(_pov_chicken_overlay):
+		_pov_chicken_overlay.visible = (mode == &"eat" and _progress.selected_noodle_flavor == &"chicken")
+		_pov_chicken_overlay.frame = 0
 	if is_instance_valid(_pov_phone_2217_hand):
 		_pov_phone_2217_hand.visible = mode == &"phone_2217"
 		_pov_phone_2217_hand.frame = 0
@@ -883,6 +818,16 @@ func _restart_story() -> void:
 	_router.exiting = true
 	_eat_active = false
 	_eat_anim_playing = false
+	_pour_active = false
+	_pour_elapsed = 0.0
+	_pour_progress_val = 0.0
+	_pos_scan_left = 0.0
+	if is_instance_valid(_noodle_picker):
+		_noodle_picker.hide()
+	if is_instance_valid(_pour_hud):
+		_pour_hud.hide()
+	if is_instance_valid(_pos_badge):
+		_pos_badge.hide()
 	_silence_hold_left = 0.0
 	_hook_stage = -1
 	_meal_dark_hold_left = 0.0
@@ -1052,3 +997,114 @@ func is_eating_active() -> bool:
 
 func get_measured_timings() -> Dictionary:
 	return _measured_timings.duplicate()
+
+
+func _play_ui_hover() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_hover")
+
+
+func _open_noodle_picker() -> void:
+	_ui.hide_thought_bark()
+	_begin_ui_context(SessionInputRouter.InputContext.MODAL)
+	_noodle_picker.show()
+	_spicy_btn.grab_focus()
+
+
+func _close_noodle_picker() -> void:
+	if is_instance_valid(_noodle_picker):
+		_noodle_picker.hide()
+	_play_sfx(&"ui_select", -8.0)
+	_restore_exploration()
+
+
+func _on_flavor_chosen(flavor: StringName) -> void:
+	_progress.selected_noodle_flavor = flavor
+	_play_sfx(&"ui_select", -6.0)
+	_noodle_picker.hide()
+	_restore_exploration()
+	_play_cue(PrologueSequence.STORE_PICKUP, 0.5)
+
+
+func _start_checkout_scan() -> void:
+	_lock_story()
+	_presentation = &"checkout"
+	_pos_badge_lbl.text = "POS · Quét %s (%s)" % [_progress.get_flavor_title(), _progress.get_flavor_price_text()]
+	_pos_badge.show()
+	_play_sfx(&"barcode_beep", -4.0)
+	_pos_scan_left = 0.50
+
+
+func _build_dynamic_checkout_dialogue() -> DialogueSequence:
+	var base: DialogueSequence = checkout_dialogue
+	var cloned := DialogueSequence.new()
+	cloned.dialogue_id = base.dialogue_id
+	var new_lines: Array[DialogueLine] = []
+	for line: DialogueLine in base.lines:
+		var nl := line.duplicate() as DialogueLine
+		if nl.line_id == &"store_checkout_02":
+			nl.text = "Ừ, %s của em %s nhé." % [_progress.get_flavor_title(), _progress.get_flavor_price_text()]
+		new_lines.append(nl)
+	cloned.lines = new_lines
+	return cloned
+
+
+func _start_interactive_pour() -> void:
+	_lock_story()
+	_presentation = &"pour"
+	_pose_elapsed = 0.0
+	_pour_active = true
+	_pour_elapsed = 0.0
+	_pour_stream.show()
+	_pour_bar.value = _pour_progress_val * 100.0
+	_pour_hud.show()
+	_play_sfx(&"cup_lid_open", -6.0)
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("start_water_pour")
+	_refresh_noodle_cup()
+
+
+func _process_interactive_pour(delta: float) -> void:
+	_pour_elapsed += delta
+	var holding: bool = (
+		_pour_hold_test_override
+		or Input.is_action_pressed("interact")
+		or Input.is_action_pressed("dialogue_advance")
+		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	)
+	if not holding and _pour_elapsed >= POUR_GRACE_TIME:
+		_cancel_incomplete_pour()
+		return
+	if holding:
+		_pour_progress_val = minf(1.0, _pour_progress_val + delta / POUR_HOLD_TIME)
+		_pour_bar.value = _pour_progress_val * 100.0
+		var sm: Node = get_node_or_null("/root/SoundManager")
+		if sm != null:
+			sm.call("set_water_pour_progress", _pour_progress_val)
+	if _pour_progress_val >= 1.0:
+		_pour_active = false
+		_pour_hud.hide()
+		_pour_stream.hide()
+		_pour_progress_val = 0.0
+		var sm_done: Node = get_node_or_null("/root/SoundManager")
+		if sm_done != null:
+			sm_done.call("stop_water_pour")
+		_commit_and_release(PrologueProgress.STORE_PREPARED)
+
+
+func _cancel_incomplete_pour() -> void:
+	_pour_active = false
+	_pour_hud.hide()
+	_pour_stream.hide()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("stop_water_pour")
+	_play_sfx(&"interact_fail", -5.0)
+	_release_story()
+	_ui.show_thought_bark("Chưa đủ nước sôi... giữ E thêm chút nữa.", _player.get_node("DialogueAnchor"))
+
+
+func set_pour_test_hold(enabled: bool) -> void:
+	_pour_hold_test_override = enabled

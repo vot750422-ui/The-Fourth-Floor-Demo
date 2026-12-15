@@ -34,6 +34,15 @@ const CORRIDOR_STEPS: Array[StringName] = [
 enum NoodleState { NONE, UNPAID, PAID, PREPARED, EATEN }
 
 var _completed_steps: Array[StringName] = []
+var selected_noodle_flavor: StringName = &"spicy"
+
+
+func get_flavor_title() -> String:
+	return "Mì Gà Nấm Thanh" if selected_noodle_flavor == &"chicken" else "Mì Cay Hải Sản"
+
+
+func get_flavor_price_text() -> String:
+	return "15.000đ" if selected_noodle_flavor == &"chicken" else "18.000đ"
 
 
 func has_completed(step_id: StringName) -> bool:
@@ -85,4 +94,5 @@ func complete_step(step_id: StringName) -> bool:
 
 func reset() -> void:
 	_completed_steps.clear()
+	selected_noodle_flavor = &"spicy"
 	progress_changed.emit()

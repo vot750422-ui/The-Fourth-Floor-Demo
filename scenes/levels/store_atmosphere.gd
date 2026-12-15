@@ -26,6 +26,17 @@ var _exit_reflection: Polygon2D = null
 var _refl_history: Array[Vector2] = []
 var _world_clock: float = 0.0
 var _night_stage: StringName = &"normal"
+var _bun_light: PointLight2D = null
+var _bun_bloom: Sprite2D = null
+var _world_effects: Dictionary = {}
+var _overlay_can: Sprite2D = null
+var _overlay_wc_puddle: Sprite2D = null
+var _overlay_ext_red: Sprite2D = null
+var _bar_near_time: float = 0.0
+var _cooler_near_time: float = 0.0
+var _fresh_near_time: float = 0.0
+var _cooler_base_x: float = 708.0
+var _fresh_base_x: float = 1068.0
 
 
 func _ready() -> void:
@@ -71,7 +82,7 @@ func _ready() -> void:
 	)
 
 	# 3. Warm amber countertop steamed-bun warmer (cozy warm spill onto counter wood & blue checkout wall)
-	_add_point_light(
+	_bun_light = _add_point_light(
 		radial_tex,
 		Vector2(1329.0, 236.0),
 		Vector2(2.20, 2.10),
@@ -102,7 +113,7 @@ func _ready() -> void:
 	_add_bloom(radial_tex, add_mat, Vector2(1232.0, 146.0), Vector2(2.4, 0.85), Color(0.68, 0.88, 1.0, 0.06), 5)
 
 	# Warm bun warmer glass & emerald EXIT sign surface sheen
-	_add_bloom(radial_tex, add_mat, Vector2(1329.0, 236.0), Vector2(0.80, 0.82), Color(1.0, 0.74, 0.34, 0.09), 6)
+	_bun_bloom = _add_bloom(radial_tex, add_mat, Vector2(1329.0, 236.0), Vector2(0.80, 0.82), Color(1.0, 0.74, 0.34, 0.09), 6)
 	_add_bloom(radial_tex, add_mat, Vector2(1508.0, 128.0), Vector2(0.75, 0.46), Color(0.28, 0.98, 0.56, 0.12), 6)
 
 	# Tight blinking red REC LED dots on left & right corner CCTV cameras
@@ -121,10 +132,95 @@ func _ready() -> void:
 		var cooler_node: Node = parent_store.get_node_or_null("Furnishings/NpcCoolerCustomer")
 		if cooler_node is Sprite2D:
 			_cooler_npc_sprite = cooler_node as Sprite2D
+			_cooler_base_x = _cooler_npc_sprite.position.x
 		var freshfood_node: Node = parent_store.get_node_or_null("Furnishings/NpcFreshFoodCustomer")
 		if freshfood_node is Sprite2D:
 			_freshfood_npc_sprite = freshfood_node as Sprite2D
+			_fresh_base_x = _freshfood_npc_sprite.position.x
 	_build_cctv_and_reflection_anomalies()
+	_build_world_change_overlays()
+
+
+func _build_world_change_overlays() -> void:
+	var can_tex := load("res://assets/props/Store/world_anom_cooler_rotated_can.png") as Texture2D
+	if can_tex != null:
+		var sp := Sprite2D.new()
+		sp.name = "CoolerRotatedCan"
+		sp.texture = can_tex
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.position = Vector2(738, 224)
+		sp.z_index = -1
+		sp.visible = false
+		add_child(sp)
+		_overlay_can = sp
+
+	var pud_tex := load("res://assets/props/Store/world_anom_wc_puddle.png") as Texture2D
+	if pud_tex != null:
+		var sp2 := Sprite2D.new()
+		sp2.name = "WcDripPuddle"
+		sp2.texture = pud_tex
+		sp2.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp2.position = Vector2(82, 314)
+		sp2.z_index = -1
+		sp2.visible = false
+		add_child(sp2)
+		_overlay_wc_puddle = sp2
+
+	var ext_tex := load("res://assets/props/Store/world_anom_extinguisher_red.png") as Texture2D
+	if ext_tex != null:
+		var sp3 := Sprite2D.new()
+		sp3.name = "ExtinguisherRedGauge"
+		sp3.texture = ext_tex
+		sp3.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp3.position = Vector2(1584, 278)
+		sp3.z_index = 1
+		sp3.visible = false
+		add_child(sp3)
+		_overlay_ext_red = sp3
+
+
+func apply_world_effect(effect_id: StringName) -> void:
+	if effect_id.is_empty():
+		return
+	var first_time: bool = not bool(_world_effects.get(effect_id, false))
+	_world_effects[effect_id] = true
+	match effect_id:
+		&"cooler_rotate_can":
+			if is_instance_valid(_overlay_can):
+				_overlay_can.visible = true
+		&"wc_drip":
+			if is_instance_valid(_overlay_wc_puddle):
+				_overlay_wc_puddle.visible = true
+			var sm: Node = get_node_or_null("/root/SoundManager")
+			if sm != null:
+				sm.call("play_sfx", &"water_drip", -4.0)
+		&"freeze_bar_npc":
+			set_npc_scroll_frozen(true)
+		&"extinguisher_red":
+			if is_instance_valid(_overlay_ext_red):
+				_overlay_ext_red.visible = true
+		&"bun_warmer_dim":
+			if is_instance_valid(_bun_light):
+				_bun_light.energy = 0.04
+			if is_instance_valid(_bun_bloom):
+				_bun_bloom.visible = false
+			var parent_store: Node = get_parent()
+			if parent_store != null:
+				var bw: Node = parent_store.get_node_or_null("Furnishings/CheckoutCounter/BunWarmerSprite")
+				if bw is CanvasItem:
+					(bw as CanvasItem).modulate = Color(0.72, 0.76, 0.84, 1.0)
+			if first_time:
+				var sm2: Node = get_node_or_null("/root/SoundManager")
+				if sm2 != null:
+					sm2.call("play_sfx", &"interact_fail", -14.0)
+
+
+func has_world_effect(effect_id: StringName) -> bool:
+	return bool(_world_effects.get(effect_id, false))
+
+
+func get_active_world_effects_count() -> int:
+	return _world_effects.size()
 
 
 func _build_cctv_and_reflection_anomalies() -> void:
@@ -209,6 +305,33 @@ func get_cctv_delayed_x() -> float:
 	return _cctv_delayed_world_x
 
 
+func _update_npc_proximity_reactions(delta: float, px: float) -> void:
+	if absf(px - 519.0) <= 52.0:
+		_bar_near_time += delta
+		if _bar_near_time >= 5.0 and not _npc_scroll_muted:
+			apply_world_effect(&"freeze_bar_npc")
+	else:
+		_bar_near_time = 0.0
+
+	if is_instance_valid(_cooler_npc_sprite) and _cooler_npc_sprite.visible:
+		if absf(px - _cooler_base_x) <= 40.0:
+			_cooler_near_time += delta
+			var shift: float = 8.0 if px < _cooler_base_x else -8.0
+			_cooler_npc_sprite.position.x = lerpf(_cooler_npc_sprite.position.x, _cooler_base_x + (shift if _cooler_near_time >= 2.0 else 0.0), minf(1.0, delta * 5.0))
+		else:
+			_cooler_near_time = 0.0
+			_cooler_npc_sprite.position.x = lerpf(_cooler_npc_sprite.position.x, _cooler_base_x, minf(1.0, delta * 5.0))
+
+	if is_instance_valid(_freshfood_npc_sprite) and _freshfood_npc_sprite.visible:
+		if absf(px - _fresh_base_x) <= 40.0:
+			_fresh_near_time += delta
+			var shift2: float = 8.0 if px < _fresh_base_x else -8.0
+			_freshfood_npc_sprite.position.x = lerpf(_freshfood_npc_sprite.position.x, _fresh_base_x + (shift2 if _fresh_near_time >= 2.0 else 0.0), minf(1.0, delta * 5.0))
+		else:
+			_fresh_near_time = 0.0
+			_freshfood_npc_sprite.position.x = lerpf(_freshfood_npc_sprite.position.x, _fresh_base_x, minf(1.0, delta * 5.0))
+
+
 func is_led_dead(index: int) -> bool:
 	return bool(_led_dead.get(index, false))
 
@@ -248,6 +371,7 @@ func _process(delta: float) -> void:
 			var near_glass: bool = px > 1360.0 and px < 1545.0
 			_exit_reflection.position.x = clampf(lag_x + 12.0, 1468.0, 1516.0)
 			_exit_reflection.color.a = 0.22 if near_glass else 0.0
+		_update_npc_proximity_reactions(delta, px)
 
 	# Subtle breathing/music body-bob + phone scroll + blink on NPC #1 bar student (4.2s loop)
 	# Freeze dead still if inspected/stared at or intermittently after 22:17
