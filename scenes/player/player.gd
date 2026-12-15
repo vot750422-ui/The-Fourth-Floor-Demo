@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
 			return
 		if absf(velocity.x) > 8.0:
 			_sprite.speed_scale = clampf(absf(velocity.x) / maxf(move_speed, 1.0), 0.72, 1.32)
-			_sprite.play(&"walk_right")
+			_sprite.play(&"walk_right_holding" if idle_holding_enabled else &"walk_right")
 		else:
 			_sprite.speed_scale = 1.0
 			_sprite.play(&"idle_holding" if idle_holding_enabled else &"idle_right")
@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 			return
 		var speed_mag: float = velocity.length()
 		if speed_mag > 10.0:
-			var walk_anim: StringName = &"walk_right"
+			var walk_anim: StringName = &"walk_right_holding" if idle_holding_enabled else &"walk_right"
 			var step_frames: Array[int] = [1, 4]
 			if facing_dir == &"down":
 				walk_anim = &"walk_down"
@@ -128,13 +128,13 @@ func _physics_process(delta: float) -> void:
 		else:
 			_sprite.speed_scale = 1.0
 			_last_walk_step_frame = -1
-			if idle_holding_enabled:
-				_visuals.scale.x = 1.0 if facing_dir != &"right" or _visuals.scale.x >= 0.0 else -1.0
-				_sprite.play(&"idle_holding")
-			elif facing_dir == &"down":
+			if facing_dir == &"down":
 				_sprite.play(&"idle_down")
 			elif facing_dir == &"up":
 				_sprite.play(&"idle_up")
+			elif idle_holding_enabled:
+				_visuals.scale.x = 1.0 if facing_dir != &"right" or _visuals.scale.x >= 0.0 else -1.0
+				_sprite.play(&"idle_holding")
 			else:
 				_sprite.play(&"idle_right")
 

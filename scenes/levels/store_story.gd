@@ -203,6 +203,8 @@ func _process(delta: float) -> void:
 		_anomalies.check_crossing_beats(_player.global_position.x, _progress, _store_area)
 	if _pour_active or _presentation == &"pour":
 		_props_ctrl.update_pour_stream_anim(_game_clock)
+	if is_instance_valid(_store_area) and _store_area.area_id == &"store":
+		_props_ctrl.sync_facing_overlays(_progress, _presentation, _fade_purpose)
 	if _presentation == &"stand":
 		var stand_frac: float = clampf(_pose_elapsed / STAND_TIME, 0.0, 1.0)
 		_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION + Vector2(

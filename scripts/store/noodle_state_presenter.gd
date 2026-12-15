@@ -7,6 +7,9 @@ const STUDY_WRITE2_TEX: Texture2D = preload("res://assets/sprites/characters/min
 const CUP_CLOSED_TEX: Texture2D = preload("res://assets/props/noodle_cup_closed.png")
 const CUP_OPEN_TEX: Texture2D = preload("res://assets/props/noodle_cup_open.png")
 const CUP_EMPTY_TEX: Texture2D = preload("res://assets/props/noodle_cup_empty_2d.png")
+const BACKPACK_SIDE_TEX: Texture2D = preload("res://assets/sprites/characters/minh_backpack_side.png")
+const BACKPACK_BACK_TEX: Texture2D = preload("res://assets/sprites/characters/minh_backpack_back.png")
+const BACKPACK_FRONT_TEX: Texture2D = preload("res://assets/sprites/characters/minh_backpack_front.png")
 const STANDING_SPRITE_POSITION: Vector2 = Vector2(0, -59)
 
 var _player: CharacterBody2D
@@ -103,25 +106,55 @@ func refresh_cup_and_belongings(
 		table_cup.visible = has_cup and on_table
 		table_cup.texture = CUP_OPEN_TEX
 	_player.idle_holding_enabled = (
-		has_cup and not on_table and presentation != &"pour"
-		and state in [PrologueProgress.NoodleState.UNPAID, PrologueProgress.NoodleState.PAID]
+		has_cup and not on_table
 		and _standing_sprite.visible
 	)
-	var hide_carried_cup: bool = (
-		_standing_sprite.animation == &"idle_holding"
-		or String(_standing_sprite.animation).begins_with("walk")
-	)
-	_cup.visible = has_cup and not on_table and not hide_carried_cup
-	_cup.texture = CUP_OPEN_TEX if state == PrologueProgress.NoodleState.PREPARED or presentation == &"pour" else CUP_CLOSED_TEX
-	_cup.position = Vector2(12, -29) if presentation == &"pour" else Vector2(12, -31)
 	var cup_tint := Color(0.92, 1.0, 0.56, 1.0) if progress.selected_noodle_flavor == &"chicken" else Color.WHITE
-	_cup.modulate = cup_tint
 	table_cup.modulate = cup_tint
+	sync_facing_overlays(progress, presentation, fade_purpose)
 
 	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
-	_backpack.visible = ready
 	store_area.get_node("Furnishings/Chair/Backpack").visible = not ready
 	store_area.get_node("Furnishings/StudyDesk/Notebook").visible = not ready
 	store_area.get_node("Furnishings/StudyDesk/Pen").hide()
 	if is_instance_valid(_empty_cup):
 		_empty_cup.hide()
+
+
+func sync_facing_overlays(
+		progress: PrologueProgress,
+		presentation: StringName,
+		fade_purpose: StringName
+) -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_standing_sprite):
+		return
+	var anim: StringName = _standing_sprite.animation
+	var frm: int = _standing_sprite.frame
+	var bob_y: float = 1.0 if (
+		(anim in [&"walk_right", &"walk_right_holding"] and frm in [1, 4])
+		or (anim in [&"walk_down", &"walk_up"] and frm in [1, 3])
+		or (anim in [&"idle_down", &"idle_up"] and frm == 1)
+	) else 0.0
+
+	var state: PrologueProgress.NoodleState = progress.get_noodle_state()
+	var has_cup: bool = state > PrologueProgress.NoodleState.NONE and state < PrologueProgress.NoodleState.EATEN
+	var on_table: bool = presentation == &"eat" or fade_purpose in [&"meal_out", &"meal_in"]
+	var cup_tint := Color(0.92, 1.0, 0.56, 1.0) if progress.selected_noodle_flavor == &"chicken" else Color.WHITE
+	if is_instance_valid(_cup):
+		_cup.visible = has_cup and not on_table and _standing_sprite.visible and _player.facing_dir != &"up"
+		_cup.texture = CUP_OPEN_TEX if state == PrologueProgress.NoodleState.PREPARED or presentation == &"pour" else CUP_CLOSED_TEX
+		_cup.position = Vector2(21.0, -76.0 + bob_y) if _player.facing_dir == &"right" else Vector2(0.0, -68.0 + bob_y)
+		_cup.z_index = 2
+		_cup.modulate = cup_tint
+
+	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	if is_instance_valid(_backpack):
+		_backpack.visible = ready and _standing_sprite.visible
+		if _player.facing_dir == &"up":
+			_backpack.texture = BACKPACK_BACK_TEX
+		elif _player.facing_dir == &"down":
+			_backpack.texture = BACKPACK_FRONT_TEX
+		else:
+			_backpack.texture = BACKPACK_SIDE_TEX
+		_backpack.position = Vector2(0.0, -59.0 + bob_y)
+		_backpack.z_index = 1

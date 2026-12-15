@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_study.png" id="17_sit_study"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_frustrated.png" id="18_sit_frustrated"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_eat.png" id="sit_eat_tex"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_backpack_worn.png" id="backpack_worn_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_backpack_side.png" id="backpack_worn_tex"]
 [ext_resource type="Texture2D" path="res://assets/props/Store/hot_water_stream_sheet.png" id="hot_water_stream_tex"]
 
 [ext_resource type="Texture2D" path="res://assets/props/noodle_cup_closed.png" id="19_cup_closed"]
@@ -77,8 +77,8 @@ texture = ExtResource("sit_eat_tex")
 [node name="NoodleCup" type="Sprite2D" parent="Player/Visuals"]
 visible = false
 texture_filter = 1
-z_index = 3
-position = Vector2(12, -31)
+z_index = 2
+position = Vector2(21, -76)
 scale = Vector2(1, 1)
 texture = ExtResource("19_cup_closed")
 
@@ -86,14 +86,14 @@ texture = ExtResource("19_cup_closed")
 visible = false
 texture_filter = 1
 z_index = 1
-position = Vector2(-10, -40)
+position = Vector2(0, -59)
 texture = ExtResource("backpack_worn_tex")
 
 [node name="PourStream" type="Sprite2D" parent="Player/Visuals"]
 visible = false
 texture_filter = 1
 z_index = 2
-position = Vector2(12, -28)
+position = Vector2(21, -86)
 texture = ExtResource("hot_water_stream_tex")
 hframes = 3
 
