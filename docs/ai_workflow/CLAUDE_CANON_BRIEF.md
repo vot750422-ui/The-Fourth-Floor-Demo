@@ -1,6 +1,6 @@
 # Canon Brief cho Claude — **The Fourth Floor**
 
-> Dùng để nạp làm ngữ cảnh nền cho Claude API trong LobeChat trước mỗi phiên soi logic hoặc tính khả thi. **Mọi mục ngoài "Canon đã chốt" KHÔNG được tự ý giả định là sự thật trong kịch bản.**
+> Dùng để dán vào đầu mỗi **Topic mới trong Cherry Studio** trước khi soi logic, chạy Hội Đồng 5 Góc Nhìn hoặc Grill-to-Spec. **Mọi mục ngoài "Canon đã chốt" KHÔNG được tự ý giả định là sự thật trong kịch bản.**
 
 ---
 

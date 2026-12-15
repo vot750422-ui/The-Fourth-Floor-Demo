@@ -17,7 +17,7 @@
 | 2026-12-16 | **Mở đầu màn hình đen & 7 dòng lời dẫn** | Mở đầu màn hình đen chạy đúng 7 dòng lời dẫn nguyên văn (`Hồi mười tuổi...` -> `Chúng chỉ chờ đến ngày bạn quay lại.`), có khoảng lặng rõ trước `"Có những tiếng gọi không biến mất."`, sau dòng cuối đen thêm nhịp -> nghe tiếng bút rất nhỏ -> fade sáng vào POV bàn học -> bút dừng -> thoại Minh (`....` / `Sai nữa rồi.` / `Rốt cuộc mình đang thiếu chỗ nào?` -> bụng réo + `Đói rồi. Làm ly mì đã.`). Bỏ câu `...lại sai ở đoạn này.` và `Nốt tối nay thôi.`. | Minh & Muse chốt trong gói v6 |
 | 2026-12-16 | **3 chế độ thoại** | Tách rõ: (1) Thoại điện ảnh tự chạy (mở đầu, viết bài, ăn mì, thu dọn, đường về, thang máy, gặp Lan) — không bấm E qua từng câu, có hold pause theo dấu câu và pause đồng hồ khi tạm dừng/mất focus; (2) Thoại tương tác (khám phá tự do, NPC, kiểm đồ, lựa chọn chờ người chơi); (3) Thoại môi trường tự hiện tự tắt. | Minh & Muse chốt trong gói v6 |
 | 2026-12-16 | **Typewriter mặc định & Blip hơi thở** | Hoạt ảnh chữ chạy là **mặc định bắt buộc**, bỏ setting tắt typewriter (chỉ giữ tốc độ thoại & âm lượng âm chữ). Dùng duy nhất `sfx_text_blip_breath.wav` (~136Hz trầm hơi thở) phát theo cụm 2 ký tự không phải khoảng trắng, lệch pitch ±3%, không đưa file demo vào build. | Minh & Muse chốt trong gói v6 |
-| 2026-12-16 | **Quy trình 4 bên** | Minh (đạo diễn/chốt cuối) — Muse (đồng bàn/giữ canon/lọc/kiểm chứng) — Claude API trong LobeChat (cố vấn phản biện logic/tính khả thi, KHÔNG dùng Claude web) — Antigravity (code/test/báo cáo). | `01_QUY_TRINH_MUSE_CLAUDE_ANTIGRAVITY.md` |
+| 2026-12-16 | **Quy trình 4 bên** | Minh (đạo diễn/chốt cuối) — Muse (đồng bàn/giữ canon/lọc/kiểm chứng) — Claude API trong **Cherry Studio local BYOK** (cố vấn phản biện 3 Assistant: Soi Logic, Hội Đồng 5 Góc Nhìn, Grill-to-Spec; phân tầng Sonnet/Haiku/Opus; tắt Web Search khi soi canon; Handoff 250–500 từ) — Antigravity (code/test/báo cáo). | `WORKFLOW_MUSE_CLAUDE_ANTIGRAVITY.md` & `CLAUDE_SETUP_GUIDE_FOR_MINH.md` |
 
 ---
 
@@ -41,4 +41,5 @@
 | 2026-12-16 | **Câu v4 `...lại sai ở đoạn này.` trước `Sai nữa rồi.`** | Lặp ý than sai bài hai lần liên tiếp. | Gói v6 (`02_MO_DAU_VA_THOAI_DIEN_ANH.md`) |
 | 2026-12-16 | **Nút Tắt typewriter & Blip tổng hợp 8-bit 390Hz/560Hz** | Typewriter là mặc định bắt buộc; âm 8-bit chói và lạc tông trầm ám ảnh. | Gói v6 (`03_TYPEWRITER_SOUND_HOI_THO.md`) |
 | 2026-12-16 | **Đưa `text_blip_hoi_tho_demo_mo_dau.wav` vào build game** | File này chỉ dùng nghe tham chiếu nhịp mở đầu, không đóng gói vào game. | Gói v6 (`00_DOC_TRUOC_TIEN.md`, `03_TYPEWRITER_SOUND_HOI_THO.md`) |
-| 2026-12-16 | **Dùng Claude web hoặc cho Claude gửi yêu cầu thẳng Antigravity** | Gây trôi canon và sai luồng kiểm soát quyết định. | `01_QUY_TRINH_MUSE_CLAUDE_ANTIGRAVITY.md` |
+| 2026-12-16 | **Dùng Claude web hoặc cho Claude gửi yêu cầu thẳng Antigravity** | Gây trôi canon và sai luồng kiểm soát quyết định. | `WORKFLOW_MUSE_CLAUDE_ANTIGRAVITY.md` |
+| 2026-12-16 | **Dùng LobeChat cho Claude API** | Ép cloud login/credits và agent mặc định bơm hàng chục nghìn token ẩn mỗi lượt; đã chuyển sang Cherry Studio desktop BYOK. | Minh chốt chuyển 16/12/2026 |
