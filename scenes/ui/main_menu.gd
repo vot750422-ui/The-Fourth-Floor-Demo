@@ -152,7 +152,7 @@ func _open_credits() -> void:
 	_settings_host.hide()
 	_info_host.show()
 	_info_title.text = "CREDITS & LICENSE"
-	_info_body.text = "THE FOURTH FLOOR — PROLOGUE DEMO\nĐồ án 2 · Godot 4.7.2\n\n• Thiết kế, Kịch bản, Pixel Art: Team The Fourth Floor\n• Font: IBM Plex Sans & Mono (SIL OFL 1.1 · assets/fonts/OFL.txt)\n• SFX Cửa hàng: zebragrrl (Door Chime, CC BY 4.0 — dựa trên 'Door Chime 3' của Taira Komori), Freesound CC0 (Breviceps, macdaddyno1, Qvantor, fthgurdy) & ZapSplat Standard License (https://www.zapsplat.com)\n• Nhạc loa & UI/Foley khác: Kenney Interface/RPG, OpenGameArt 100 CC0 SFX (rubberduck), nhạc lo-fi dự án (CC0 1.0)\n• Ambience: Placeholder thủ tục CC0 1.0 (chi tiết từng file tại assets/audio/AUDIO_LICENSE.txt)"
+	_info_body.text = "THE FOURTH FLOOR — PROLOGUE DEMO\nĐồ án 2 · Godot 4.7.2\n\n• Thiết kế, Kịch bản, Pixel Art: Team The Fourth Floor\n• Font: IBM Plex Sans & Mono (SIL OFL 1.1 · assets/fonts/OFL.txt)\n• SFX Cửa hàng: zebragrrl (Door Chime, CC BY 4.0 — dựa trên 'Door Chime 3' của Taira Komori), Freesound CC0 (Breviceps, macdaddyno1, Qvantor, fthgurdy) & ZapSplat Standard License (https://www.zapsplat.com)\n• Nhạc loa & UI/Foley khác: Kenney Interface/RPG, OpenGameArt 100 CC0 SFX (rubberduck), blip hơi thở do Muse tổng hợp (16/12/2026), nhạc lo-fi dự án (CC0 1.0)\n• Ambience: Placeholder thủ tục CC0 1.0 (chi tiết từng file tại assets/audio/AUDIO_LICENSE.txt)"
 	_info_back.grab_focus()
 
 

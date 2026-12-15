@@ -55,6 +55,7 @@ const SFX_PATHS := {
 	&"elevator_ding": "res://assets/audio/sfx/sfx_elevator_ding.wav",
 	&"type_minh": "res://assets/audio/sfx/sfx_type_minh.wav",
 	&"type_staff": "res://assets/audio/sfx/sfx_type_staff.wav",
+	&"text_blip_breath": "res://assets/audio/sfx/sfx_text_blip_breath.wav",
 	&"stomach_rumble": "res://assets/audio/sfx/sfx_stomach_rumble.wav",
 }
 
@@ -73,8 +74,10 @@ var _pour_player: AudioStreamPlayer
 var _pen_player: AudioStreamPlayer
 var _footstep_randomizer: AudioStreamRandomizer
 var _sfx_pool: Array[AudioStreamPlayer] = []
+var _blip_pool: Array[AudioStreamPlayer] = []
 var _sfx_streams: Dictionary = {}
 var _pool_cursor: int = 0
+var _blip_cursor: int = 0
 var _tweens: Dictionary = {}
 var _speaker_duck_db: float = 0.0
 var _speaker_duck_tween: Tween
@@ -157,6 +160,13 @@ func _ready() -> void:
 		sp.bus = &"SFX"
 		add_child(sp)
 		_sfx_pool.append(sp)
+
+	for bi: int in range(2):
+		var bp := AudioStreamPlayer.new()
+		bp.name = "BlipPool_%d" % bi
+		bp.bus = &"SFX"
+		add_child(bp)
+		_blip_pool.append(bp)
 
 
 func get_loaded_stream_count() -> int:
@@ -348,33 +358,50 @@ func play_slurp(bite_idx: int = -1) -> StringName:
 
 func play_type_blip(speaker_id: StringName) -> void:
 	var gs: Node = get_node_or_null("/root/GameSettings")
-	if gs != null and not bool(gs.get("typewriter_sfx_enabled")):
+	var vol_pct: float = 80.0
+	if gs != null:
+		if not bool(gs.get("typewriter_sfx_enabled")):
+			return
+		var v_var: Variant = gs.get("typewriter_sfx_volume")
+		if v_var != null:
+			vol_pct = clampf(float(v_var), 0.0, 100.0)
+	if vol_pct <= 0.0:
 		return
-	var key: StringName = &"type_minh"
 	var pitch: float = 1.0
-	var base_db: float = -22.0
+	var base_db: float = -7.0
 	match speaker_id:
+		&"narrator":
+			pitch = 0.98
+			base_db = -7.5
 		&"staff":
-			key = &"type_staff"
-			pitch = 0.96
-			base_db = -21.0
+			pitch = 1.03
+			base_db = -7.0
 		&"cooler_girl":
-			key = &"type_staff"
-			pitch = 1.22
-			base_db = -22.5
+			pitch = 1.04
+			base_db = -7.2
 		&"backpack_guy":
-			key = &"type_minh"
-			pitch = 0.76
-			base_db = -21.5
+			pitch = 0.97
+			base_db = -7.0
 		&"bar_student":
-			key = &"type_minh"
-			pitch = 0.89
-			base_db = -22.5
+			pitch = 0.99
+			base_db = -7.2
+		&"lan":
+			pitch = 1.02
+			base_db = -7.2
 		_:
-			key = &"type_minh"
-			pitch = 1.0
-			base_db = -23.0
-	play_sfx(key, base_db, pitch + randf_range(-0.025, 0.025))
+			pitch = 1.00
+			base_db = -7.0
+	var st: AudioStream = _sfx_streams.get(&"text_blip_breath", null) as AudioStream
+	if st == null or _blip_pool.is_empty():
+		return
+	var vol_db: float = base_db + linear_to_db(maxf(vol_pct / 100.0, 0.01))
+	var bp: AudioStreamPlayer = _blip_pool[_blip_cursor % _blip_pool.size()]
+	_blip_cursor = (_blip_cursor + 1) % _blip_pool.size()
+	if is_instance_valid(bp):
+		bp.stream = st
+		bp.volume_db = vol_db
+		bp.pitch_scale = clampf(pitch + randf_range(-0.025, 0.025), 0.92, 1.08)
+		bp.play()
 
 
 func play_ui_hover() -> void:
@@ -516,6 +543,10 @@ func shutdown_streams() -> void:
 		if is_instance_valid(sp):
 			sp.stop()
 			sp.stream = null
+	for bp: AudioStreamPlayer in _blip_pool:
+		if is_instance_valid(bp):
+			bp.stop()
+			bp.stream = null
 	_sfx_streams.clear()
 	_footstep_randomizer = null
 

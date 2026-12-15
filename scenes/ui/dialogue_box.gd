@@ -44,8 +44,7 @@ var _window_focused: bool = true
 var _empty_style := StyleBoxEmpty.new()
 
 var _blip_player: AudioStreamPlayer
-var _blip_minh: AudioStreamWAV
-var _blip_staff: AudioStreamWAV
+var _blip_fallback: AudioStream
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _heading: HBoxContainer = $Margin/Lines/Heading
@@ -531,8 +530,7 @@ func _get_settings() -> Node:
 
 
 func _is_typewriter_enabled() -> bool:
-	var gs: Node = _get_settings()
-	return true if gs == null else bool(gs.get("typewriter_enabled"))
+	return true
 
 
 func _is_auto_advance_enabled() -> bool:
@@ -554,44 +552,27 @@ func _init_blip_audio() -> void:
 	_blip_player = AudioStreamPlayer.new()
 	_blip_player.name = "TypeBlipPlayer"
 	_blip_player.bus = &"SFX"
-	_blip_player.volume_db = -16.0
+	_blip_player.volume_db = -8.0
 	add_child(_blip_player)
-	_blip_minh = _make_blip_wav(390.0, 0.018)
-	_blip_staff = _make_blip_wav(560.0, 0.016)
-
-
-func _make_blip_wav(freq: float, dur: float) -> AudioStreamWAV:
-	var rate: int = 22050
-	var count: int = int(rate * dur)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	for i: int in range(count):
-		var t: float = float(i) / float(rate)
-		var env: float = sin(PI * float(i) / float(count))
-		var sample_val: float = (sin(TAU * freq * t) * 0.7 + sin(TAU * freq * 1.5 * t) * 0.2) * env * 0.35
-		var pcm: int = clampi(int(sample_val * 32767.0), -32767, 32767)
-		data[i * 2] = pcm & 0xFF
-		data[i * 2 + 1] = (pcm >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = data
-	return wav
+	_blip_fallback = load("res://assets/audio/sfx/sfx_text_blip_breath.wav") as AudioStream
 
 
 func _play_type_blip() -> void:
 	var gs: Node = _get_settings()
-	if gs != null and not bool(gs.get("typewriter_sfx_enabled")):
-		return
+	if gs != null:
+		if not bool(gs.get("typewriter_sfx_enabled")):
+			return
+		var v_var: Variant = gs.get("typewriter_sfx_volume")
+		if v_var != null and float(v_var) <= 0.0:
+			return
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null and sm.has_method("play_type_blip"):
 		sm.call("play_type_blip", _current_speaker_id)
 		return
-	if not is_instance_valid(_blip_player):
+	if not is_instance_valid(_blip_player) or _blip_fallback == null:
 		return
-	_blip_player.stream = _blip_staff if _current_speaker_id == &"staff" else _blip_minh
-	_blip_player.pitch_scale = randf_range(0.95, 1.05)
+	_blip_player.stream = _blip_fallback
+	_blip_player.pitch_scale = randf_range(0.97, 1.03)
 	_blip_player.play()
 
 

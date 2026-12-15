@@ -147,3 +147,12 @@ sine fades, and -5.0..-4.0 dBFS peak normalization:
    * Source: ZapSplat — https://www.zapsplat.com/music/chair-tall-stool-quick-short-scrape-drag-on-tiled-floor-7/
    * License: ZapSplat Standard License (Sound effects obtained from https://www.zapsplat.com)
    * Cut & Edits: 0.160s..0.690s (core tile drag, harsh tail removed); stereo 44.1 kHz 16-bit, fade 8/20ms.
+
+-------------------------------------------------------------------------------
+6. BREATH TYPEWRITER SOUND (V6)
+-------------------------------------------------------------------------------
+- sfx/sfx_text_blip_breath.wav (0.230s, mono 44.1 kHz 16-bit PCM WAV, peak -13.04 dBFS)
+  * Description: Trầm ùng ục âm u quanh 136Hz, lớp hơi thở và độ nở phòng rất ngắn.
+  * Source: Do Muse tổng hợp riêng cho dự án The Fourth Floor; Minh đã chốt bản hơi thở ngày 16/12/2026.
+  * License: Project asset (CC0 1.0).
+  * Note: File demo `text_blip_hoi_tho_demo_mo_dau.wav` chỉ dùng tham chiếu nội bộ, không đưa vào build game.

@@ -63,6 +63,7 @@ func _run() -> void:
 	await _test_audio_license_and_speaker_bgm()
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
+	await _test_v6_opening_cinematic_and_breath_typewriter()
 	await _test_backlog_auto_advance_and_checkpoint()
 	await _test_phase3_walk_camera_spatial_audio_typewriter_sfx()
 	await _test_phase4_actions_npc_layers_wallet_clock()
@@ -115,6 +116,7 @@ func _test_progress_ordering() -> void:
 
 func _test_dialogue_resources() -> void:
 	var paths: Array[String] = [
+		"res://data/dialogues/store_opening_narration.tres",
 		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
@@ -130,7 +132,7 @@ func _test_dialogue_resources() -> void:
 		_chk(err.is_empty(), "Dialogue %s valid (%s)" % [path.get_file(), err])
 		for line: DialogueLine in dlg.lines:
 			_chk(not line.text.strip_edges().is_empty(), "%s line %s has non-empty text" % [path.get_file(), String(line.line_id)])
-			_chk(line.speaker_id in [&"minh", &"staff"], "%s line %s uses valid role speaker_id (%s)" % [path.get_file(), String(line.line_id), String(line.speaker_id)])
+			_chk(line.speaker_id in [&"minh", &"staff", &"narrator"], "%s line %s uses valid role speaker_id (%s)" % [path.get_file(), String(line.line_id), String(line.speaker_id)])
 
 
 func _test_no_early_lore_in_store_demo() -> void:
@@ -138,6 +140,7 @@ func _test_no_early_lore_in_store_demo() -> void:
 		"tầng 4", "tầng bốn", "thang máy", "bql", "số lạ", "ký túc xá", "ktx", "rờn rợn"
 	]
 	for path: String in [
+		"res://data/dialogues/store_opening_narration.tres",
 		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
@@ -234,14 +237,16 @@ func _test_audio_license_and_speaker_bgm() -> void:
 				_chk(not ln.contains("Procedural placeholder"), "Replaced %s no longer marked procedural" % replaced_wav)
 	for s_i: int in range(1, 6):
 		_chk(FileAccess.file_exists("res://assets/audio/sfx/sfx_noodle_slurp_0%d.wav" % s_i), "Slurp variant 0%d WAV exists" % s_i)
-	for extra_wav: String in ["sfx_door_chime.wav", "sfx_barcode_beep.wav", "sfx_cup_lid_open.wav", "sfx_backpack_zip_close.wav"]:
-		_chk(FileAccess.file_exists("res://assets/audio/sfx/" + extra_wav), "Sound V5 WAV exists: %s" % extra_wav)
+	for extra_wav: String in ["sfx_door_chime.wav", "sfx_barcode_beep.wav", "sfx_cup_lid_open.wav", "sfx_backpack_zip_close.wav", "sfx_text_blip_breath.wav"]:
+		_chk(FileAccess.file_exists("res://assets/audio/sfx/" + extra_wav), "Audio WAV exists: %s" % extra_wav)
+	_chk(not FileAccess.file_exists("res://assets/audio/sfx/text_blip_hoi_tho_demo_mo_dau.wav") and not FileAccess.file_exists("res://assets/audio/text_blip_hoi_tho_demo_mo_dau.wav"), "Demo WAV text_blip_hoi_tho_demo_mo_dau.wav excluded from project assets")
+	_chk(lic_txt.contains("sfx_text_blip_breath.wav") and lic_txt.contains("Muse"), "AUDIO_LICENSE credits sfx_text_blip_breath.wav (Muse)")
 	var menu_src: String = FileAccess.get_file_as_string("res://scenes/ui/main_menu.gd")
-	_chk(menu_src.contains("zebragrrl") and menu_src.contains("zapsplat.com"), "Main menu credits include CC BY 4.0 and ZapSplat attribution")
+	_chk(menu_src.contains("zebragrrl") and menu_src.contains("zapsplat.com") and menu_src.contains("Muse"), "Main menu credits include CC BY 4.0, ZapSplat, and Muse breath blip")
 	var sm := root.get_node_or_null("SoundManager")
 	_chk(sm != null, "SoundManager autoload exists")
 	if sm != null:
-		_chk(int(sm.call("get_loaded_stream_count")) >= 42, "SoundManager loaded all >=42 streams cleanly (including 5 slurps + backpack_zip_close)")
+		_chk(int(sm.call("get_loaded_stream_count")) >= 43, "SoundManager loaded all >=43 streams cleanly (including sfx_text_blip_breath.wav)")
 		var pour_info: Dictionary = sm.call("get_water_pour_loop_info")
 		_chk(bool(pour_info.get("valid", false)) and int(pour_info.get("loop_begin", 0)) > 0 and int(pour_info.get("loop_end", 0)) < int(pour_info.get("total_samples", 0)), "Water pour loop bounds valid inside new WAV (%s)" % str(pour_info))
 		var bite_slurps: Array = []
@@ -269,7 +274,6 @@ func _test_audio_license_and_speaker_bgm() -> void:
 func _test_settings_persistence() -> void:
 	var gs := root.get_node("GameSettings")
 	var orig_master: float = gs.master_volume
-	var orig_typewriter: bool = gs.typewriter_enabled
 	var orig_auto_adv: bool = bool(gs.get("auto_advance_dialogue"))
 	_chk(not orig_auto_adv, "auto_advance_dialogue defaults to false")
 	gs.seen_epilepsy_warning = true
@@ -277,18 +281,29 @@ func _test_settings_persistence() -> void:
 	gs.music_volume = 40.0
 	gs.sfx_volume = 80.0
 	gs.typewriter_enabled = false
+	gs.set("typewriter_sfx_volume", 45.0)
 	gs.set("auto_advance_dialogue", true)
 	gs.set("dialogue_font_scale", 1.55)
 	gs.rebind_action("phone", KEY_G)
 	gs.save_settings()
 	gs.master_volume = 10.0
+	gs.set("typewriter_sfx_volume", 80.0)
 	gs.set("auto_advance_dialogue", false)
 	gs.load_settings()
 	_chk(absf(gs.master_volume - 62.0) < 0.5, "Settings round-trip restored master_volume=62")
-	_chk(not gs.typewriter_enabled, "Settings round-trip restored typewriter_enabled=false")
+	_chk(gs.typewriter_enabled, "Mandatory typewriter remains enabled=true even after trying to save false")
+	_chk(absf(float(gs.get("typewriter_sfx_volume")) - 45.0) < 0.5, "Settings round-trip restored typewriter_sfx_volume=45")
 	_chk(bool(gs.get("auto_advance_dialogue")), "Settings round-trip restored auto_advance_dialogue=true")
 	_chk(absf(float(gs.get("dialogue_font_scale")) - 1.55) < 0.01, "Settings round-trip restored font_scale=1.55")
 	_chk(gs.get_action_key_label("phone") == "G", "Settings round-trip restored rebound phone key G")
+
+	var sp_scene := load("res://scenes/ui/settings_panel.tscn") as PackedScene
+	var sp := sp_scene.instantiate()
+	root.add_child(sp)
+	_chk(sp.get_node_or_null("Scroll/Rows/Typewriter") == null, "SettingsPanel has no toggle to turn off typewriter")
+	_chk(sp.get_node_or_null("Scroll/Rows/TypeSpeed/Label").text == "Tốc độ thoại", "SettingsPanel renames speed row to Tốc độ thoại")
+	_chk(sp.get_node_or_null("Scroll/Rows/TypeSfx/Slider") is HSlider, "SettingsPanel exposes typewriter blip volume slider")
+	sp.queue_free()
 
 	# Clean defaults for subsequent gameplay checks
 	gs.master_volume = 0.0
@@ -297,7 +312,9 @@ func _test_settings_persistence() -> void:
 	gs.master_volume = orig_master
 	gs.music_volume = 75.0
 	gs.sfx_volume = 85.0
-	gs.typewriter_enabled = orig_typewriter
+	gs.typewriter_enabled = true
+	gs.set("typewriter_sfx_enabled", true)
+	gs.set("typewriter_sfx_volume", 80.0)
 	gs.set("auto_advance_dialogue", false)
 	gs.set("dialogue_font_scale", 1.0)
 	gs.reset_controls_to_default()
@@ -309,7 +326,6 @@ func _test_replay_title_and_pause_safety() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
-	gs.typewriter_enabled = false
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -322,45 +338,30 @@ func _test_replay_title_and_pause_safety() -> void:
 	var sc := main.get_node("SessionContainer")
 	_chk(sc.get_child_count() == 1, "Main spawned exactly 1 session after Start")
 
-	# Wait until opening dialogue is actually active (cue_duration is 0.75s)
 	var story := sc.get_child(0)
 	var phone_panel := story.get_node("UI/RootControl/ModalHost/PhonePanel") as Control
 	_chk(phone_panel.size.x <= 640.0 * 0.35, "Compact smartphone width <= 35%% viewport (%.0fpx)" % phone_panel.size.x)
 	var p_ui_src: String = FileAccess.get_file_as_string("res://scenes/ui/prologue_ui.tscn")
 	_chk(not p_ui_src.contains("desk_pov_until_then"), "PrologueUI no longer references legacy desk_pov_until_then")
 	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
-	# Check opening timeline first moments: POV active, PhoneButton hidden, no premature dialogue
-	_chk(story.get_node("PovLayer/RootControl").visible, "Opening starts directly inside Desk POV")
-	_chk(not story.get_node("UI/RootControl/PhoneButton").visible, "PhoneButton stays hidden during silent opening")
-	_chk(not dlg.is_active(), "No dialogue interrupts first moments of opening")
-	await _press_action("dialogue_advance", 0.65)
+	var curtain := story.get_node("OpeningCurtainLayer/OpeningCurtain") as ColorRect
+	_chk(curtain.visible and curtain.color.a >= 0.99, "Opening starts on black screen curtain before Study POV")
+	_chk(not story.get_node("UI/RootControl/PhoneButton").visible, "PhoneButton stays hidden during opening")
+	_chk(dlg.is_active() and bool(dlg.call("is_cinematic_mode")), "Opening narration starts immediately in CINEMATIC mode")
+	await _press_action("pause")
 	await _wait_sec(0.08)
-	var w: int = 0
-	while not dlg.is_active() and w < 60:
+	_chk(self.paused and story.get_node("PauseLayer/RootControl").visible, "Pause opens cleanly during opening narration")
+	await _press_action("pause")
+	await _wait_sec(0.08)
+	_chk(not self.paused and dlg.is_active(), "Unpausing preserves opening narration cleanly without lock")
+
+	# Hold-to-skip entire opening cinematic cleanly reaches free exploration
+	await _press_action("dialogue_advance", 0.72)
+	var pw: int = 0
+	while not story.get_node("Player").movement_enabled and pw < 40:
 		await _wait_sec(0.05)
-		w += 1
-	await _press_action("pause")
-	await _wait_sec(0.08)
-	_chk(self.paused and story.get_node("PauseLayer/RootControl").visible, "Pause opens cleanly during opening dialogue")
-	await _press_action("pause")
-	await _wait_sec(0.08)
-	_chk(not self.paused and dlg.is_active(), "Unpausing preserves dialogue active state cleanly without lock")
-
-	if story.get_node("PovLayer/RootControl").visible:
-		await _press_action("pause")
-		await _wait_sec(0.06)
-		_chk(self.paused, "Pause opens cleanly inside Study POV")
-		await _press_action("pause")
-		await _wait_sec(0.06)
-		_chk(not self.paused and story.get_node("PovLayer/RootControl").visible, "Unpausing preserves Study POV cleanly")
-
-	for _i: int in range(10):
-		if dlg.is_active():
-			dlg.finish_typing()
-			await _press_action("dialogue_advance")
-		await _wait_sec(0.12)
-		if story.get_node("Player").movement_enabled:
-			break
+		pw += 1
+	_chk(story.get_node("Player").movement_enabled, "Hold-to-skip opening transitions cleanly into free exploration")
 
 	# Replay -> must keep child_count == 1 and clean progress
 	story.call("_restart_story")
@@ -376,11 +377,125 @@ func _test_replay_title_and_pause_safety() -> void:
 	await _cleanup_node(main)
 
 
+func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.set("typewriter_speed", 34.0)
+	gs.set("typewriter_sfx_enabled", true)
+	gs.set("typewriter_sfx_volume", 80.0)
+	gs.save_settings()
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	var txt_lbl := dlg.get_node("Margin/Lines/Text") as Label
+	var hint_lbl := dlg.get_node("Margin/Lines/Hint") as Label
+	var curtain := story.get_node("OpeningCurtainLayer/OpeningCurtain") as ColorRect
+
+	var seen_lines: Array[Dictionary] = []
+	var prev_line_txt: String = txt_lbl.text
+	seen_lines.append({
+		"id": &"opening_narr_01",
+		"text": prev_line_txt,
+		"t": float(story.call("get_opening_elapsed")),
+		"curtain_a": curtain.color.a,
+	})
+	dlg.line_changed.connect(func(ln: DialogueLine) -> void:
+		seen_lines.append({
+			"id": ln.line_id,
+			"text": ln.text,
+			"t": float(story.call("get_opening_elapsed")),
+			"curtain_a": curtain.color.a,
+		})
+	)
+
+	# Let line 1 advance past pre_pause (0.55s) into mandatory typewriter typing
+	Engine.time_scale = 5.0
+	await _wait_sec(0.18)
+	_chk(bool(dlg.call("is_typing")) and txt_lbl.visible_characters >= 0 and txt_lbl.visible_characters < txt_lbl.text.length(), "Mandatory typewriter actively reveals opening narration (%d/%d)" % [txt_lbl.visible_characters, txt_lbl.text.length()])
+	_chk(not hint_lbl.visible, "No E/Enter prompt hint shown during cinematic narration")
+
+	# Pressing E/Enter once in cinematic mode must NOT skip or finish the line prematurely
+	var vis_before_tap: int = txt_lbl.visible_characters
+	await _press_action("dialogue_advance", 0.02)
+	_chk(dlg.is_active() and bool(dlg.call("is_cinematic_mode")) and txt_lbl.visible_characters >= vis_before_tap and seen_lines.size() == 1, "Single E/Enter tap does not break cinematic narration")
+
+	# Pause must freeze opening dialogue & clock; unpause resumes cleanly
+	await _press_action("pause")
+	var t_paused0: float = float(story.call("get_opening_elapsed"))
+	await _wait_sec(0.12)
+	var t_paused1: float = float(story.call("get_opening_elapsed"))
+	_chk(self.paused and absf(t_paused1 - t_paused0) < 0.01, "Pause freezes cinematic opening clock")
+	await _press_action("pause")
+	await _wait_sec(0.04)
+
+	var saw_curtain_fade_mid: bool = false
+	var saw_study_pov_visible: bool = false
+	var saw_line6_silent_black_beat: bool = false
+	var loops: int = 0
+	while not player.movement_enabled and loops < 800:
+		if curtain.visible and curtain.color.a > 0.05 and curtain.color.a < 0.95:
+			saw_curtain_fade_mid = true
+		if story.get_node("PovLayer/RootControl").visible and int(story.call("get_opening_stage")) >= 3:
+			saw_study_pov_visible = true
+		if txt_lbl.text == "Có những tiếng gọi không biến mất." and txt_lbl.visible_characters == 0:
+			saw_line6_silent_black_beat = true
+		await _wait_sec(0.05)
+		loops += 1
+	Engine.time_scale = 1.0
+
+	_chk(player.movement_enabled, "Opening cinematic reaches free exploration automatically without any E press")
+	_chk(saw_curtain_fade_mid and not curtain.visible and saw_study_pov_visible, "Black screen fades cleanly into Study POV after narration and pen beat")
+
+	var expected_narr: Array[String] = [
+		"Hồi mười tuổi, bạn nghe thấy một giọng nói.",
+		"Nó gọi. Rồi nó chờ.",
+		"Không ai đáp lại.",
+		"Bạn tự bảo mình nghe nhầm.",
+		"Tám năm, đủ lâu để bạn tin rằng mình đã nghe nhầm.",
+		"Có những tiếng gọi không biến mất.",
+		"Chúng chỉ chờ đến ngày bạn quay lại.",
+	]
+	var expected_minh: Array[String] = [
+		"....",
+		"Sai nữa rồi.",
+		"Rốt cuộc mình đang thiếu chỗ nào?",
+		"Đói rồi. Làm ly mì đã.",
+	]
+	var got_texts: Array[String] = []
+	var has_removed_line: bool = false
+	for item: Dictionary in seen_lines:
+		var txt: String = str(item["text"])
+		got_texts.append(txt)
+		if txt.contains("lại sai ở đoạn này"):
+			has_removed_line = true
+
+	var narr_res := story.get("opening_narration_dialogue") as DialogueSequence
+	var pre_call_pause: float = 0.0 if (narr_res == null or narr_res.lines.size() < 6) else narr_res.lines[5].pause_before
+	_chk(not has_removed_line, "Removed v4 line '...lại sai ở đoạn này.' never plays")
+	_chk(got_texts.slice(0, 7) == expected_narr, "All 7 opening narration lines played verbatim in order (%d total lines)" % got_texts.size())
+	_chk(pre_call_pause >= 1.0 and saw_line6_silent_black_beat, "Distinct silent pause (%.2fs) holds black screen before 'Có những tiếng gọi không biến mất.'" % pre_call_pause)
+	_chk(got_texts.size() >= 11 and got_texts.slice(got_texts.size() - 4, got_texts.size()) == expected_minh, "Study POV plays exact 4 Minh lines ending on 'Đói rồi. Làm ly mì đã.'")
+
+	var backlog: Array = story.get_node("UI").call("get_backlog_entries")
+	_chk(backlog.size() >= 11, "Backlog captured narration + Study POV lines (%d entries)" % backlog.size())
+
+	await _cleanup_node(main)
+	CheckpointManager.clear_checkpoint()
+
+
 func _test_backlog_auto_advance_and_checkpoint() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
-	gs.typewriter_enabled = false
 	gs.set("auto_advance_dialogue", false)
 	gs.save_settings()
 
@@ -474,8 +589,8 @@ func _test_phase3_walk_camera_spatial_audio_typewriter_sfx() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
-	gs.typewriter_enabled = false
 	gs.set("typewriter_sfx_enabled", false)
+	gs.set("typewriter_sfx_volume", 0.0)
 	gs.save_settings()
 	gs.load_settings()
 	_chk(not bool(gs.get("typewriter_sfx_enabled")), "Settings round-trip restored typewriter_sfx_enabled=false")
@@ -530,6 +645,7 @@ func _test_phase3_walk_camera_spatial_audio_typewriter_sfx() -> void:
 		_chk(float(mix_exit["speaker_db"]) < float(mix_study["speaker_db"]) - 5.0, "Speaker lo-fi recedes cleanly near Exit door")
 
 	gs.set("typewriter_sfx_enabled", true)
+	gs.set("typewriter_sfx_volume", 80.0)
 	gs.save_settings()
 	await _cleanup_node(main)
 	CheckpointManager.clear_checkpoint()
@@ -631,7 +747,6 @@ func _test_ui_layering_and_text_fit() -> void:
 	var gs := root.get_node("GameSettings")
 	var orig_scale: float = float(gs.get("dialogue_font_scale"))
 	gs.seen_epilepsy_warning = true
-	gs.typewriter_enabled = false
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -710,7 +825,6 @@ func _test_live_npc_banter_all_four_twice() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
-	gs.typewriter_enabled = false
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -778,7 +892,6 @@ func _test_directional_collisions_no_stuck() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
-	gs.typewriter_enabled = false
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -937,9 +1050,6 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	_chk(not ff_pov.visible and not cl_pov.visible, "Both POV customers faded out before 5-bite meal finishes")
 	var pw: int = 0
 	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 360:
-		if dlg.is_active():
-			dlg.finish_typing()
-			await _press_action("dialogue_advance")
 		await _wait_sec(0.05)
 		pw += 1
 	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished 5-bite eat (EATEN)")
