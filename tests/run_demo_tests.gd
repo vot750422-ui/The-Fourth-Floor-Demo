@@ -64,6 +64,7 @@ func _run() -> void:
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
 	await _test_v6_opening_cinematic_and_breath_typewriter()
+	await _test_v7_ui_ux_and_sit_stand()
 	await _test_backlog_auto_advance_and_checkpoint()
 	await _test_phase3_walk_camera_spatial_audio_typewriter_sfx()
 	await _test_phase4_actions_npc_layers_wallet_clock()
@@ -246,7 +247,7 @@ func _test_audio_license_and_speaker_bgm() -> void:
 	var sm := root.get_node_or_null("SoundManager")
 	_chk(sm != null, "SoundManager autoload exists")
 	if sm != null:
-		_chk(int(sm.call("get_loaded_stream_count")) >= 43, "SoundManager loaded all >=43 streams cleanly (including sfx_text_blip_breath.wav)")
+		_chk(int(sm.call("get_loaded_stream_count")) >= 44, "SoundManager loaded all >=44 streams cleanly (including sfx_text_blip_breath.wav & sfx_ui_cancel.wav)")
 		var pour_info: Dictionary = sm.call("get_water_pour_loop_info")
 		_chk(bool(pour_info.get("valid", false)) and int(pour_info.get("loop_begin", 0)) > 0 and int(pour_info.get("loop_end", 0)) < int(pour_info.get("total_samples", 0)), "Water pour loop bounds valid inside new WAV (%s)" % str(pour_info))
 		var bite_slurps: Array = []
@@ -284,7 +285,6 @@ func _test_settings_persistence() -> void:
 	gs.set("typewriter_sfx_volume", 45.0)
 	gs.set("auto_advance_dialogue", true)
 	gs.set("dialogue_font_scale", 1.55)
-	gs.rebind_action("phone", KEY_G)
 	gs.save_settings()
 	gs.master_volume = 10.0
 	gs.set("typewriter_sfx_volume", 80.0)
@@ -295,14 +295,15 @@ func _test_settings_persistence() -> void:
 	_chk(absf(float(gs.get("typewriter_sfx_volume")) - 45.0) < 0.5, "Settings round-trip restored typewriter_sfx_volume=45")
 	_chk(bool(gs.get("auto_advance_dialogue")), "Settings round-trip restored auto_advance_dialogue=true")
 	_chk(absf(float(gs.get("dialogue_font_scale")) - 1.55) < 0.01, "Settings round-trip restored font_scale=1.55")
-	_chk(gs.get_action_key_label("phone") == "G", "Settings round-trip restored rebound phone key G")
+	_chk(gs.get_action_key_label("phone") == "Tab" and gs.get_action_key_label("interact") == "E", "Default fixed controls stay Tab & E cleanly")
 
 	var sp_scene := load("res://scenes/ui/settings_panel.tscn") as PackedScene
 	var sp := sp_scene.instantiate()
 	root.add_child(sp)
-	_chk(sp.get_node_or_null("Scroll/Rows/Typewriter") == null, "SettingsPanel has no toggle to turn off typewriter")
-	_chk(sp.get_node_or_null("Scroll/Rows/TypeSpeed/Label").text == "Tốc độ thoại", "SettingsPanel renames speed row to Tốc độ thoại")
-	_chk(sp.get_node_or_null("Scroll/Rows/TypeSfx/Slider") is HSlider, "SettingsPanel exposes typewriter blip volume slider")
+	_chk(sp.get_node_or_null("Rows/Typewriter") == null and sp.get_node_or_null("Scroll") == null, "SettingsPanel removes ScrollContainer and typewriter off toggle")
+	_chk(sp.get_node_or_null("Rows/TypeSpeed/Label").text == "Tốc độ thoại", "SettingsPanel renames speed row to Tốc độ thoại")
+	_chk(sp.get_node_or_null("Rows/TypeSfx/Slider") is HSlider, "SettingsPanel exposes typewriter blip volume slider")
+	_chk(sp.get_node_or_null("Rows/BindInteract") == null and sp.get_node_or_null("Rows/ResetKeys") == null and sp.get_node_or_null("Hint") == null, "SettingsPanel removes key rebind rows and auto-save hint")
 	sp.queue_free()
 
 	# Clean defaults for subsequent gameplay checks
@@ -333,7 +334,7 @@ func _test_replay_title_and_pause_safety() -> void:
 	root.add_child(main)
 	await _wait_sec(0.2)
 
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.25)
 	var sc := main.get_node("SessionContainer")
 	_chk(sc.get_child_count() == 1, "Main spawned exactly 1 session after Start")
@@ -390,7 +391,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.15)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.15)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -492,6 +493,131 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	CheckpointManager.clear_checkpoint()
 
 
+func _test_v7_ui_ux_and_sit_stand() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.save_settings()
+
+	# 1. Verify no joypad bindings are registered on core gameplay actions
+	var joy_cnt: int = 0
+	for act: String in ["move_left", "move_right", "interact", "phone", "pause"]:
+		for ev: InputEvent in InputMap.action_get_events(act):
+			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				joy_cnt += 1
+	_chk(joy_cnt == 0, "Zero gamepad/joypad events remain in core gameplay InputMap")
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+
+	# 2. Title key art, compact menu, Controls & Credits
+	var menu := main.get_node("MainMenu")
+	var keyart := menu.get_node_or_null("RootControl/KeyArtBackdrop") as TextureRect
+	_chk(keyart != null and keyart.texture != null and menu.get_node_or_null("RootControl/BackdropViewportContainer") == null, "Title uses dedicated KeyArtBackdrop instead of live gameplay SubViewport")
+	_chk(menu.get_node_or_null("RootControl/MenuPillBg") == null and menu.get_node_or_null("RootControl/MenuPanel") != null, "Title uses compact MenuPanel without oversized gray MenuPillBg")
+	menu.call("_open_controls")
+	var ctrl_txt: String = menu.get_node("RootControl/ModalBackdrop/InfoHost/Margin/Box/Body").text
+	_chk(not ctrl_txt.to_lower().contains("gamepad") and not ctrl_txt.to_lower().contains("tay cầm") and not ctrl_txt.contains("Nút A"), "Controls modal contains keyboard & mouse only (zero gamepad)")
+	menu.call("_open_credits")
+	var cred_txt: String = menu.get_node("RootControl/ModalBackdrop/InfoHost/Margin/Box/Body").text
+	_chk(cred_txt.contains("Thiết kế, Kịch bản, Pixel Art: Trong Minh"), "Credits displays Trong Minh author line")
+	menu.call("_close_modals")
+
+	# 3. Start session & skip opening cleanly into exploration
+	menu.get_node("RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var sensor := player.get_node("InteractionSensor") as InteractionSensor
+	var store := story.get_node("AreaContainer").get_child(0)
+	var ui := story.get_node("UI")
+	var dlg := ui.get_node("RootControl/DialogueLayer/DialogueBox")
+	var obj_panel := ui.get_node("RootControl/ObjectivePanel") as Control
+	var obj_lbl := ui.get_node("RootControl/ObjectivePanel/ObjectiveLabel") as Label
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
+	var g0: int = 0
+	while not player.movement_enabled and g0 < 120:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+		g0 += 1
+
+	# 4. Objective replaces PhoneButton during free exploration
+	_chk(not ui.get_node("RootControl/PhoneButton").visible, "PhoneButton stays permanently hidden during exploration")
+	_chk(obj_panel.visible and obj_lbl.text == "Mua 1 ly mì", "Top-left Objective shows 'Mua 1 ly mì' at NONE state (got '%s')" % obj_lbl.text)
+
+	# 5. Shelf ContactShadow enabled & zero FootShadow bleed behind shelf
+	for sname: String in ["DecorShelfLeft", "NoodleShelf", "DecorShelfRight", "CheckoutCounter"]:
+		var cs := store.get_node("Furnishings/%s/ContactShadow" % sname) as CanvasItem
+		_chk(cs != null and cs.visible and cs.z_index == -2, "ContactShadow visible at z=-2 for %s" % sname)
+	var foot_shadow := player.get_node("Visuals/FootShadow") as Sprite2D
+	player.global_position = Vector2(800, 312)
+	await _wait_sec(0.05)
+	_chk(player.global_position.y + foot_shadow.position.y + 3.0 < 320.0 and player.z_index < 20, "Player FootShadow stays occluded behind NoodleShelf (y+3=%.1f < 320, z=%d < 20)" % [player.global_position.y + foot_shadow.position.y + 3.0, player.z_index])
+	_chk(sensor.get_current_target() == null, "No prompt E leaks behind/through NoodleShelf at (800, 312)")
+
+	# 6. Far prompt rejected; close front prompt triggers cleanly
+	player.global_position = Vector2(800, 354)
+	await _wait_sec(0.05)
+	_chk(sensor.get_current_target() == null, "No prompt E triggers from far aisle (800, 354)")
+	player.global_position = Vector2(800, 329)
+	await _wait_sec(0.05)
+	_chk(sensor.get_current_target() != null and sensor.get_current_target().interaction_id == &"store_noodles", "NoodleShelf prompt triggers closely from front (800, 329)")
+
+	# 7. NPC dialogue removes "E / Enter / Click", floats clean choices without "1."/"2."
+	player.global_position = Vector2(552, 336)
+	await _wait_sec(0.05)
+	await _press_action("interact")
+	await _wait_sec(0.06)
+	var hint_lbl := dlg.get_node("Margin/Lines/Hint") as Label
+	_chk(dlg.is_active() and not hint_lbl.visible, "DialogueBox never renders 'E / Enter / Click' hint")
+	var step_g: int = 0
+	while dlg.is_active() and not bool(dlg.call("has_active_choices")) and step_g < 12:
+		dlg.finish_typing()
+		await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+		step_g += 1
+	_chk(bool(dlg.call("has_active_choices")), "Bar student displays floating ChoicePanel cleanly")
+	var ca := dlg.call("get_choice_button", 0) as Button
+	var cb := dlg.call("get_choice_button", 1) as Button
+	_chk(ca.text.begins_with("▸ ") and not ca.text.contains("1.") and not cb.text.contains("2."), "Choices use ▸ cursor without '1.'/'2.' numbers ('%s')" % ca.text)
+	await _press_action("pause")
+	await _wait_sec(0.05)
+
+	# 8. Noodle Picker removes giant wrapper & header, shows 2 centered options + bottom prompt
+	player.global_position = Vector2(800, 329)
+	await _wait_sec(0.05)
+	await _press_action("interact")
+	await _wait_sec(0.06)
+	var np_host := story.get_node("InteractionHudLayer/NoodlePickerHost") as Control
+	var np_prompt := np_host.get_node("PromptDialogueBox/Margin/Lines/Text") as Label
+	_chk(np_host.visible and np_host.get_node_or_null("Panel") == null and np_prompt.text == "Mình nên ăn mì nào đây nhỉ?", "NoodlePicker removes outer panel & header and shows 'Mình nên ăn mì nào đây nhỉ?'")
+	var spicy_btn := np_host.get_node("ChoiceCenter/SpicyBtn") as Button
+	var chicken_btn := np_host.get_node("ChoiceCenter/ChickenBtn") as Button
+	_chk(spicy_btn.text.begins_with("▸ ") and not chicken_btn.text.contains("Esc"), "NoodlePicker shows focused ▸ cursor without Esc hint")
+	spicy_btn.emit_signal("pressed")
+	await _wait_sec(0.70)
+	_chk(obj_panel.visible and obj_lbl.text == "Thanh toán ở quầy", "Objective updates cleanly to 'Thanh toán ở quầy' (got '%s')" % obj_lbl.text)
+
+	# 9. Verify 4-frame stand_up SpriteFrames & sit-stand non-glide in STORE_STAND & STORE_PACK
+	var anim_sp := player.get_node("Visuals/Sprite2D") as AnimatedSprite2D
+	_chk(anim_sp.sprite_frames.get_frame_count(&"stand_up") == 4, "Player stand_up animation uses 4-frame sheet")
+	story.call("_on_sequence_started", PrologueSequence.STORE_PACK)
+	var pos_t0: Vector2 = player.global_position
+	await _wait_sec(0.18)
+	var pos_seated_rise: Vector2 = player.global_position
+	_chk(pos_t0.distance_to(pos_seated_rise) < 1.0 and anim_sp.animation == &"stand_up", "STORE_PACK plays stand_up animation without sliding while seated (d=%.2fpx)" % pos_t0.distance_to(pos_seated_rise))
+	await _wait_sec(0.65)
+	_chk(player.global_position.distance_to(Vector2(430, 329)) < 2.0, "STORE_PACK finishes stand-up upright at (430, 329) without gliding sideways into desk")
+
+	await _cleanup_node(main)
+	CheckpointManager.clear_checkpoint()
+
+
 func _test_backlog_auto_advance_and_checkpoint() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
@@ -503,7 +629,7 @@ func _test_backlog_auto_advance_and_checkpoint() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.15)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.15)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -551,7 +677,7 @@ func _test_backlog_auto_advance_and_checkpoint() -> void:
 	await _wait_sec(0.08)
 	await _press_action("interact")
 	await _wait_sec(0.1)
-	story.get_node("InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn").emit_signal("pressed")
+	story.get_node("InteractionHudLayer/NoodlePickerHost/ChoiceCenter/ChickenBtn").emit_signal("pressed")
 	await _wait_sec(0.75)
 
 	# Talk once to cooler_girl so talk count=1 persists across checkpoint
@@ -561,7 +687,7 @@ func _test_backlog_auto_advance_and_checkpoint() -> void:
 	await _wait_sec(0.06)
 	while dlg.is_active():
 		if dlg.call("has_active_choices"):
-			dlg.get_node("Margin/Lines/ChoiceBox/ChoiceA").emit_signal("pressed")
+			dlg.get_node("ChoicePanel/Margin/ChoiceBox/ChoiceA").emit_signal("pressed")
 		else:
 			dlg.finish_typing()
 			await _press_action("dialogue_advance")
@@ -571,7 +697,7 @@ func _test_backlog_auto_advance_and_checkpoint() -> void:
 	await _wait_sec(0.05)
 	story.call("_on_title_requested")
 	await _wait_sec(0.15)
-	var cont_btn := main.get_node("MainMenu/RootControl/LeftDock/Continue") as Button
+	var cont_btn := main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Continue") as Button
 	_chk(cont_btn.visible and cont_btn.text.contains("21:40"), "Continue button shows labeled milestone (%s)" % cont_btn.text)
 
 	cont_btn.emit_signal("pressed")
@@ -599,7 +725,7 @@ func _test_phase3_walk_camera_spatial_audio_typewriter_sfx() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.15)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.15)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -681,7 +807,7 @@ func _test_phase4_actions_npc_layers_wallet_clock() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.15)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.15)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -710,7 +836,7 @@ func _test_phase4_actions_npc_layers_wallet_clock() -> void:
 	await _wait_sec(0.06)
 	await _press_action("interact")
 	await _wait_sec(0.08)
-	story.get_node("InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/SpicyBtn").emit_signal("pressed")
+	story.get_node("InteractionHudLayer/NoodlePickerHost/ChoiceCenter/SpicyBtn").emit_signal("pressed")
 	await _wait_sec(0.75)
 	player.global_position = Vector2(1176, 329)
 	await _wait_sec(0.06)
@@ -753,7 +879,7 @@ func _test_ui_layering_and_text_fit() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.15)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.15)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -831,7 +957,7 @@ func _test_live_npc_banter_all_four_twice() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.2)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.25)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -868,7 +994,7 @@ func _test_live_npc_banter_all_four_twice() -> void:
 		while dlg.is_active() and adv_g < 20:
 			if dlg.call("has_active_choices"):
 				_chk(npc_name in ["cooler_girl", "bar_student"], "2-choice reply visible cleanly for %s" % npc_name)
-				dlg.get_node("Margin/Lines/ChoiceBox/ChoiceA").emit_signal("pressed")
+				dlg.get_node("ChoicePanel/Margin/ChoiceBox/ChoiceA").emit_signal("pressed")
 			else:
 				dlg.finish_typing()
 				await _press_action("dialogue_advance")
@@ -898,7 +1024,7 @@ func _test_directional_collisions_no_stuck() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.2)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.25)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -959,7 +1085,7 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	var main := main_scene.instantiate()
 	root.add_child(main)
 	await _wait_sec(0.2)
-	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
 	await _wait_sec(0.2)
 
 	var story := main.get_node("SessionContainer").get_child(0)
@@ -986,7 +1112,7 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	await _wait_sec(0.1)
 	await _press_action("interact")
 	await _wait_sec(0.12)
-	story.get_node("InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn").emit_signal("pressed")
+	story.get_node("InteractionHudLayer/NoodlePickerHost/ChoiceCenter/ChickenBtn").emit_signal("pressed")
 	await _wait_sec(0.7)
 	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID, "E2E Step 2: Chicken cup picked up (UNPAID)")
 

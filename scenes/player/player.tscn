@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_idle_right_v2.png" id="2_sprite"]
@@ -15,7 +15,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_walk_right_04.png" id="walk_04"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_walk_right_05.png" id="walk_05"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_walk_right_06.png" id="walk_06"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_stand_up_2frames.png" id="stand_up_sheet"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_stand_up_4frames.png" id="stand_up_sheet"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_idle_holding.png" id="idle_holding"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_walk_right_holding_sheet.png" id="walk_right_holding_sheet"]
@@ -36,6 +36,14 @@ region = Rect2(0, 0, 96, 128)
 [sub_resource type="AtlasTexture" id="AtlasTexture_stand_up_2"]
 atlas = ExtResource("stand_up_sheet")
 region = Rect2(96, 0, 96, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stand_up_3"]
+atlas = ExtResource("stand_up_sheet")
+region = Rect2(192, 0, 96, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stand_up_4"]
+atlas = ExtResource("stand_up_sheet")
+region = Rect2(288, 0, 96, 128)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle_dn_1"]
 atlas = ExtResource("idle_down_sheet")
@@ -110,7 +118,7 @@ atlas = ExtResource("walk_right_holding_sheet")
 region = Rect2(320, 0, 64, 128)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_minh"]
-animations = [{"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_idle_dn_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_idle_dn_2")}], "loop": true, "name": &"idle_down", "speed": 2.4}, {"frames": [{"duration": 1.0, "texture": ExtResource("idle_holding")}], "loop": true, "name": &"idle_holding", "speed": 1.0}, {"frames": [{"duration": 1.0, "texture": ExtResource("2_sprite")}], "loop": true, "name": &"idle_right", "speed": 1.0}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_idle_up_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_idle_up_2")}], "loop": true, "name": &"idle_up", "speed": 2.4}, {"frames": [{"duration": 1.8, "texture": SubResource("AtlasTexture_stand_up_1")}, {"duration": 1.5, "texture": SubResource("AtlasTexture_stand_up_2")}], "loop": false, "name": &"stand_up", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_4")}], "loop": true, "name": &"walk_down", "speed": 7.5}, {"frames": [{"duration": 1.0, "texture": ExtResource("walk_01")}, {"duration": 1.0, "texture": ExtResource("walk_02")}, {"duration": 1.0, "texture": ExtResource("walk_03")}, {"duration": 1.0, "texture": ExtResource("walk_04")}, {"duration": 1.0, "texture": ExtResource("walk_05")}, {"duration": 1.0, "texture": ExtResource("walk_06")}], "loop": true, "name": &"walk_right", "speed": 8.3333333333}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_4")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_5")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_6")}], "loop": true, "name": &"walk_right_holding", "speed": 8.3333333333}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_4")}], "loop": true, "name": &"walk_up", "speed": 7.5}]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_idle_dn_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_idle_dn_2")}], "loop": true, "name": &"idle_down", "speed": 2.4}, {"frames": [{"duration": 1.0, "texture": ExtResource("idle_holding")}], "loop": true, "name": &"idle_holding", "speed": 1.0}, {"frames": [{"duration": 1.0, "texture": ExtResource("2_sprite")}], "loop": true, "name": &"idle_right", "speed": 1.0}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_idle_up_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_idle_up_2")}], "loop": true, "name": &"idle_up", "speed": 2.4}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_stand_up_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_stand_up_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_stand_up_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_stand_up_4")}], "loop": false, "name": &"stand_up", "speed": 6.25}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_dn_4")}], "loop": true, "name": &"walk_down", "speed": 7.5}, {"frames": [{"duration": 1.0, "texture": ExtResource("walk_01")}, {"duration": 1.0, "texture": ExtResource("walk_02")}, {"duration": 1.0, "texture": ExtResource("walk_03")}, {"duration": 1.0, "texture": ExtResource("walk_04")}, {"duration": 1.0, "texture": ExtResource("walk_05")}, {"duration": 1.0, "texture": ExtResource("walk_06")}], "loop": true, "name": &"walk_right", "speed": 8.3333333333}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_4")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_5")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_rh_6")}], "loop": true, "name": &"walk_right_holding", "speed": 8.3333333333}, {"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_1")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_2")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_3")}, {"duration": 1.0, "texture": SubResource("AtlasTexture_walk_up_4")}], "loop": true, "name": &"walk_up", "speed": 7.5}]
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2

@@ -3,8 +3,8 @@ extends StoreSessionBase
 ## Orchestrates the convenience store narrative beat by beat via dedicated POV, prop, and anomaly controllers.
 
 const STORY_PATH: String = "res://scenes/levels/store_story.tscn"
-const STAND_TIME: float = 0.45
-const PACK_TIME: float = 2.30
+const STAND_TIME: float = 0.68
+const PACK_TIME: float = 1.65
 const POUR_LID_DELAY: float = 0.42
 const POUR_HOLD_TIME: float = 1.75
 const POUR_GRACE_TIME: float = 0.14
@@ -79,6 +79,7 @@ var _lid_opened_this_pour: bool = false
 var _pour_lid_delay_left: float = 0.0
 var _pour_stream_started: bool = false
 var _pack_zip_played: bool = false
+var _stand_scrape_played: bool = false
 var _pos_scan_left: float = 0.0
 
 @onready var _standing_sprite: AnimatedSprite2D = $Player/Visuals/Sprite2D
@@ -88,9 +89,8 @@ var _pos_scan_left: float = 0.0
 @onready var _pov: Control = $PovLayer/RootControl
 @onready var _opening_curtain: ColorRect = $OpeningCurtainLayer/OpeningCurtain
 @onready var _noodle_picker: ColorRect = $InteractionHudLayer/NoodlePickerHost
-@onready var _spicy_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/SpicyBtn
-@onready var _chicken_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn
-@onready var _cancel_picker_btn: Button = $InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/CancelBtn
+@onready var _spicy_btn: Button = $InteractionHudLayer/NoodlePickerHost/ChoiceCenter/SpicyBtn
+@onready var _chicken_btn: Button = $InteractionHudLayer/NoodlePickerHost/ChoiceCenter/ChickenBtn
 @onready var _pour_hud: PanelContainer = $InteractionHudLayer/PourHudPanel
 @onready var _pour_bar: ProgressBar = $InteractionHudLayer/PourHudPanel/Margin/Col/Bar
 @onready var _pos_badge: PanelContainer = $InteractionHudLayer/PosBadge
@@ -113,10 +113,11 @@ func _ready() -> void:
 	_clock.hide()
 	_spicy_btn.pressed.connect(_on_flavor_chosen.bind(&"spicy"))
 	_chicken_btn.pressed.connect(_on_flavor_chosen.bind(&"chicken"))
-	_cancel_picker_btn.pressed.connect(_close_noodle_picker)
-	for pb: Button in [_spicy_btn, _chicken_btn, _cancel_picker_btn]:
-		pb.mouse_entered.connect(_play_ui_hover)
-		pb.focus_entered.connect(_play_ui_hover)
+	for pb: Button in [_spicy_btn, _chicken_btn]:
+		pb.mouse_entered.connect(_on_picker_btn_mouse_entered.bind(pb))
+		pb.focus_entered.connect(_on_picker_btn_focused)
+		pb.focus_exited.connect(_update_noodle_picker_cursors)
+	_update_noodle_picker_cursors()
 	_store_area = _transition.current_area
 	_standing_sprite.animation_changed.connect(_refresh_noodle_cup)
 	_transition.fade_finished.connect(_on_story_fade_finished)
@@ -150,6 +151,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close_noodle_picker()
 			return
+		if not event.is_echo():
+			if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+				get_viewport().set_input_as_handled()
+				if not _spicy_btn.has_focus():
+					_spicy_btn.grab_focus()
+				return
+			if event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+				get_viewport().set_input_as_handled()
+				if not _chicken_btn.has_focus():
+					_chicken_btn.grab_focus()
+				return
+			if event.is_action_pressed("interact"):
+				get_viewport().set_input_as_handled()
+				if _chicken_btn.has_focus():
+					_on_flavor_chosen(&"chicken")
+				else:
+					_on_flavor_chosen(&"spicy")
+				return
 	if _eat_active and not _router.exiting and not get_tree().paused:
 		var bite_pressed: bool = (
 			event.is_action_pressed("interact")
@@ -215,17 +234,22 @@ func _process(delta: float) -> void:
 		_props_ctrl.update_pour_stream_anim(_game_clock)
 	if is_instance_valid(_store_area) and _store_area.area_id == &"store":
 		_props_ctrl.sync_facing_overlays(_progress, _presentation, _fade_purpose)
-	if _presentation == &"stand":
-		var stand_frac: float = clampf(_pose_elapsed / STAND_TIME, 0.0, 1.0)
-		_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION + Vector2(
-			STAND_UP_TARGET_OFFSET.x, STAND_UP_TARGET_OFFSET.y * stand_frac
-		)
-	if _presentation == &"pack":
-		var fraction: float = clampf(_pose_elapsed / PACK_TIME, 0.0, 1.0)
-		_player.global_position = _stand_from.lerp(_stand_to, fraction)
-		if not _pack_zip_played and _pose_elapsed >= 0.42:
+	if _presentation in [&"stand", &"pack", &"pack_equipped"]:
+		if not _stand_scrape_played and _pose_elapsed >= 0.08:
+			_stand_scrape_played = true
+			_play_sfx(&"chair_scrape", -11.0 if _presentation == &"stand" else -13.0, 1.0 if _presentation == &"stand" else 0.97)
+		if _pose_elapsed < 0.32:
+			_player.global_position = _stand_from
+		elif _pose_elapsed <= 0.64:
+			var step_frac: float = clampf((_pose_elapsed - 0.32) / 0.32, 0.0, 1.0)
+			_player.global_position = _stand_from.lerp(_stand_to, step_frac)
+		else:
+			_player.global_position = _stand_to
+		if _presentation == &"pack" and not _pack_zip_played and _pose_elapsed >= 0.78:
 			_pack_zip_played = true
+			_presentation = &"pack_equipped"
 			_play_sfx(&"backpack_zip_close", -8.0, 1.0)
+			_refresh_noodle_cup()
 	super._process(delta)
 
 
@@ -643,19 +667,17 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 			_presentation = &"study"
 		PrologueSequence.STORE_STAND, PrologueSequence.STORE_PACK:
 			_presentation = &"stand" if sequence_id == PrologueSequence.STORE_STAND else &"pack"
-			_stand_from = _player.global_position
-			_stand_to = _stand_from + STAND_UP_TARGET_OFFSET if _presentation == &"stand" else _marker(&"PackBelongings")
+			_stand_from = Vector2(430.0, 315.0)
+			_stand_to = _marker(&"StandAfterHunger")
+			_stand_scrape_played = false
+			_pack_zip_played = false
 			if sequence_id == PrologueSequence.STORE_PACK:
 				_phone_table_lit_timer = 0.0
 				_pov_ctrl.hide_pov()
+			_player.global_position = _stand_from
 			_set_seated(false)
-			if sequence_id == PrologueSequence.STORE_STAND:
-				_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION + Vector2(STAND_UP_TARGET_OFFSET.x, 0)
-				_player.play_stand_up()
-				_play_sfx(&"chair_scrape", -11.0, 1.0)
-			else:
-				_pack_zip_played = false
-				_play_sfx(&"chair_scrape", -13.0, 0.97)
+			_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION
+			_player.play_stand_up()
 		PrologueSequence.STORE_PICKUP:
 			_presentation = &"pickup"
 			_play_sfx(&"cup_pickup", -5.0)
@@ -772,6 +794,8 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 			_start_fade(&"silence_enter_out", true)
 		PrologueSequence.STORE_PACK:
 			_player.global_position = _stand_to
+			_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION
+			_standing_sprite.play(&"idle_right")
 			_measured_timings["ready_to_leave_sec"] = _game_clock
 			_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
 
@@ -1066,11 +1090,31 @@ func _open_noodle_picker() -> void:
 	if _ui.has_method("set_objective_visible"):
 		_ui.call("set_objective_visible", false)
 	_begin_ui_context(SessionInputRouter.InputContext.MODAL)
+	add_to_group(&"noodle_picker_open")
 	_noodle_picker.show()
 	_spicy_btn.grab_focus()
+	_update_noodle_picker_cursors()
+
+
+func _on_picker_btn_mouse_entered(btn: Button) -> void:
+	if is_instance_valid(_noodle_picker) and _noodle_picker.visible and not btn.has_focus():
+		btn.grab_focus()
+
+
+func _on_picker_btn_focused() -> void:
+	_update_noodle_picker_cursors()
+	_play_ui_hover()
+
+
+func _update_noodle_picker_cursors() -> void:
+	if is_instance_valid(_spicy_btn):
+		_spicy_btn.text = ("▸ " if _spicy_btn.has_focus() else "  ") + "Mì Cay Hải Sản — 18.000đ"
+	if is_instance_valid(_chicken_btn):
+		_chicken_btn.text = ("▸ " if _chicken_btn.has_focus() else "  ") + "Mì Gà Nấm Thanh — 15.000đ"
 
 
 func _close_noodle_picker() -> void:
+	remove_from_group(&"noodle_picker_open")
 	if is_instance_valid(_noodle_picker):
 		_noodle_picker.hide()
 	_play_sfx(&"ui_cancel", -13.0, 0.94)
@@ -1080,8 +1124,9 @@ func _close_noodle_picker() -> void:
 
 
 func _on_flavor_chosen(flavor: StringName) -> void:
+	remove_from_group(&"noodle_picker_open")
 	_progress.selected_noodle_flavor = flavor
-	_play_sfx(&"ui_select", -6.0)
+	_play_sfx(&"ui_select", -11.5, 0.97)
 	_noodle_picker.hide()
 	_restore_exploration()
 	_play_cue(PrologueSequence.STORE_PICKUP, PICKUP_CUE_DURATION)

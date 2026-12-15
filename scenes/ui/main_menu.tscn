@@ -241,14 +241,7 @@ color = Color(0.005, 0.01, 0.02, 0.72)
 [node name="SettingsHost" type="PanelContainer" parent="RootControl/ModalBackdrop"]
 visible = false
 custom_minimum_size = Vector2(318, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="Margin" type="MarginContainer" parent="RootControl/ModalBackdrop/SettingsHost"]
@@ -263,15 +256,8 @@ layout_mode = 2
 
 [node name="InfoHost" type="PanelContainer" parent="RootControl/ModalBackdrop"]
 visible = false
-custom_minimum_size = Vector2(344, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(388, 0)
+layout_mode = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="Margin" type="MarginContainer" parent="RootControl/ModalBackdrop/InfoHost"]
@@ -294,7 +280,7 @@ text = "ĐIỀU KHIỂN"
 horizontal_alignment = 1
 
 [node name="Body" type="Label" parent="RootControl/ModalBackdrop/InfoHost/Margin/Box"]
-custom_minimum_size = Vector2(316, 0)
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.91, 0.95, 0.98, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")

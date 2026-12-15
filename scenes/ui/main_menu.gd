@@ -164,6 +164,8 @@ func _open_settings() -> void:
 	_info_host.hide()
 	_settings_host.show()
 	_settings_panel.open_settings()
+	_center_modal(_settings_host)
+	call_deferred("_center_modal", _settings_host)
 
 
 func _open_controls() -> void:
@@ -174,7 +176,8 @@ func _open_controls() -> void:
 	_info_host.show()
 	_info_title.text = "ĐIỀU KHIỂN"
 	_info_body.text = "BÀN PHÍM & CHUỘT\n• W A S D / Mũi tên: Di chuyển\n• E / Enter / Chuột trái: Tương tác / Qua thoại\n• Tab / F: Mở điện thoại\n• L: Nhật ký thoại\n• Esc: Tạm dừng / Đóng hộp thoại"
-	_info_host.reset_size()
+	_center_modal(_info_host)
+	call_deferred("_center_modal", _info_host)
 	_info_back.grab_focus()
 
 
@@ -185,9 +188,19 @@ func _open_credits() -> void:
 	_settings_host.hide()
 	_info_host.show()
 	_info_title.text = "CREDITS"
-	_info_body.text = "THE FOURTH FLOOR — PROLOGUE DEMO\n\n• Thiết kế, Kịch bản, Pixel Art: Trong Minh\n• Font chữ: IBM Plex Sans & IBM Plex Mono (SIL OFL 1.1)\n• Âm thanh cửa hàng: zebragrrl (Door Chime, CC BY 4.0 — dựa trên 'Door Chime 3' của Taira Komori), Freesound CC0 (Breviceps, macdaddyno1, Qvantor, fthgurdy) & ZapSplat (https://www.zapsplat.com)\n• Giao diện, Foley & Nhạc nền: Kenney Interface/RPG (CC0), OpenGameArt 100 CC0 SFX (rubberduck), blip hơi thở do Muse tổng hợp (16/12/2026) & nhạc lo-fi dự án (CC0)"
-	_info_host.reset_size()
+	_info_body.text = "THE FOURTH FLOOR — PROLOGUE DEMO\n\n• Thiết kế, Kịch bản, Pixel Art: Trong Minh\n• Font chữ: IBM Plex Sans & IBM Plex Mono (SIL OFL 1.1)\n• Âm thanh cửa hàng: zebragrrl (Door Chime, CC BY 4.0 — từ 'Door Chime 3' của Taira Komori), Freesound CC0 (Breviceps, macdaddyno1, Qvantor, fthgurdy) & ZapSplat (https://www.zapsplat.com)\n• Giao diện, Foley & Nhạc nền: Kenney (CC0), OpenGameArt (rubberduck, CC0), blip hơi thở (Muse) & nhạc lo-fi dự án (CC0)"
+	_center_modal(_info_host)
+	call_deferred("_center_modal", _info_host)
 	_info_back.grab_focus()
+
+
+func _center_modal(panel: PanelContainer) -> void:
+	if not is_instance_valid(panel):
+		return
+	panel.reset_size()
+	var sz: Vector2 = panel.get_combined_minimum_size().max(panel.size)
+	var vp: Vector2 = _modal_backdrop.size if _modal_backdrop.size.x > 10.0 else Vector2(640.0, 360.0)
+	panel.position = ((vp - sz) * 0.5).round()
 
 
 func _close_modals() -> void:

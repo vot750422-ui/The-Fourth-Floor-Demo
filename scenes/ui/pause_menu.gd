@@ -51,6 +51,7 @@ func _input(event: InputEvent) -> void:
 			get_tree().get_nodes_in_group("diegetic_phone_open").size() > 0
 			or get_tree().get_nodes_in_group("optional_npc_banter").size() > 0
 			or get_tree().get_nodes_in_group("backlog_open").size() > 0
+			or get_tree().get_nodes_in_group("noodle_picker_open").size() > 0
 	):
 		return
 	if _root.visible and get_tree().get_nodes_in_group("backlog_open").size() > 0:

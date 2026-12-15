@@ -82,7 +82,8 @@ func _physics_process(delta: float) -> void:
 			var rate: float = ACCEL_RATE if input_vec.length_squared() > 0.01 else DECEL_RATE
 			velocity = velocity.move_toward(input_vec * move_speed, rate * delta)
 
-		move_and_slide()
+		if movement_enabled or velocity.length_squared() > 0.1:
+			move_and_slide()
 		position.y = clampf(position.y, planar_min_feet_y, planar_max_feet_y)
 		if _sprite.animation == &"stand_up" and _sprite.is_playing():
 			return

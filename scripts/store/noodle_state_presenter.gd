@@ -113,7 +113,7 @@ func refresh_cup_and_belongings(
 	table_cup.modulate = cup_tint
 	sync_facing_overlays(progress, presentation, fade_purpose)
 
-	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE) or presentation == &"pack_equipped"
 	store_area.get_node("Furnishings/Chair/Backpack").visible = not ready
 	store_area.get_node("Furnishings/StudyDesk/Notebook").visible = not ready
 	store_area.get_node("Furnishings/StudyDesk/Pen").hide()
@@ -147,7 +147,7 @@ func sync_facing_overlays(
 		_cup.z_index = 2
 		_cup.modulate = cup_tint
 
-	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE) or presentation == &"pack_equipped"
 	if is_instance_valid(_backpack):
 		_backpack.visible = ready and _standing_sprite.visible
 		if _player.facing_dir == &"up":
