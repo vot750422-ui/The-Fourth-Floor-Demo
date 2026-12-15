@@ -10,6 +10,9 @@ signal interacted(interaction_id: StringName)
 ## Local offset of the interaction prompt, relative to this interactable's origin.
 @export var prompt_offset: Vector2 = Vector2(0, -68)
 @export var interaction_size: Vector2 = Vector2.ZERO
+@export var min_player_y: float = -INF
+@export var max_player_y: float = INF
+@export var max_interact_distance: float = 0.0
 
 var _bob_t: float = 0.0
 var _appear_t: float = 0.0
@@ -89,6 +92,16 @@ func can_interact() -> bool:
 		and is_visible_in_tree()
 		and not is_queued_for_deletion()
 	)
+
+
+func can_interact_from(player_pos: Vector2) -> bool:
+	if not can_interact():
+		return false
+	if player_pos.y < min_player_y or player_pos.y > max_player_y:
+		return false
+	if max_interact_distance > 0.0 and player_pos.distance_to(global_position) > max_interact_distance:
+		return false
+	return true
 
 
 func set_focused(focused: bool) -> void:

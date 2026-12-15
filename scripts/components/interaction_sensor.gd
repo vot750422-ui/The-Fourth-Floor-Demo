@@ -57,7 +57,12 @@ func _refresh_target() -> void:
 	for area in get_overlapping_areas():
 		if not is_instance_valid(area) or area.is_queued_for_deletion():
 			continue
-		if not area is Interactable or not area.can_interact():
+		if not area is Interactable:
+			continue
+		if owner_body != null and area.has_method("can_interact_from"):
+			if not area.can_interact_from(owner_body.global_position):
+				continue
+		elif not area.can_interact():
 			continue
 		if area != _interaction_root and not _interaction_root.is_ancestor_of(area):
 			continue
@@ -66,7 +71,7 @@ func _refresh_target() -> void:
 		var dist_sq: float = to_area.length_squared()
 		var dir_bonus: float = 0.0
 		if to_area.length_squared() > 4.0:
-			dir_bonus = maxf(0.0, to_area.normalized().dot(facing_vec)) * 240.0
+			dir_bonus = maxf(0.0, to_area.normalized().dot(facing_vec)) * 180.0
 		var distance: float = dist_sq - dir_bonus
 		if nearest == null or distance < nearest_distance:
 			nearest = area

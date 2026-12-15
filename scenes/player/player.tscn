@@ -27,7 +27,7 @@ size = Vector2(14, 44)
 size = Vector2(14, 8)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
-radius = 36.0
+radius = 14.0
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_stand_up_1"]
 atlas = ExtResource("stand_up_sheet")
@@ -131,7 +131,7 @@ disabled = true
 [node name="FootShadow" type="Sprite2D" parent="Visuals"]
 texture_filter = 1
 z_index = -1
-position = Vector2(0, 3)
+position = Vector2(0, 0)
 texture = ExtResource("foot_shadow")
 
 [node name="Sprite2D" type="AnimatedSprite2D" parent="Visuals"]
@@ -150,7 +150,7 @@ monitorable = false
 script = ExtResource("3_sensor")
 
 [node name="SensorShape" type="CollisionShape2D" parent="InteractionSensor"]
-position = Vector2(0, -24)
+position = Vector2(0, -10)
 shape = SubResource("CircleShape2D_sensor")
 
 [node name="DialogueAnchor" type="Marker2D" parent="."]

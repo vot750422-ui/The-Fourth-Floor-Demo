@@ -72,7 +72,7 @@ size = Vector2(1800, 60)
 size = Vector2(260, 12)
 
 [sub_resource type="RectangleShape2D" id="ShelfFootprintShape"]
-size = Vector2(116, 3)
+size = Vector2(118, 6)
 
 [sub_resource type="RectangleShape2D" id="BinFootprintShape"]
 size = Vector2(103, 20)
@@ -997,7 +997,7 @@ collision_layer = 1
 collision_mask = 1
 
 [node name="Shape" type="CollisionShape2D" parent="Furnishings/DecorShelfLeft/Footprint"]
-position = Vector2(0, -1.5)
+position = Vector2(0, -3)
 shape = SubResource("ShelfFootprintShape")
 
 [node name="Back" type="Polygon2D" parent="Furnishings/DecorShelfLeft" unique_id=2000410764]
@@ -1100,7 +1100,7 @@ collision_layer = 1
 collision_mask = 1
 
 [node name="Shape" type="CollisionShape2D" parent="Furnishings/NoodleShelf/Footprint"]
-position = Vector2(0, -1.5)
+position = Vector2(0, -3)
 shape = SubResource("ShelfFootprintShape")
 
 [node name="Back" type="Polygon2D" parent="Furnishings/NoodleShelf" unique_id=1502360387]
@@ -1203,7 +1203,7 @@ collision_layer = 1
 collision_mask = 1
 
 [node name="Shape" type="CollisionShape2D" parent="Furnishings/DecorShelfRight/Footprint"]
-position = Vector2(0, -1.5)
+position = Vector2(0, -3)
 shape = SubResource("ShelfFootprintShape")
 
 [node name="Back" type="Polygon2D" parent="Furnishings/DecorShelfRight" unique_id=840204264]
@@ -1357,12 +1357,16 @@ position = Vector2(109, -72)
 texture = ExtResource("store_bun_warmer")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/CheckoutCounter"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/CheckoutCounter/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-86, 0, -82, -1, 132, -1, 136, 0, 132, 2, -82, 2)
+color = Color(0.039, 0.063, 0.102, 0.20)
+polygon = PackedVector2Array(-104, 0, -96, -2, 146, -2, 152, 1, 146, 4, -96, 4)
+
+[node name="FootContact" type="Polygon2D" parent="Furnishings/CheckoutCounter/ContactShadow"]
+color = Color(0.031, 0.047, 0.078, 0.36)
+polygon = PackedVector2Array(-101, -1, 149, -1, 150, 1, 147, 2, -98, 2, -101, 1)
 
 [node name="Counter" type="Polygon2D" parent="Furnishings/CheckoutCounter" unique_id=814550186]
 visible = false
@@ -1443,108 +1447,130 @@ horizontal_alignment = 1
 [node name="StudyDesk" parent="Interactables" unique_id=816141622 instance=ExtResource("2_interactable")]
 position = Vector2(484, 315)
 interaction_id = &"store_desk"
-prompt_offset = Vector2(0, -56)
+prompt_offset = Vector2(0, -64)
 action_label = "Bàn học / ăn"
+interaction_size = Vector2(56, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Bàn: mốc viết, ăn, xem 22:17 và thu đồ; chưa có cinematic."
 
 [node name="HotWater" parent="Interactables" unique_id=909482124 instance=ExtResource("2_interactable")]
 position = Vector2(344, 315)
 interaction_id = &"store_hot_water"
-prompt_offset = Vector2(0, -76)
+prompt_offset = Vector2(0, -82)
 action_label = "Trạm nước nóng"
+interaction_size = Vector2(44, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Nước nóng: vị trí trụng mì về sau; P7.1 chỉ kiểm tra bố cục."
 
 [node name="Noodles" parent="Interactables" unique_id=192479178 instance=ExtResource("2_interactable")]
 position = Vector2(800, 320)
 interaction_id = &"store_noodles"
-prompt_offset = Vector2(0, -68)
+prompt_offset = Vector2(0, -96)
 action_label = "Kệ mì"
+interaction_size = Vector2(76, 24)
+min_player_y = 319.0
+max_player_y = 342.0
 metadata/graybox_note = "Kệ mì: mốc lấy mì về sau; chưa thêm vật phẩm hoặc nhiệm vụ."
 
 [node name="Checkout" parent="Interactables" unique_id=721552371 instance=ExtResource("2_interactable")]
 position = Vector2(1220, 315)
 interaction_id = &"store_checkout"
-prompt_offset = Vector2(0, -86)
+prompt_offset = Vector2(0, -92)
 action_label = "Quầy thu ngân"
+interaction_size = Vector2(104, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Quầy: vị trí thanh toán về sau; nhân viên hiện là hình tạm."
 
 [node name="Exit" parent="Interactables" unique_id=1308967510 instance=ExtResource("2_interactable")]
-position = Vector2(1490, 300)
+position = Vector2(1490, 315)
 interaction_id = &"store_exit"
-prompt_offset = Vector2(0, -84)
+prompt_offset = Vector2(0, -102)
 action_label = "Cửa ra (mốc thử)"
+interaction_size = Vector2(52, 28)
+max_player_y = 338.0
 metadata/graybox_note = "Cửa ra: chưa nối đường phố. P7.1 dừng ở bố cục cửa hàng."
 
 [node name="ExamineWc" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(80, 315)
 interaction_id = &"store_examine_wc"
 action_label = "Nhà vệ sinh"
-prompt_offset = Vector2(0, -76)
-interaction_size = Vector2(68, 64)
+prompt_offset = Vector2(0, -84)
+interaction_size = Vector2(44, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Kiểm tra: cửa nhà vệ sinh."
 
 [node name="ExamineTrash" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(250, 315)
 interaction_id = &"store_examine_trash"
 action_label = "Thùng phân loại"
-prompt_offset = Vector2(0, -52)
-interaction_size = Vector2(64, 64)
+prompt_offset = Vector2(0, -56)
+interaction_size = Vector2(44, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Kiểm tra: thùng rác phân loại."
 
 [node name="ExamineBarNpc" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(552, 336)
 interaction_id = &"store_examine_bar_npc"
 action_label = "Khách ngồi quầy"
-prompt_offset = Vector2(-28, -90)
-interaction_size = Vector2(54, 56)
+prompt_offset = Vector2(-28, -98)
+interaction_size = Vector2(40, 24)
+min_player_y = 324.0
 metadata/graybox_note = "Kiểm tra: sinh viên đeo tai nghe ngồi bàn bar."
 
 [node name="ExamineSnackShelf" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(620, 320)
 interaction_id = &"store_examine_snack_shelf"
 action_label = "Kệ đồ ăn vặt"
-prompt_offset = Vector2(0, -68)
-interaction_size = Vector2(62, 64)
+prompt_offset = Vector2(0, -96)
+interaction_size = Vector2(72, 24)
+min_player_y = 319.0
+max_player_y = 342.0
 metadata/graybox_note = "Kiểm tra: kệ bánh kẹo bên trái."
 
 [node name="ExamineCooler" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(708, 315)
 interaction_id = &"store_examine_cooler"
 action_label = "Tủ nước lạnh"
-prompt_offset = Vector2(0, -88)
-interaction_size = Vector2(66, 64)
+prompt_offset = Vector2(0, -124)
+interaction_size = Vector2(44, 26)
+max_player_y = 335.0
 metadata/graybox_note = "Kiểm tra: dãy tủ nước giải khát."
 
 [node name="ExamineDrinkShelf" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(980, 320)
 interaction_id = &"store_examine_drink_shelf"
 action_label = "Kệ đồ hộp"
-prompt_offset = Vector2(0, -68)
-interaction_size = Vector2(66, 64)
+prompt_offset = Vector2(0, -96)
+interaction_size = Vector2(72, 24)
+min_player_y = 319.0
+max_player_y = 342.0
 metadata/graybox_note = "Kiểm tra: kệ đồ uống đóng hộp."
 
 [node name="ExamineFreshFood" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(1068, 315)
 interaction_id = &"store_examine_freshfood"
 action_label = "Tủ đồ ăn nhanh"
-prompt_offset = Vector2(0, -88)
-interaction_size = Vector2(66, 64)
+prompt_offset = Vector2(0, -124)
+interaction_size = Vector2(44, 26)
+max_player_y = 335.0
 metadata/graybox_note = "Kiểm tra: tủ cơm nắm, kimbap và đồ ăn chế biến sẵn."
 
 [node name="ExamineBunWarmer" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(1335, 315)
 interaction_id = &"store_examine_bun_warmer"
 action_label = "Tủ bánh bao"
-prompt_offset = Vector2(0, -68)
-interaction_size = Vector2(66, 64)
+prompt_offset = Vector2(0, -76)
+interaction_size = Vector2(44, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Kiểm tra: tủ hấp bánh bao cạnh quầy thu ngân."
 
 [node name="ExamineExtinguisher" parent="Interactables" instance=ExtResource("2_interactable")]
 position = Vector2(1568, 315)
 interaction_id = &"store_examine_extinguisher"
 action_label = "Bình chữa cháy"
-prompt_offset = Vector2(-6, -54)
-interaction_size = Vector2(48, 64)
+prompt_offset = Vector2(-6, -58)
+interaction_size = Vector2(36, 26)
+max_player_y = 336.0
 metadata/graybox_note = "Kiểm tra: bình chữa cháy góc cửa ra vào."
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=1355862823]
@@ -1624,20 +1650,20 @@ scale = Vector2(1, 1)
 texture = ExtResource("shelf_noodles")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/NoodleShelf"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/NoodleShelf/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-58, 0, -54, -1, 54, -1, 58, 0, 54, 2, -54, 2)
+color = Color(0.039, 0.063, 0.102, 0.20)
+polygon = PackedVector2Array(-64, 0, -58, -2, 52, -2, 58, 1, 52, 4, -58, 4)
 
 [node name="LeftFoot" type="Polygon2D" parent="Furnishings/NoodleShelf/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-57, -1, -47, -1, -47, 1, -57, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-61, -1, 54, -1, 55, 1, 53, 2, -60, 2, -62, 1)
 
 [node name="RightFoot" type="Polygon2D" parent="Furnishings/NoodleShelf/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(46, -1, 56, -1, 56, 1, 46, 1)
+color = Color(0.031, 0.047, 0.078, 0.22)
+polygon = PackedVector2Array(-62, 2, 55, 2, 53, 3, -60, 3)
 
 [node name="ShelfDrinks" type="Sprite2D" parent="Furnishings/DecorShelfLeft"]
 texture_filter = 1
@@ -1646,20 +1672,20 @@ scale = Vector2(1, 1)
 texture = ExtResource("shelf_drinks")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/DecorShelfLeft"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/DecorShelfLeft/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-58, 0, -54, -1, 54, -1, 58, 0, 54, 2, -54, 2)
+color = Color(0.039, 0.063, 0.102, 0.20)
+polygon = PackedVector2Array(-64, 0, -58, -2, 52, -2, 58, 1, 52, 4, -58, 4)
 
 [node name="LeftFoot" type="Polygon2D" parent="Furnishings/DecorShelfLeft/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-57, -1, -47, -1, -47, 1, -57, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-61, -1, 54, -1, 55, 1, 53, 2, -60, 2, -62, 1)
 
 [node name="RightFoot" type="Polygon2D" parent="Furnishings/DecorShelfLeft/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(46, -1, 56, -1, 56, 1, 46, 1)
+color = Color(0.031, 0.047, 0.078, 0.22)
+polygon = PackedVector2Array(-62, 2, 55, 2, 53, 3, -60, 3)
 
 [node name="ShelfFood" type="Sprite2D" parent="Furnishings/DecorShelfRight"]
 texture_filter = 1
@@ -1668,20 +1694,20 @@ scale = Vector2(1, 1)
 texture = ExtResource("shelf_food")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/DecorShelfRight"]
-visible = false
-z_index = -1
+z_index = -2
+z_as_relative = false
 
 [node name="Main" type="Polygon2D" parent="Furnishings/DecorShelfRight/ContactShadow"]
-color = Color(0.16, 0.14, 0.12, 0.3)
-polygon = PackedVector2Array(-58, 0, -54, -1, 54, -1, 58, 0, 54, 2, -54, 2)
+color = Color(0.039, 0.063, 0.102, 0.20)
+polygon = PackedVector2Array(-64, 0, -58, -2, 52, -2, 58, 1, 52, 4, -58, 4)
 
 [node name="LeftFoot" type="Polygon2D" parent="Furnishings/DecorShelfRight/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(-57, -1, -47, -1, -47, 1, -57, 1)
+color = Color(0.031, 0.047, 0.078, 0.42)
+polygon = PackedVector2Array(-61, -1, 54, -1, 55, 1, 53, 2, -60, 2, -62, 1)
 
 [node name="RightFoot" type="Polygon2D" parent="Furnishings/DecorShelfRight/ContactShadow"]
-color = Color(0.11, 0.09, 0.08, 0.44)
-polygon = PackedVector2Array(46, -1, 56, -1, 56, 1, 46, 1)
+color = Color(0.031, 0.047, 0.078, 0.22)
+polygon = PackedVector2Array(-62, 2, 55, 2, 53, 3, -60, 3)
 
 [node name="WaterDispenserSprite" type="Sprite2D" parent="Furnishings/HotWaterStation"]
 texture_filter = 1

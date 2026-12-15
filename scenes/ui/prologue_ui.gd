@@ -19,6 +19,8 @@ var _backlog_entries: Array[Dictionary] = []
 var _backlog_opened_from_pause: bool = false
 
 @onready var _phone_button: Button = $RootControl/PhoneButton
+@onready var _objective_panel: PanelContainer = $RootControl/ObjectivePanel
+@onready var _objective_label: Label = $RootControl/ObjectivePanel/ObjectiveLabel
 @onready var _thought_bark: ThoughtBark = $RootControl/ThoughtBark
 @onready var _dialogue_layer: Control = $RootControl/DialogueLayer
 @onready var _dialogue_box: DialogueBox = $RootControl/DialogueLayer/DialogueBox
@@ -62,6 +64,8 @@ func _ready() -> void:
 	_modal_host.hide()
 	_phone_button.hide()
 	_phone_button.disabled = true
+	if is_instance_valid(_objective_panel):
+		_objective_panel.hide()
 	_phone_button.pressed.connect(_on_phone_pressed)
 	_close_button.pressed.connect(close_phone)
 	_dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
@@ -177,10 +181,37 @@ func show_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, o
 	if get_tree().paused or is_modal_open():
 		return false
 	hide_thought_bark()
+	set_objective_visible(false)
 	if not _dialogue_box.start_dialogue(sequence, npc_entry, optional_flavor):
 		return false
 	_dialogue_layer.show()
 	return true
+
+
+func set_objective_visible(vis: bool) -> void:
+	if is_instance_valid(_objective_panel):
+		_objective_panel.visible = vis and not _objective_label.text.is_empty()
+		if _objective_panel.visible:
+			_objective_panel.reset_size()
+
+
+func update_objective_text(noodle_state: int, ready_to_leave: bool) -> void:
+	if not is_instance_valid(_objective_label):
+		return
+	var next_txt: String = "Mua 1 ly mì"
+	if ready_to_leave:
+		next_txt = "Ra khỏi cửa hàng"
+	elif noodle_state >= PrologueProgress.NoodleState.EATEN:
+		next_txt = "Thu đồ về thôi"
+	elif noodle_state == PrologueProgress.NoodleState.PREPARED:
+		next_txt = "Về bàn ăn mì"
+	elif noodle_state == PrologueProgress.NoodleState.PAID:
+		next_txt = "Trụng nước nóng"
+	elif noodle_state == PrologueProgress.NoodleState.UNPAID:
+		next_txt = "Thanh toán ở quầy"
+	_objective_label.text = next_txt
+	if is_instance_valid(_objective_panel):
+		_objective_panel.reset_size()
 
 
 func cancel_optional_dialogue() -> void:
@@ -219,6 +250,7 @@ func open_phone() -> bool:
 	if get_tree().paused or is_modal_open() or _dialogue_box.is_active():
 		return false
 	hide_thought_bark()
+	set_objective_visible(false)
 	_render_active_tab()
 	_modal_host.show()
 	if is_instance_valid(_phone_panel):
@@ -294,6 +326,7 @@ func open_backlog(from_pause: bool = false) -> bool:
 		return false
 	_backlog_opened_from_pause = from_pause
 	hide_thought_bark()
+	set_objective_visible(false)
 	_render_backlog()
 	_backlog_layer.show()
 	add_to_group(&"backlog_open")

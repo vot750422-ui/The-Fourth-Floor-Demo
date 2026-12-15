@@ -549,6 +549,8 @@ func _lock_story() -> void:
 		_player.velocity = Vector2.ZERO
 		_sync_interaction_permission()
 	_ui.get_node("RootControl/PhoneButton").disabled = true
+	if _ui.has_method("set_objective_visible"):
+		_ui.call("set_objective_visible", false)
 
 
 func _release_story() -> void:
@@ -559,10 +561,21 @@ func _release_story() -> void:
 	_restore_exploration()
 	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Button
 	if pb != null:
-		pb.show()
-		pb.disabled = false
+		pb.hide()
+		pb.disabled = true
 	if is_instance_valid(_store_area) and _store_area.area_id == &"store":
 		_refresh_store()
+	if _ui.has_method("set_objective_visible"):
+		_ui.call("set_objective_visible", true)
+
+
+func _restore_exploration() -> void:
+	super._restore_exploration()
+	if _router.is_explore() and is_instance_valid(_player) and _player.movement_enabled \
+			and not _intro_active and not _eat_active and not _pour_active \
+			and (not is_instance_valid(_noodle_picker) or not _noodle_picker.visible):
+		if is_instance_valid(_ui) and _ui.has_method("set_objective_visible"):
+			_ui.call("set_objective_visible", true)
 
 
 func _set_seated(seated: bool) -> void:
@@ -587,6 +600,8 @@ func _refresh_store() -> void:
 	_set_action_label("ExamineCooler", "Nói chuyện" if cooler_npc_vis else "Tủ nước lạnh")
 	_set_action_label("ExamineFreshFood", "Nói chuyện" if fresh_npc_vis else "Tủ đồ ăn nhanh")
 	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
+	if is_instance_valid(_ui) and _ui.has_method("update_objective_text"):
+		_ui.call("update_objective_text", int(state), ready)
 	if is_instance_valid(_ui) and _ui.has_method("update_phone_state"):
 		_ui.update_phone_state(
 			int(state),
@@ -1048,9 +1063,8 @@ func _finish_interactive_eat() -> void:
 
 func _open_noodle_picker() -> void:
 	_ui.hide_thought_bark()
-	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Control
-	if pb != null:
-		pb.hide()
+	if _ui.has_method("set_objective_visible"):
+		_ui.call("set_objective_visible", false)
 	_begin_ui_context(SessionInputRouter.InputContext.MODAL)
 	_noodle_picker.show()
 	_spicy_btn.grab_focus()
@@ -1059,11 +1073,10 @@ func _open_noodle_picker() -> void:
 func _close_noodle_picker() -> void:
 	if is_instance_valid(_noodle_picker):
 		_noodle_picker.hide()
-	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Control
-	if pb != null:
-		pb.show()
-	_play_sfx(&"ui_select", -8.0)
+	_play_sfx(&"ui_cancel", -13.0, 0.94)
 	_restore_exploration()
+	if _ui.has_method("set_objective_visible"):
+		_ui.call("set_objective_visible", true)
 
 
 func _on_flavor_chosen(flavor: StringName) -> void:
