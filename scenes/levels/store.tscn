@@ -85,6 +85,12 @@ size = Vector2(253, 20)
 [sub_resource type="RectangleShape2D" id="DeskLegShape"]
 size = Vector2(8, 3)
 
+[sub_resource type="RectangleShape2D" id="DeskSpanShape"]
+size = Vector2(78, 4)
+
+[sub_resource type="RectangleShape2D" id="ChairFootShape"]
+size = Vector2(22, 4)
+
 [node name="Store" type="Node2D" unique_id=1672501712]
 script = ExtResource("1_area")
 area_id = &"store"
@@ -585,6 +591,14 @@ collision_mask = 1
 position = Vector2(37, -1.5)
 shape = SubResource("DeskLegShape")
 
+[node name="DeskSpanBody" type="StaticBody2D" parent="Furnishings/StudyDesk"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/StudyDesk/DeskSpanBody"]
+position = Vector2(0, -2)
+shape = SubResource("DeskSpanShape")
+
 [node name="TableSprite" type="Sprite2D" parent="Furnishings/StudyDesk"]
 texture_filter = 1
 position = Vector2(0, -39)
@@ -669,6 +683,14 @@ horizontal_alignment = 1
 [node name="Chair" type="Node2D" parent="Furnishings" unique_id=243857802]
 z_index = 15
 position = Vector2(416, 315)
+
+[node name="ChairFootprint" type="StaticBody2D" parent="Furnishings/Chair"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Shape" type="CollisionShape2D" parent="Furnishings/Chair/ChairFootprint"]
+position = Vector2(0, -2)
+shape = SubResource("ChairFootShape")
 
 [node name="ContactShadow" type="Node2D" parent="Furnishings/Chair"]
 visible = false
@@ -1406,35 +1428,35 @@ horizontal_alignment = 1
 [node name="StudyDesk" parent="Interactables" unique_id=816141622 instance=ExtResource("2_interactable")]
 position = Vector2(484, 315)
 interaction_id = &"store_desk"
-prompt_offset = Vector2(0, -78)
+prompt_offset = Vector2(0, -56)
 action_label = "Bàn học / ăn"
 metadata/graybox_note = "Bàn: mốc viết, ăn, xem 22:17 và thu đồ; chưa có cinematic."
 
 [node name="HotWater" parent="Interactables" unique_id=909482124 instance=ExtResource("2_interactable")]
 position = Vector2(344, 315)
 interaction_id = &"store_hot_water"
-prompt_offset = Vector2(0, -82)
+prompt_offset = Vector2(0, -76)
 action_label = "Trạm nước nóng"
 metadata/graybox_note = "Nước nóng: vị trí trụng mì về sau; P7.1 chỉ kiểm tra bố cục."
 
 [node name="Noodles" parent="Interactables" unique_id=192479178 instance=ExtResource("2_interactable")]
 position = Vector2(800, 320)
 interaction_id = &"store_noodles"
-prompt_offset = Vector2(0, -82)
+prompt_offset = Vector2(0, -68)
 action_label = "Kệ mì"
 metadata/graybox_note = "Kệ mì: mốc lấy mì về sau; chưa thêm vật phẩm hoặc nhiệm vụ."
 
 [node name="Checkout" parent="Interactables" unique_id=721552371 instance=ExtResource("2_interactable")]
 position = Vector2(1220, 315)
 interaction_id = &"store_checkout"
-prompt_offset = Vector2(0, -90)
+prompt_offset = Vector2(0, -86)
 action_label = "Quầy thu ngân"
 metadata/graybox_note = "Quầy: vị trí thanh toán về sau; nhân viên hiện là hình tạm."
 
 [node name="Exit" parent="Interactables" unique_id=1308967510 instance=ExtResource("2_interactable")]
 position = Vector2(1490, 300)
 interaction_id = &"store_exit"
-prompt_offset = Vector2(0, -88)
+prompt_offset = Vector2(0, -84)
 action_label = "Cửa ra (mốc thử)"
 metadata/graybox_note = "Cửa ra: chưa nối đường phố. P7.1 dừng ở bố cục cửa hàng."
 
@@ -1442,7 +1464,7 @@ metadata/graybox_note = "Cửa ra: chưa nối đường phố. P7.1 dừng ở 
 position = Vector2(80, 315)
 interaction_id = &"store_examine_wc"
 action_label = "Nhà vệ sinh"
-prompt_offset = Vector2(0, -80)
+prompt_offset = Vector2(0, -76)
 interaction_size = Vector2(68, 64)
 metadata/graybox_note = "Kiểm tra: cửa nhà vệ sinh."
 
@@ -1450,7 +1472,7 @@ metadata/graybox_note = "Kiểm tra: cửa nhà vệ sinh."
 position = Vector2(250, 315)
 interaction_id = &"store_examine_trash"
 action_label = "Thùng phân loại"
-prompt_offset = Vector2(0, -68)
+prompt_offset = Vector2(0, -52)
 interaction_size = Vector2(64, 64)
 metadata/graybox_note = "Kiểm tra: thùng rác phân loại."
 
@@ -1458,7 +1480,7 @@ metadata/graybox_note = "Kiểm tra: thùng rác phân loại."
 position = Vector2(552, 336)
 interaction_id = &"store_examine_bar_npc"
 action_label = "Khách ngồi quầy"
-prompt_offset = Vector2(-33, -98)
+prompt_offset = Vector2(-28, -90)
 interaction_size = Vector2(54, 56)
 metadata/graybox_note = "Kiểm tra: sinh viên đeo tai nghe ngồi bàn bar."
 
@@ -1466,7 +1488,7 @@ metadata/graybox_note = "Kiểm tra: sinh viên đeo tai nghe ngồi bàn bar."
 position = Vector2(620, 320)
 interaction_id = &"store_examine_snack_shelf"
 action_label = "Kệ đồ ăn vặt"
-prompt_offset = Vector2(0, -82)
+prompt_offset = Vector2(0, -68)
 interaction_size = Vector2(62, 64)
 metadata/graybox_note = "Kiểm tra: kệ bánh kẹo bên trái."
 
@@ -1474,7 +1496,7 @@ metadata/graybox_note = "Kiểm tra: kệ bánh kẹo bên trái."
 position = Vector2(708, 315)
 interaction_id = &"store_examine_cooler"
 action_label = "Tủ nước lạnh"
-prompt_offset = Vector2(0, -100)
+prompt_offset = Vector2(0, -88)
 interaction_size = Vector2(66, 64)
 metadata/graybox_note = "Kiểm tra: dãy tủ nước giải khát."
 
@@ -1482,7 +1504,7 @@ metadata/graybox_note = "Kiểm tra: dãy tủ nước giải khát."
 position = Vector2(980, 320)
 interaction_id = &"store_examine_drink_shelf"
 action_label = "Kệ đồ hộp"
-prompt_offset = Vector2(0, -82)
+prompt_offset = Vector2(0, -68)
 interaction_size = Vector2(66, 64)
 metadata/graybox_note = "Kiểm tra: kệ đồ uống đóng hộp."
 
@@ -1490,7 +1512,7 @@ metadata/graybox_note = "Kiểm tra: kệ đồ uống đóng hộp."
 position = Vector2(1068, 315)
 interaction_id = &"store_examine_freshfood"
 action_label = "Tủ đồ ăn nhanh"
-prompt_offset = Vector2(0, -100)
+prompt_offset = Vector2(0, -88)
 interaction_size = Vector2(66, 64)
 metadata/graybox_note = "Kiểm tra: tủ cơm nắm, kimbap và đồ ăn chế biến sẵn."
 
@@ -1498,7 +1520,7 @@ metadata/graybox_note = "Kiểm tra: tủ cơm nắm, kimbap và đồ ăn chế
 position = Vector2(1335, 315)
 interaction_id = &"store_examine_bun_warmer"
 action_label = "Tủ bánh bao"
-prompt_offset = Vector2(0, -76)
+prompt_offset = Vector2(0, -68)
 interaction_size = Vector2(66, 64)
 metadata/graybox_note = "Kiểm tra: tủ hấp bánh bao cạnh quầy thu ngân."
 
@@ -1506,7 +1528,7 @@ metadata/graybox_note = "Kiểm tra: tủ hấp bánh bao cạnh quầy thu ngâ
 position = Vector2(1568, 315)
 interaction_id = &"store_examine_extinguisher"
 action_label = "Bình chữa cháy"
-prompt_offset = Vector2(-10, -64)
+prompt_offset = Vector2(-6, -54)
 interaction_size = Vector2(48, 64)
 metadata/graybox_note = "Kiểm tra: bình chữa cháy góc cửa ra vào."
 
@@ -1694,6 +1716,14 @@ position = Vector2(0, -63.5)
 texture = ExtResource("window_bar_counter")
 region_enabled = true
 region_rect = Rect2(0, 45, 270, 11)
+
+[node name="BarFootrestRail" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
+texture_filter = 1
+z_index = 2
+position = Vector2(0, -12.5)
+texture = ExtResource("window_bar_counter")
+region_enabled = true
+region_rect = Rect2(0, 100, 270, 3)
 
 [node name="NpcBarStudentArms" type="Sprite2D" parent="Furnishings/WindowBarCounter"]
 texture_filter = 1

@@ -5,12 +5,12 @@
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexSans-Medium.ttf" id="3_font_med"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spoken"]
-bg_color = Color(0.018, 0.032, 0.052, 0.85)
+bg_color = Color(0.016, 0.028, 0.048, 0.94)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.36, 0.72, 0.84, 0.88)
+border_color = Color(0.36, 0.72, 0.84, 0.92)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -100,13 +100,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.67, 0.76, 0.79, 1)
 theme_override_font_sizes/font_size = 10
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/Lines"]
-custom_minimum_size = Vector2(0, 18)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="Text" type="Label" parent="Margin/Lines/Scroll"]
+[node name="Text" type="Label" parent="Margin/Lines"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2

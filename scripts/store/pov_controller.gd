@@ -137,7 +137,7 @@ func process_ambient(pose_elapsed: float, study_writing: bool) -> void:
 		return
 	if is_instance_valid(_hand) and _hand.visible:
 		_hand.position = POV_HAND_BASE
-		_hand.frame = POV_HAND_FRAMES[int(pose_elapsed * HAND_WRITE_RATE_HZ) % POV_HAND_FRAMES.size()]
+		_hand.frame = POV_HAND_FRAMES[int(pose_elapsed * HAND_WRITE_RATE_HZ) % POV_HAND_FRAMES.size()] if study_writing else 0
 		var write_tick: bool = study_writing and int(pose_elapsed * HAND_WRITE_RATE_HZ) % 2 == 1
 		if write_tick and pose_elapsed - _last_pen_sfx_t >= 0.65:
 			_last_pen_sfx_t = pose_elapsed

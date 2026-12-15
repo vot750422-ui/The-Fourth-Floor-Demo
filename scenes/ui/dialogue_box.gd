@@ -39,8 +39,7 @@ var _blip_staff: AudioStreamWAV
 @onready var _heading: HBoxContainer = $Margin/Lines/Heading
 @onready var _speaker: Label = $Margin/Lines/Heading/Speaker
 @onready var _counter: Label = $Margin/Lines/Heading/Counter
-@onready var _scroll: ScrollContainer = $Margin/Lines/Scroll
-@onready var _text: Label = $Margin/Lines/Scroll/Text
+@onready var _text: Label = $Margin/Lines/Text
 @onready var _choice_box: VBoxContainer = $Margin/Lines/ChoiceBox
 @onready var _choice_a: Button = $Margin/Lines/ChoiceBox/ChoiceA
 @onready var _choice_b: Button = $Margin/Lines/ChoiceBox/ChoiceB
@@ -51,7 +50,6 @@ func _ready() -> void:
 	hide()
 	_counter.hide()
 	_choice_box.hide()
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_choice_a.pressed.connect(_pick_choice.bind(0))
 	_choice_b.pressed.connect(_pick_choice.bind(1))
 	gui_input.connect(_on_gui_input)
@@ -80,21 +78,30 @@ func _process(delta: float) -> void:
 			_typing = false
 			_text.visible_characters = -1
 			_maybe_show_choices()
+			queue_redraw()
 	_update_position()
 
 
 func _draw() -> void:
-	if not is_active() or _mode != PresentationMode.STAFF_BUBBLE:
+	if not is_active():
 		return
-	var edge_y: float = 0.0 if _bubble_below else size.y
-	var direction: float = -1.0 if _bubble_below else 1.0
-	var fill_col := Color(0.36, 0.72, 0.84, 0.88)
-	var points := PackedVector2Array([
-		Vector2(_tail_x - 5.0, edge_y),
-		Vector2(_tail_x + 5.0, edge_y),
-		Vector2(_tail_x, edge_y + direction * 7.0),
-	])
-	draw_colored_polygon(points, fill_col)
+	if _mode == PresentationMode.STAFF_BUBBLE:
+		var edge_y: float = 0.0 if _bubble_below else size.y
+		var direction: float = -1.0 if _bubble_below else 1.0
+		var tip := Vector2(_tail_x, edge_y + direction * 7.0)
+		var base_l := Vector2(_tail_x - 5.0, edge_y - direction * 1.0)
+		var base_r := Vector2(_tail_x + 5.0, edge_y - direction * 1.0)
+		draw_colored_polygon(PackedVector2Array([base_l, base_r, tip]), Color(0.016, 0.028, 0.048, 0.94))
+		var border_col := Color(0.36, 0.72, 0.84, 0.92)
+		draw_line(Vector2(_tail_x - 5.0, edge_y), tip, border_col, 1.0)
+		draw_line(Vector2(_tail_x + 5.0, edge_y), tip, border_col, 1.0)
+	if not _typing and not has_active_choices() and _mode in [PresentationMode.STAFF_BUBBLE, PresentationMode.SPOKEN_BAR]:
+		var cx: float = size.x - 10.0
+		var cy: float = size.y - 7.0
+		draw_colored_polygon(
+			PackedVector2Array([Vector2(cx - 3.0, cy - 2.0), Vector2(cx + 3.0, cy - 2.0), Vector2(cx, cy + 2.0)]),
+			Color(0.58, 0.90, 0.96, 0.88)
+		)
 
 
 func set_speaker_anchor(anchor: Node2D) -> void:
@@ -302,7 +309,6 @@ func _show_line() -> void:
 			_text.add_theme_constant_override("outline_size", 1)
 
 	_text.text = line.text
-	_scroll.scroll_vertical = 0
 	_counter.hide()
 
 	if not _first_hint_shown:
@@ -332,39 +338,60 @@ func _update_position() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	var font: Font = _text.get_theme_font("font")
 	var font_sz: int = _text.get_theme_font_size("font_size")
+	var font_scale: float = _get_font_scale()
 
 	match _mode:
 		PresentationMode.POV_SUBTITLE:
-			var w: float = minf(516.0, viewport_size.x - 48.0)
+			var w: float = minf(528.0, viewport_size.x - 40.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
-			var extra_hint: float = 12.0 if _hint.visible else 0.0
-			var h: float = clampf(text_h + 10.0 + extra_hint, 24.0, 52.0)
+			_text.custom_minimum_size = Vector2(w - 28.0, text_h)
+			var extra_hint: float = _hint.get_combined_minimum_size().y + 3.0 if _hint.visible else 0.0
+			var h: float = clampf(text_h + 10.0 + extra_hint, 24.0, 128.0)
+			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
 			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 6.0).round()
 		PresentationMode.THOUGHT_FLOAT:
-			var w: float = minf(520.0, viewport_size.x - 32.0)
+			var w: float = minf(532.0, viewport_size.x - 32.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 32.0)
-			var extra_hint: float = 14.0 if _hint.visible else 0.0
-			var h: float = clampf(text_h + 10.0 + extra_hint, 24.0, 56.0)
+			_text.custom_minimum_size = Vector2(w - 32.0, text_h)
+			var extra_hint: float = _hint.get_combined_minimum_size().y + 3.0 if _hint.visible else 0.0
+			var h: float = clampf(text_h + 9.0 + extra_hint, 24.0, 128.0)
+			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
-			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 10.0).round()
+			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 8.0).round()
 		PresentationMode.SPOKEN_BAR:
 			var w: float = viewport_size.x - 32.0
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
-			var h: float = clampf(text_h + 34.0, 54.0, 62.0)
+			_text.custom_minimum_size = Vector2(w - 28.0, text_h)
+			var h: float = clampf(text_h + 34.0, 50.0, 140.0)
+			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
 			position = Vector2(16.0, viewport_size.y - h - 8.0).round()
 		PresentationMode.STAFF_BUBBLE:
 			var one_line_w: float = font.get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
-			var w: float = clampf(one_line_w + 34.0, 156.0, 240.0)
+			var spk_font: Font = _speaker.get_theme_font("font")
+			var spk_sz: int = _speaker.get_theme_font_size("font_size")
+			var spk_w: float = 70.0 if not _heading.visible or spk_font == null else spk_font.get_string_size(_speaker.text, HORIZONTAL_ALIGNMENT_LEFT, -1, spk_sz).x + 28.0
+			var min_bw: float = maxf(164.0, spk_w)
+			var max_bw: float = clampf(272.0 * maxf(1.0, font_scale * 0.88), 268.0, viewport_size.x - 24.0)
+			# Fit single-line or balanced wrap width so short tails like "nhe." never wrap into a 1-word orphan line.
+			var single_w: float = ceilf(one_line_w) + 26.0
+			var w: float = clampf(single_w, min_bw, max_bw)
+			if single_w > max_bw:
+				w = max_bw
 			var choice_h: float = 0.0
 			if has_active_choices():
-				w = clampf(maxf(one_line_w + 36.0, 256.0), 256.0, 286.0)
-				choice_h = 44.0 if _choice_b.visible else 22.0
-			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 24.0)
-			_scroll.custom_minimum_size.y = text_h + 2.0
-			var hint_h: float = 12.0 if _hint.visible else 0.0
-			var h: float = clampf(text_h + 30.0 + hint_h + choice_h, 40.0, 170.0)
+				var ca_w: float = 0.0 if spk_font == null else font.get_string_size(_choice_a.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 30.0
+				var cb_w: float = 0.0 if not _choice_b.visible else font.get_string_size(_choice_b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 30.0
+				w = clampf(maxf(w, maxf(ca_w, cb_w)), 244.0, clampf(320.0 * maxf(1.0, font_scale * 0.85), 296.0, viewport_size.x - 20.0))
+				choice_h = _choice_box.get_combined_minimum_size().y + 3.0
+			var inner_w: float = maxf(40.0, w - 20.0)
+			var text_h: float = _measure_text_height(font, font_sz, _text.text, inner_w)
+			_text.custom_minimum_size = Vector2(inner_w, text_h)
+			var heading_h: float = (_heading.get_combined_minimum_size().y + 3.0) if _heading.visible else 0.0
+			var hint_h: float = (_hint.get_combined_minimum_size().y + 3.0) if _hint.visible else 0.0
+			var h: float = maxf(34.0, ceilf(11.0 + heading_h + text_h + 3.0 + hint_h + choice_h))
+			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
 			var anchor_pos := Vector2(viewport_size.x * 0.65, viewport_size.y * 0.45)
 			if is_instance_valid(_anchor) and _anchor.is_inside_tree():
@@ -373,7 +400,6 @@ func _update_position() -> void:
 			if ui_parent != null:
 				anchor_pos = ui_parent.get_global_transform_with_canvas().affine_inverse() * anchor_pos
 			var above_y: float = anchor_pos.y - size.y - 8.0
-			# Keep bubble above characters in store rooms instead of flipping down across their faces.
 			_bubble_below = (above_y < 6.0 and anchor_pos.y < 120.0)
 			var desired_y: float = anchor_pos.y + 14.0 if _bubble_below else maxf(6.0, above_y)
 			position = Vector2(
@@ -407,7 +433,7 @@ func _get_typewriter_speed() -> float:
 
 func _get_font_scale() -> float:
 	var gs: Node = _get_settings()
-	return 1.0 if gs == null else clampf(float(gs.get("dialogue_font_scale")), 0.85, 1.35)
+	return 1.0 if gs == null else clampf(float(gs.get("dialogue_font_scale")), 0.85, 1.55)
 
 
 func _init_blip_audio() -> void:

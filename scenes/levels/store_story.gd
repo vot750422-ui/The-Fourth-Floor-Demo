@@ -21,6 +21,14 @@ const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 @export var checkout_dialogue: DialogueSequence
 @export var departure_dialogue: DialogueSequence
 
+const OPEN_BLACK_HOLD: float = 0.80
+const OPEN_FADE_IN_END: float = 3.20
+const OPEN_PAGE_TURN_AT: float = 4.20
+const OPEN_WRITING_STOP_AT: float = 5.50
+const OPEN_RUMBLE_AT: float = 5.75
+const OPEN_DIALOGUE_AT: float = 6.50
+const OPEN_SKIP_HOLD_TIME: float = 0.55
+
 var _pov_ctrl: PovController = PovController.new()
 var _props_ctrl: NoodleStatePresenter = NoodleStatePresenter.new()
 var _anomalies: AnomalyController = AnomalyController.new()
@@ -35,6 +43,11 @@ var _pose_elapsed: float = 0.0
 var _stand_from: Vector2
 var _stand_to: Vector2
 var _study_writing: bool = false
+var _intro_active: bool = false
+var _intro_elapsed: float = 0.0
+var _intro_page_played: bool = false
+var _intro_rumble_played: bool = false
+var _intro_skip_hold: float = 0.0
 var _meal_dark_hold_left: float = 0.0
 var _phone_table_lit_timer: float = 0.0
 var _examine_counts: Dictionary[StringName, int] = {}
@@ -110,8 +123,8 @@ func _ready() -> void:
 	_measured_timings["start_sec"] = _game_clock
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
-		sm.call("start_store_ambience")
-	_play_dialogue(PrologueSequence.STORE_STUDY, study_dialogue)
+		sm.call("start_store_ambience", 1.8)
+	_begin_opening_timeline()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,6 +149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_game_clock += delta
 	_pose_elapsed += delta
+	if _intro_active:
+		_process_opening_timeline(delta)
 	if _meal_dark_hold_left > 0.0 and _fade_purpose == &"meal_out":
 		_meal_dark_hold_left = maxf(0.0, _meal_dark_hold_left - delta)
 		if _meal_dark_hold_left <= 0.0 and not _transition.is_busy():
@@ -183,6 +198,74 @@ func _process(delta: float) -> void:
 	super._process(delta)
 
 
+func _begin_opening_timeline() -> void:
+	_intro_active = true
+	_intro_elapsed = 0.0
+	_intro_page_played = false
+	_intro_rumble_played = false
+	_intro_skip_hold = 0.0
+	_presentation = &"study"
+	_lock_story()
+	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Control
+	if pb != null:
+		pb.hide()
+	_transition.set_manual_blackout(1.0)
+	_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
+
+
+func _process_opening_timeline(delta: float) -> void:
+	_intro_elapsed += delta
+	if _intro_elapsed < OPEN_BLACK_HOLD:
+		_transition.set_manual_blackout(1.0)
+	elif _intro_elapsed < OPEN_FADE_IN_END:
+		var t: float = (_intro_elapsed - OPEN_BLACK_HOLD) / (OPEN_FADE_IN_END - OPEN_BLACK_HOLD)
+		# Smooth ease-in from darkness so 2.2s stays visibly dim (~55% dimmed) before full brightness
+		_transition.set_manual_blackout(pow(1.0 - clampf(t, 0.0, 1.0), 0.72))
+	else:
+		_transition.set_manual_blackout(0.0)
+	if not _intro_page_played and _intro_elapsed >= OPEN_PAGE_TURN_AT:
+		_intro_page_played = true
+		_play_sfx(&"page_turn", -8.0)
+	if _study_writing and _intro_elapsed >= OPEN_WRITING_STOP_AT:
+		_study_writing = false
+	if not _intro_rumble_played and _intro_elapsed >= OPEN_RUMBLE_AT:
+		_intro_rumble_played = true
+		_play_sfx(&"stomach_rumble", -8.0)
+	var hold_skip: bool = (
+		Input.is_action_pressed("interact")
+		or Input.is_action_pressed("dialogue_advance")
+		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	)
+	if hold_skip and _intro_elapsed >= 0.25:
+		_intro_skip_hold += delta
+		if _intro_skip_hold >= OPEN_SKIP_HOLD_TIME:
+			skip_opening_intro()
+			return
+	else:
+		_intro_skip_hold = 0.0
+	if _intro_elapsed >= OPEN_DIALOGUE_AT:
+		skip_opening_intro()
+
+
+func skip_opening_intro() -> void:
+	if not _intro_active:
+		return
+	_intro_active = false
+	_study_writing = false
+	_transition.set_manual_blackout(0.0)
+	if not _pov_ctrl.mode == &"study":
+		_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
+	_play_dialogue(PrologueSequence.STORE_STUDY_POV, study_pov_dialogue)
+
+
+func get_opening_elapsed() -> float:
+	return _intro_elapsed
+
+
+func is_opening_timeline_active() -> bool:
+	return _intro_active
+
+
 func set_study_pose(pose: StringName) -> void:
 	_props_ctrl.set_study_pose(pose)
 
@@ -212,6 +295,8 @@ func _on_dialogue_finished(dialogue_id: StringName) -> void:
 func apply_checkpoint(data: Dictionary) -> void:
 	if data.is_empty():
 		return
+	_intro_active = false
+	_transition.set_manual_blackout(0.0)
 	_active_story_sequence = &""
 	_fade_purpose = &""
 	_presentation = &""
@@ -276,7 +361,10 @@ func _release_story() -> void:
 	_props_ctrl.set_pour_stream_visible(false)
 	_props_ctrl.reset_standing_visual()
 	_restore_exploration()
-	_ui.get_node("RootControl/PhoneButton").disabled = false
+	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Button
+	if pb != null:
+		pb.show()
+		pb.disabled = false
 	if is_instance_valid(_store_area) and _store_area.area_id == &"store":
 		_refresh_store()
 
@@ -400,7 +488,6 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 			_play_sfx(&"barcode_beep", -5.0)
 		elif line.line_id == &"store_checkout_03":
 			_play_sfx(&"cash_coins", -5.0)
-		elif line.line_id == &"store_checkout_04":
 			_play_sfx(&"receipt_print", -5.0)
 	if _active_story_sequence == PrologueSequence.STORE_DEPARTURE and line.line_id == &"store_departure_phone":
 		_phone_table_lit_timer = 0.0
@@ -484,7 +571,7 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 		&"pov_exit_in":
 			if not faded_out:
 				_fade_purpose = &""
-				_play_dialogue(PrologueSequence.STORE_HUNGER, hunger_dialogue)
+				_play_cue(PrologueSequence.STORE_STAND, STAND_TIME)
 		&"meal_out":
 			if faded_out:
 				_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, false)
@@ -545,6 +632,9 @@ func _on_interaction_requested(target: Interactable) -> void:
 		return
 	if String(target.interaction_id).begins_with("store_examine_"):
 		target.flash_prompt()
+		if _progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED:
+			_ui.show_thought_bark("Tay đang bưng ly mì nóng, để về bàn ăn trước đã.", _player.get_node("DialogueAnchor"))
+			return
 		if target.interaction_id == &"store_examine_bar_npc":
 			_start_npc_banter(&"bar_student", target)
 			return
@@ -566,6 +656,9 @@ func _on_interaction_requested(target: Interactable) -> void:
 	if not _progress.can_complete(step_id):
 		_feedback.text = ""
 		target.flash_prompt()
+		if target.interaction_id == &"store_exit" and _progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID:
+			_ui.show_thought_bark("Chưa tính tiền ly mì trên tay mà.", _player.get_node("DialogueAnchor"))
+			return
 		if target.interaction_id == &"store_checkout":
 			_start_npc_banter(&"staff", target)
 			return
@@ -709,6 +802,9 @@ func _finish_interactive_eat() -> void:
 
 func _open_noodle_picker() -> void:
 	_ui.hide_thought_bark()
+	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Control
+	if pb != null:
+		pb.hide()
 	_begin_ui_context(SessionInputRouter.InputContext.MODAL)
 	_noodle_picker.show()
 	_spicy_btn.grab_focus()
@@ -717,6 +813,9 @@ func _open_noodle_picker() -> void:
 func _close_noodle_picker() -> void:
 	if is_instance_valid(_noodle_picker):
 		_noodle_picker.hide()
+	var pb := _ui.get_node_or_null("RootControl/PhoneButton") as Control
+	if pb != null:
+		pb.show()
 	_play_sfx(&"ui_select", -8.0)
 	_restore_exploration()
 
@@ -746,7 +845,7 @@ func _build_dynamic_checkout_dialogue() -> DialogueSequence:
 	for line: DialogueLine in base.lines:
 		var nl := line.duplicate() as DialogueLine
 		if nl.line_id == &"store_checkout_02":
-			nl.text = "Ừ, %s của em %s nhé." % [_progress.get_flavor_title(), _progress.get_flavor_price_text()]
+			nl.text = "%s, %s em nhé." % [_progress.get_flavor_title(), _progress.get_flavor_price_text()]
 		new_lines.append(nl)
 	cloned.lines = new_lines
 	return cloned
@@ -812,6 +911,8 @@ func _restart_story() -> void:
 	if _router.exiting:
 		return
 	_router.exiting = true
+	_intro_active = false
+	_transition.set_manual_blackout(0.0)
 	CheckpointManager.clear_checkpoint()
 	_eat_active = false
 	_pov_ctrl.reset_eat_anim()

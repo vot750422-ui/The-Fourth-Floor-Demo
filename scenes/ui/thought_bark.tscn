@@ -4,23 +4,15 @@
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexSans-Regular.ttf" id="2_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bark"]
-bg_color = Color(0.018, 0.032, 0.052, 0.86)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.36, 0.72, 0.84, 0.85)
+bg_color = Color(0.012, 0.020, 0.036, 0.72)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
 content_margin_bottom = 4.0
-shadow_color = Color(0, 0, 0, 0.34)
-shadow_size = 2
-shadow_offset = Vector2(0, 1)
 
 [node name="ThoughtBark" type="PanelContainer"]
 visible = false
@@ -31,9 +23,14 @@ script = ExtResource("1_bark")
 [node name="Text" type="Label" parent="."]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.93, 0.96, 0.98, 1)
+theme_override_colors/font_color = Color(0.94, 0.97, 0.99, 1)
+theme_override_colors/font_outline_color = Color(0.01, 0.02, 0.04, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.92)
+theme_override_constants/outline_size = 2
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "Hmm..."
 horizontal_alignment = 1
 autowrap_mode = 3

@@ -84,6 +84,7 @@ Pack C — OpenGameArt "100 CC0 SFX"
 - sfx/sfx_water_pour.wav      | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_noodle_slurp_01.wav | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_noodle_slurp_02.wav | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_stomach_rumble.wav    | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_water_drip.wav      | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
 - sfx/sfx_fluorescent_pop.wav | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
 - sfx/sfx_elevator_ding.wav   | Unused in store demo (reserved CC0 placeholder) | CC0 1.0

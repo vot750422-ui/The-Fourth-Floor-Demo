@@ -27,7 +27,7 @@ static var _seen_categories: Dictionary = {}
 
 func _ready() -> void:
 	_prompt_anchor.z_index = 120
-	_prompt_anchor.position = Vector2(prompt_offset.x, minf(prompt_offset.y, -138.0))
+	_prompt_anchor.position = prompt_offset
 	if interaction_size != Vector2.ZERO and _shape.shape is RectangleShape2D:
 		var cloned: RectangleShape2D = _shape.shape.duplicate() as RectangleShape2D
 		cloned.size = interaction_size
@@ -52,7 +52,7 @@ func _ready() -> void:
 		Vector2(ox - ow, 0.0), Vector2(ox - ow, -oh), Vector2(ox + ow, -oh), Vector2(ox + ow, 0.0), Vector2(ox - ow, 0.0)
 	])
 	_focus_outline.width = 1.0
-	_focus_outline.default_color = Color(0.56, 0.86, 0.96, 0.48)
+	_focus_outline.default_color = Color(0.56, 0.86, 0.96, 0.0)
 	_focus_outline.visible = false
 	set_focused(false)
 

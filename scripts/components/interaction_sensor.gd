@@ -42,6 +42,18 @@ func _refresh_target() -> void:
 		_set_target(null)
 		return
 
+	var facing_vec := Vector2.RIGHT
+	var owner_body := get_parent() as Node2D
+	if owner_body != null:
+		var vis := owner_body.get_node_or_null("Visuals") as Node2D
+		var dir_name: Variant = owner_body.get("facing_dir")
+		if dir_name == &"up":
+			facing_vec = Vector2.UP
+		elif dir_name == &"down":
+			facing_vec = Vector2.DOWN
+		elif vis != null and vis.scale.x < 0.0:
+			facing_vec = Vector2.LEFT
+
 	for area in get_overlapping_areas():
 		if not is_instance_valid(area) or area.is_queued_for_deletion():
 			continue
@@ -50,7 +62,12 @@ func _refresh_target() -> void:
 		if area != _interaction_root and not _interaction_root.is_ancestor_of(area):
 			continue
 
-		var distance: float = global_position.distance_squared_to(area.global_position)
+		var to_area: Vector2 = area.global_position - global_position
+		var dist_sq: float = to_area.length_squared()
+		var dir_bonus: float = 0.0
+		if to_area.length_squared() > 4.0:
+			dir_bonus = maxf(0.0, to_area.normalized().dot(facing_vec)) * 240.0
+		var distance: float = dist_sq - dir_bonus
 		if nearest == null or distance < nearest_distance:
 			nearest = area
 			nearest_distance = distance

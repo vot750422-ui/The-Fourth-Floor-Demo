@@ -46,6 +46,7 @@ const SFX_PATHS := {
 	&"elevator_ding": "res://assets/audio/sfx/sfx_elevator_ding.wav",
 	&"type_minh": "res://assets/audio/sfx/sfx_type_minh.wav",
 	&"type_staff": "res://assets/audio/sfx/sfx_type_staff.wav",
+	&"stomach_rumble": "res://assets/audio/sfx/sfx_stomach_rumble.wav",
 }
 
 const AMB_TARGET_DB := {
@@ -167,12 +168,12 @@ func start_title_ambience() -> void:
 	_fade_player(_amb_players[&"fluorescent"], -60.0, 0.4, false)
 
 
-func start_store_ambience() -> void:
+func start_store_ambience(fade_sec: float = 0.9) -> void:
 	_exiting_store = false
 	_fade_player(_bgm_player, -60.0, 0.4, false)
-	_fade_player(_speaker_player, SPEAKER_BASE_DB, 0.9, true)
+	_fade_player(_speaker_player, SPEAKER_BASE_DB, fade_sec, true)
 	for key: StringName in _amb_players.keys():
-		_fade_player(_amb_players[key], float(AMB_TARGET_DB[key]), 0.9, true)
+		_fade_player(_amb_players[key], float(AMB_TARGET_DB[key]), fade_sec, true)
 
 
 func update_store_listener_x(player_x: float, is_eating: bool = false) -> void:

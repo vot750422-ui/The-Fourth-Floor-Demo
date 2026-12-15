@@ -78,6 +78,14 @@ func fade_in_place(fade_out: bool) -> bool:
 	return true
 
 
+func set_manual_blackout(alpha: float) -> void:
+	if is_busy() or not is_instance_valid(_overlay):
+		return
+	var clamped: float = clampf(alpha, 0.0, 1.0)
+	_overlay.color.a = clamped
+	_overlay.visible = clamped > 0.005
+
+
 func request_transition(area_id: StringName, entry_id: StringName) -> bool:
 	if is_busy() or get_tree().paused or not is_instance_valid(current_area):
 		return false

@@ -8,7 +8,7 @@ script = ExtResource("2_line")
 line_id = &"store_departure_01"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "No rồi... ấm bụng hẳn."
+text = "Ấm bụng rồi."
 line_type = 1
 
 [sub_resource type="Resource" id="DepartureTime"]
@@ -16,7 +16,7 @@ script = ExtResource("2_line")
 line_id = &"store_departure_phone"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Muộn thế rồi à..."
+text = "Đã 22:17 rồi à..."
 line_type = 1
 
 [sub_resource type="Resource" id="Departure3"]
@@ -24,7 +24,7 @@ script = ExtResource("2_line")
 line_id = &"store_departure_03"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Muộn rồi. Thu dọn đồ rồi về thôi."
+text = "Thu đồ về thôi."
 line_type = 1
 
 [resource]

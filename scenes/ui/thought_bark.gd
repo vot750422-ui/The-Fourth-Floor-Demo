@@ -2,9 +2,9 @@ class_name ThoughtBark
 extends PanelContainer
 ## Non-blocking overhead thought bubble anchored to a character's world DialogueAnchor.
 
-const MAX_TEXT_WIDTH: float = 204.0
-const PAD_X: float = 18.0
-const PAD_Y: float = 11.0
+const MAX_TEXT_WIDTH: float = 460.0
+const PAD_X: float = 20.0
+const PAD_Y: float = 8.0
 const FADE_IN_TIME: float = 0.12
 const FADE_OUT_TIME: float = 0.30
 const TAIL_COLOR := Color(0.58, 0.78, 0.85, 0.92)
@@ -40,12 +40,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if not visible:
-		return
-	var edge_y: float = 0.0 if _bubble_below else size.y
-	var direction: float = -1.0 if _bubble_below else 1.0
-	draw_circle(Vector2(_tail_x, edge_y + direction * 4.5), 2.3, TAIL_COLOR)
-	draw_circle(Vector2(_tail_x + 3.0, edge_y + direction * 9.5), 1.4, TAIL_COLOR)
+	# Slim bottom subtitle strip — no floating dots obstructing wall props.
+	pass
 
 
 func show_bark(text: String, anchor: Node2D, duration: float = -1.0) -> void:
@@ -86,18 +82,6 @@ func hide_bark() -> void:
 func _update_position() -> void:
 	size = _target_size
 	var viewport_size: Vector2 = get_viewport_rect().size
-	var anchor_pos := Vector2(viewport_size.x * 0.5, viewport_size.y * 0.5)
-	if is_instance_valid(_anchor) and _anchor.is_inside_tree():
-		anchor_pos = _anchor.get_global_transform_with_canvas().origin
-	var ui_parent := get_parent() as CanvasItem
-	if ui_parent != null:
-		anchor_pos = ui_parent.get_global_transform_with_canvas().affine_inverse() * anchor_pos
-	# Place bark cleanly above Minh's head & every object's floating keycap prompt!
-	var above_y: float = anchor_pos.y - size.y - 84.0
-	_bubble_below = above_y < 14.0
-	var desired_y: float = anchor_pos.y + 44.0 if _bubble_below else above_y
-	var clamped_x: float = clampf(anchor_pos.x - size.x * 0.5, 8.0, viewport_size.x - size.x - 8.0)
-	var clamped_y: float = clampf(desired_y, 12.0, viewport_size.y - size.y - 12.0)
+	var clamped_x: float = clampf((viewport_size.x - size.x) * 0.5, 16.0, viewport_size.x - size.x - 16.0)
+	var clamped_y: float = clampf(viewport_size.y - size.y - 10.0, 12.0, viewport_size.y - size.y - 8.0)
 	position = Vector2(clamped_x, clamped_y).round()
-	_tail_x = clampf(anchor_pos.x - position.x, 12.0, size.x - 12.0)
-	queue_redraw()

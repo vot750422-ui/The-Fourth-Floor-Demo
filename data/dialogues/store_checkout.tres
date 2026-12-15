@@ -8,30 +8,23 @@ script = ExtResource("2_line")
 line_id = &"store_checkout_01"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Cho em thanh toán ly mì này ạ."
+text = "Cho em tính ly này ạ."
 
 [sub_resource type="Resource" id="Checkout2"]
 script = ExtResource("2_line")
 line_id = &"store_checkout_02"
 speaker = "Nhân viên"
 speaker_id = &"staff"
-text = "Ừ, em thanh toán ở đây nhé."
+text = "Mì Gà Nấm, 15.000đ em nhé."
 
 [sub_resource type="Resource" id="Checkout3"]
 script = ExtResource("2_line")
 line_id = &"store_checkout_03"
-speaker = "Minh"
-speaker_id = &"minh"
-text = "Em gửi tiền ạ."
-
-[sub_resource type="Resource" id="Checkout4"]
-script = ExtResource("2_line")
-line_id = &"store_checkout_04"
 speaker = "Nhân viên"
 speaker_id = &"staff"
-text = "Cảm ơn em. Nước nóng ở gần bàn nhé."
+text = "Cảm ơn em. Nước nóng ở bên bàn kia nhé."
 
 [resource]
 script = ExtResource("1_sequence")
 dialogue_id = &"store_checkout"
-lines = Array[ExtResource("2_line")]([SubResource("Checkout1"), SubResource("Checkout2"), SubResource("Checkout3"), SubResource("Checkout4")])
+lines = Array[ExtResource("2_line")]([SubResource("Checkout1"), SubResource("Checkout2"), SubResource("Checkout3")])

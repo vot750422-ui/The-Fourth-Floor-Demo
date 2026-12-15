@@ -48,6 +48,7 @@ func _run() -> void:
 	await _test_audio_license_and_speaker_bgm()
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
+	await _test_ui_layering_and_text_fit()
 	await _test_live_npc_banter_all_four_twice()
 	await _test_directional_collisions_no_stuck()
 	await _test_full_e2e_demo_walkthrough()
@@ -264,6 +265,12 @@ func _test_replay_title_and_pause_safety() -> void:
 	var p_ui_src: String = FileAccess.get_file_as_string("res://scenes/ui/prologue_ui.tscn")
 	_chk(not p_ui_src.contains("desk_pov_until_then"), "PrologueUI no longer references legacy desk_pov_until_then")
 	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	# Check opening timeline first moments: POV active, PhoneButton hidden, no premature dialogue
+	_chk(story.get_node("PovLayer/RootControl").visible, "Opening starts directly inside Desk POV")
+	_chk(not story.get_node("UI/RootControl/PhoneButton").visible, "PhoneButton stays hidden during silent opening")
+	_chk(not dlg.is_active(), "No dialogue interrupts first moments of opening")
+	await _press_action("dialogue_advance", 0.65)
+	await _wait_sec(0.08)
 	var w: int = 0
 	while not dlg.is_active() and w < 60:
 		await _wait_sec(0.05)
@@ -275,14 +282,6 @@ func _test_replay_title_and_pause_safety() -> void:
 	await _wait_sec(0.08)
 	_chk(not self.paused and dlg.is_active(), "Unpausing preserves dialogue active state cleanly without lock")
 
-	# Advance into POV study and test Pause safety inside POV
-	for _i: int in range(6):
-		if dlg.is_active():
-			dlg.finish_typing()
-			await _press_action("dialogue_advance")
-		await _wait_sec(0.15)
-		if story.get_node("PovLayer/RootControl").visible:
-			break
 	if story.get_node("PovLayer/RootControl").visible:
 		await _press_action("pause")
 		await _wait_sec(0.06)
@@ -290,6 +289,14 @@ func _test_replay_title_and_pause_safety() -> void:
 		await _press_action("pause")
 		await _wait_sec(0.06)
 		_chk(not self.paused and story.get_node("PovLayer/RootControl").visible, "Unpausing preserves Study POV cleanly")
+
+	for _i: int in range(10):
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.12)
+		if story.get_node("Player").movement_enabled:
+			break
 
 	# Replay -> must keep child_count == 1 and clean progress
 	story.call("_restart_story")
@@ -304,6 +311,96 @@ func _test_replay_title_and_pause_safety() -> void:
 	_chk(sc.get_child_count() == 0 and main.get_node("MainMenu").visible, "Return to title frees session and shows MainMenu")
 	main.queue_free()
 	await _wait_sec(0.25)
+
+
+func _has_scroll_container(node: Node) -> bool:
+	if node is ScrollContainer:
+		return true
+	for ch: Node in node.get_children():
+		if _has_scroll_container(ch):
+			return true
+	return false
+
+
+func _test_ui_layering_and_text_fit() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	var orig_scale: float = float(gs.get("dialogue_font_scale"))
+	gs.seen_epilepsy_warning = true
+	gs.typewriter_enabled = false
+	gs.save_settings()
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox") as Control
+	var txt_lbl := dlg.get_node("Margin/Lines/Text") as Label
+	_chk(not _has_scroll_container(dlg), "DialogueBox has zero ScrollContainer descendants")
+
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
+	var player := story.get_node("Player") as CharacterBody2D
+	var g0: int = 0
+	while not player.movement_enabled and g0 < 120:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+		g0 += 1
+
+	# Test longest NPC line & both noodle price checkout quotes across normal (1.0) and large (1.55) font scales
+	var test_texts: Array[String] = [
+		"Mì Gà Nấm, 15.000đ em nhé.",
+		"Mì Cay Hải Sản, 18.000đ em nhé.",
+		"Cơm hộp cuối ngày mới dán tem vàng xong đó em, mua ăn tối là vừa.",
+		"Nhờ vậy chứ ngày mai còn tiết sớm, tuyệt đối không đụng vào cà phê đâu.",
+	]
+	for fscale: float in [1.0, 1.55]:
+		gs.set("dialogue_font_scale", fscale)
+		for sample: String in test_texts:
+			var seq := DialogueSequence.new()
+			seq.dialogue_id = &"fit_test"
+			var ln := DialogueLine.new()
+			ln.line_id = &"fit_01"
+			ln.speaker = "Nhân viên"
+			ln.speaker_id = &"staff"
+			ln.text = sample
+			seq.lines.append(ln)
+			dlg.call("start_dialogue", seq, null, true)
+			dlg.call("finish_typing")
+			await _wait_sec(0.03)
+			var req_h: float = txt_lbl.custom_minimum_size.y
+			var actual_h: float = txt_lbl.size.y
+			_chk(actual_h + 1.0 >= req_h and dlg.size.y >= actual_h + 14.0, "Dialogue fits cleanly without clipping at scale=%.2f (%s)" % [fscale, sample.left(18)])
+			_chk(dlg.position.x >= 0.0 and dlg.position.x + dlg.size.x <= 640.0, "Dialogue stays within viewport horizontally at scale=%.2f" % fscale)
+			dlg.call("cancel_optional_dialogue")
+			await _wait_sec(0.02)
+
+	gs.set("dialogue_font_scale", orig_scale)
+	gs.save_settings()
+
+	# Check StudyDesk (z=15), Chair (z=15), and WindowBarCounter footrest layering
+	var bar_counter := story.get_node("AreaContainer").get_child(0).get_node("Furnishings/WindowBarCounter")
+	var bar_body := bar_counter.get_node("NpcBarStudentBody") as CanvasItem
+	var bar_top := bar_counter.get_node("BarTopBeam") as CanvasItem
+	var bar_rail := bar_counter.get_node_or_null("BarFootrestRail") as CanvasItem
+	_chk(bar_rail != null and bar_rail.z_index > bar_body.z_index and bar_top.z_index > bar_body.z_index, "WindowBarCounter tabletop & footrest rail render cleanly in front of seated bar NPC body")
+
+	player.global_position = Vector2(484, 311)
+	await _wait_sec(0.04)
+	var z_desk_behind: int = player.z_index
+	player.global_position = Vector2(484, 325)
+	await _wait_sec(0.04)
+	var z_desk_front: int = player.z_index
+	_chk(z_desk_behind < 15 and z_desk_front > 15, "StudyDesk Y-sort renders desk in front behind (z=%d < 15) and player in front (z=%d > 15)" % [z_desk_behind, z_desk_front])
+
+	main.queue_free()
+	await _wait_sec(0.15)
 
 
 func _test_live_npc_banter_all_four_twice() -> void:
@@ -323,8 +420,10 @@ func _test_live_npc_banter_all_four_twice() -> void:
 	var story := main.get_node("SessionContainer").get_child(0)
 	var player := story.get_node("Player") as CharacterBody2D
 	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
-	var txt_lbl := dlg.get_node("Margin/Lines/Scroll/Text") as Label
+	var txt_lbl := dlg.get_node("Margin/Lines/Text") as Label
 
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
 	var g0: int = 0
 	while not player.movement_enabled and g0 < 240:
 		if dlg.is_active():
@@ -390,6 +489,8 @@ func _test_directional_collisions_no_stuck() -> void:
 	var story := main.get_node("SessionContainer").get_child(0)
 	var player := story.get_node("Player") as CharacterBody2D
 	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
 	var g0: int = 0
 	while not player.movement_enabled and g0 < 240:
 		if dlg.is_active():
@@ -452,6 +553,8 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	var progress := story.get_node("Progress") as PrologueProgress
 
 	# 1. Advance opening to free exploration
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
 	var guard: int = 0
 	while not player.movement_enabled and guard < 240:
 		if dlg.is_active():
