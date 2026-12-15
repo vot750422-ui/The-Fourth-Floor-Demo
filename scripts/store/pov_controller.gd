@@ -98,14 +98,14 @@ func hide_pov() -> void:
 		_ui.set_dialogue_bottom_mode(false)
 
 
-func start_eat_bite() -> void:
+func start_eat_bite(bite_idx: int = -1) -> void:
 	_eat_anim_playing = true
 	_eat_anim_timer = 0.0
 	if is_instance_valid(_eat_hint):
 		_eat_hint.hide()
 	var sm: Node = _get_sm()
 	if sm != null:
-		sm.call("play_slurp")
+		sm.call("play_slurp", bite_idx)
 
 
 func is_bite_playing() -> bool:

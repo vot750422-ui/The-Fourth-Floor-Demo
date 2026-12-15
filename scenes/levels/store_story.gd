@@ -4,8 +4,9 @@ extends StoreSessionBase
 
 const STORY_PATH: String = "res://scenes/levels/store_story.tscn"
 const STAND_TIME: float = 0.45
-const PACK_TIME: float = 1.20
-const POUR_HOLD_TIME: float = 1.90
+const PACK_TIME: float = 2.30
+const POUR_LID_DELAY: float = 0.42
+const POUR_HOLD_TIME: float = 1.75
 const POUR_GRACE_TIME: float = 0.14
 const REQUIRED_EAT_BITES: int = 5
 const MEAL_DARK_HOLD_TIME: float = 1.15
@@ -68,6 +69,10 @@ var _pour_active: bool = false
 var _pour_elapsed: float = 0.0
 var _pour_progress_val: float = 0.0
 var _pour_hold_test_override: bool = false
+var _lid_opened_this_pour: bool = false
+var _pour_lid_delay_left: float = 0.0
+var _pour_stream_started: bool = false
+var _pack_zip_played: bool = false
 var _pos_scan_left: float = 0.0
 
 @onready var _standing_sprite: AnimatedSprite2D = $Player/Visuals/Sprite2D
@@ -214,6 +219,9 @@ func _process(delta: float) -> void:
 	if _presentation == &"pack":
 		var fraction: float = clampf(_pose_elapsed / PACK_TIME, 0.0, 1.0)
 		_player.global_position = _stand_from.lerp(_stand_to, fraction)
+		if not _pack_zip_played and _pose_elapsed >= 0.42:
+			_pack_zip_played = true
+			_play_sfx(&"backpack_zip_close", -8.0, 1.0)
 	super._process(delta)
 
 
@@ -559,6 +567,7 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 				_player.play_stand_up()
 				_play_sfx(&"chair_scrape", -11.0, 1.0)
 			else:
+				_pack_zip_played = false
 				_play_sfx(&"chair_scrape", -13.0, 0.97)
 		PrologueSequence.STORE_PICKUP:
 			_presentation = &"pickup"
@@ -567,11 +576,18 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 			_presentation = &"checkout"
 		PrologueSequence.STORE_POUR:
 			_presentation = &"pour"
-			_props_ctrl.set_pour_stream_visible(true)
-			_play_sfx(&"cup_lid_open", -6.0)
-			var sm_pour: Node = get_node_or_null("/root/SoundManager")
-			if sm_pour != null:
-				sm_pour.call("start_water_pour")
+			_props_ctrl.set_pour_stream_visible(false)
+			_play_sfx(&"cup_lid_open", -9.0)
+			var tw_pour_cue := create_tween()
+			tw_pour_cue.tween_interval(POUR_LID_DELAY)
+			tw_pour_cue.tween_callback(func() -> void:
+				if _presentation != &"pour":
+					return
+				_props_ctrl.set_pour_stream_visible(true)
+				var sm_pour: Node = get_node_or_null("/root/SoundManager")
+				if sm_pour != null:
+					sm_pour.call("start_water_pour")
+			)
 		PrologueSequence.STORE_EAT:
 			_presentation = &"eat"
 			_player.global_position = _marker(&"EatSeat")
@@ -936,7 +952,7 @@ func _try_start_eat_bite() -> void:
 	if not _eat_active or _pov_ctrl.is_bite_playing() or _eat_bites_done >= REQUIRED_EAT_BITES:
 		return
 	_eat_bites_done += 1
-	_pov_ctrl.start_eat_bite()
+	_pov_ctrl.start_eat_bite(_eat_bites_done)
 	_anomalies.handle_eat_bite_departure(_eat_bites_done, _store_area, _pov_ctrl, _atmo)
 
 
@@ -1009,13 +1025,21 @@ func _start_interactive_pour() -> void:
 	_pose_elapsed = 0.0
 	_pour_active = true
 	_pour_elapsed = 0.0
-	_props_ctrl.set_pour_stream_visible(true)
 	_pour_bar.value = _pour_progress_val * 100.0
 	_pour_hud.show()
-	_play_sfx(&"cup_lid_open", -6.0)
-	var sm: Node = get_node_or_null("/root/SoundManager")
-	if sm != null:
-		sm.call("start_water_pour")
+	if not _lid_opened_this_pour:
+		_lid_opened_this_pour = true
+		_pour_lid_delay_left = POUR_LID_DELAY
+		_pour_stream_started = false
+		_props_ctrl.set_pour_stream_visible(false)
+		_play_sfx(&"cup_lid_open", -9.0, randf_range(0.98, 1.02))
+	else:
+		_pour_lid_delay_left = 0.0
+		_pour_stream_started = true
+		_props_ctrl.set_pour_stream_visible(true)
+		var sm: Node = get_node_or_null("/root/SoundManager")
+		if sm != null:
+			sm.call("start_water_pour")
 	_refresh_noodle_cup()
 
 
@@ -1030,7 +1054,16 @@ func _process_interactive_pour(delta: float) -> void:
 	if not holding and _pour_elapsed >= POUR_GRACE_TIME:
 		_cancel_incomplete_pour()
 		return
-	if holding:
+	if _pour_lid_delay_left > 0.0:
+		_pour_lid_delay_left = maxf(0.0, _pour_lid_delay_left - delta)
+		if _pour_lid_delay_left <= 0.0 and not _pour_stream_started:
+			_pour_stream_started = true
+			_props_ctrl.set_pour_stream_visible(true)
+			var sm_start: Node = get_node_or_null("/root/SoundManager")
+			if sm_start != null:
+				sm_start.call("start_water_pour")
+		return
+	if holding and _pour_stream_started:
 		_pour_progress_val = minf(1.0, _pour_progress_val + delta / POUR_HOLD_TIME)
 		_pour_bar.value = _pour_progress_val * 100.0
 		var sm: Node = get_node_or_null("/root/SoundManager")
@@ -1038,6 +1071,9 @@ func _process_interactive_pour(delta: float) -> void:
 			sm.call("set_water_pour_progress", _pour_progress_val)
 	if _pour_progress_val >= 1.0:
 		_pour_active = false
+		_lid_opened_this_pour = false
+		_pour_stream_started = false
+		_pour_lid_delay_left = 0.0
 		_pour_hud.hide()
 		_props_ctrl.set_pour_stream_visible(false)
 		_pour_progress_val = 0.0
@@ -1051,6 +1087,8 @@ func _process_interactive_pour(delta: float) -> void:
 func _cancel_incomplete_pour() -> void:
 	_progress.pour_outcome = &"stopped_once"
 	_pour_active = false
+	_pour_stream_started = false
+	_pour_lid_delay_left = 0.0
 	_pour_hud.hide()
 	_props_ctrl.set_pour_stream_visible(false)
 	var sm: Node = get_node_or_null("/root/SoundManager")
@@ -1078,6 +1116,10 @@ func _restart_story() -> void:
 	_pour_active = false
 	_pour_elapsed = 0.0
 	_pour_progress_val = 0.0
+	_lid_opened_this_pour = false
+	_pour_lid_delay_left = 0.0
+	_pour_stream_started = false
+	_pack_zip_played = false
 	_pos_scan_left = 0.0
 	if is_instance_valid(_noodle_picker):
 		_noodle_picker.hide()

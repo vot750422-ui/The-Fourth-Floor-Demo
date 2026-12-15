@@ -13,6 +13,11 @@ const BGM_DRONE_PATH := "res://assets/audio/bgm/bgm_title_drone.ogg"
 const FOOTSTEP_KEYS: Array[StringName] = [
 	&"footstep_01", &"footstep_02", &"footstep_03", &"footstep_04", &"footstep_05"
 ]
+const SLURP_KEYS: Array[StringName] = [
+	&"noodle_slurp_01", &"noodle_slurp_02", &"noodle_slurp_03", &"noodle_slurp_04", &"noodle_slurp_05"
+]
+const SLURP_BITE_DBS: Array[float] = [-10.5, -9.5, -8.5, -8.0, -9.5]
+const SLURP_BITE_PITCHES: Array[float] = [0.98, 0.99, 1.00, 1.01, 0.98]
 
 const SFX_PATHS := {
 	&"footstep_01": "res://assets/audio/sfx/sfx_footstep_01.wav",
@@ -33,7 +38,11 @@ const SFX_PATHS := {
 	&"water_pour": "res://assets/audio/sfx/sfx_water_pour.wav",
 	&"noodle_slurp_01": "res://assets/audio/sfx/sfx_noodle_slurp_01.wav",
 	&"noodle_slurp_02": "res://assets/audio/sfx/sfx_noodle_slurp_02.wav",
+	&"noodle_slurp_03": "res://assets/audio/sfx/sfx_noodle_slurp_03.wav",
+	&"noodle_slurp_04": "res://assets/audio/sfx/sfx_noodle_slurp_04.wav",
+	&"noodle_slurp_05": "res://assets/audio/sfx/sfx_noodle_slurp_05.wav",
 	&"cup_set_down": "res://assets/audio/sfx/sfx_cup_set_down.wav",
+	&"backpack_zip_close": "res://assets/audio/sfx/sfx_backpack_zip_close.wav",
 	&"phone_vibrate": "res://assets/audio/sfx/sfx_phone_vibrate.wav",
 	&"phone_unlock": "res://assets/audio/sfx/sfx_phone_unlock.wav",
 	&"ui_hover": "res://assets/audio/sfx/sfx_ui_hover.wav",
@@ -69,6 +78,7 @@ var _pool_cursor: int = 0
 var _tweens: Dictionary = {}
 var _speaker_duck_db: float = 0.0
 var _speaker_duck_tween: Tween
+var _last_slurp_idx: int = -1
 var _exiting_store: bool = false
 var _amb_clock: float = 0.0
 
@@ -110,12 +120,16 @@ func _ready() -> void:
 	_pour_player = AudioStreamPlayer.new()
 	_pour_player.name = "WaterPourLoop"
 	_pour_player.bus = &"SFX"
-	_pour_player.volume_db = -6.0
+	_pour_player.volume_db = -11.0
 	var pour_st: AudioStream = load(SFX_PATHS[&"water_pour"]) as AudioStream
 	if pour_st is AudioStreamWAV:
-		(pour_st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
-		(pour_st as AudioStreamWAV).loop_begin = 4000
-		(pour_st as AudioStreamWAV).loop_end = 90000
+		var pour_wav := pour_st as AudioStreamWAV
+		var bps: int = 2 if pour_wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+		var ch: int = 2 if pour_wav.stereo else 1
+		var total_samples: int = int(pour_wav.data.size() / maxi(1, bps * ch))
+		pour_wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		pour_wav.loop_begin = mini(2205, maxi(0, total_samples / 8))
+		pour_wav.loop_end = maxi(pour_wav.loop_begin + 1000, total_samples - 2205)
 	_pour_player.stream = pour_st
 	add_child(_pour_player)
 
@@ -313,9 +327,23 @@ func play_footstep(speed_ratio: float = 1.0) -> void:
 	play_sfx(StringName("footstep_0%d" % idx), -10.5, clampf(0.94 + speed_ratio * 0.06, 0.85, 1.15))
 
 
-func play_slurp() -> void:
-	var key: StringName = &"noodle_slurp_01" if randi() % 2 == 0 else &"noodle_slurp_02"
-	play_sfx(key, -3.5, randf_range(0.96, 1.05))
+func play_slurp(bite_idx: int = -1) -> StringName:
+	var idx: int = -1
+	var vol_db: float = -9.0
+	var pitch: float = randf_range(0.97, 1.03)
+	if bite_idx >= 1 and bite_idx <= SLURP_KEYS.size():
+		idx = bite_idx - 1
+		vol_db = SLURP_BITE_DBS[idx]
+		pitch = clampf(SLURP_BITE_PITCHES[idx] + randf_range(-0.015, 0.015), 0.97, 1.03)
+	else:
+		idx = randi_range(0, SLURP_KEYS.size() - 1)
+		if SLURP_KEYS.size() > 1 and idx == _last_slurp_idx:
+			idx = (idx + 1) % SLURP_KEYS.size()
+		vol_db = -9.0 + randf_range(-1.5, 1.5)
+	_last_slurp_idx = idx
+	var key: StringName = SLURP_KEYS[idx]
+	play_sfx(key, vol_db, pitch)
+	return key
 
 
 func play_type_blip(speaker_id: StringName) -> void:
@@ -357,15 +385,41 @@ func play_ui_select() -> void:
 	play_sfx(&"ui_select", -7.0, 1.0)
 
 
+func get_water_pour_loop_info() -> Dictionary:
+	if _pour_player == null or not (_pour_player.stream is AudioStreamWAV):
+		return {"valid": false, "loop_begin": 0, "loop_end": 0, "total_samples": 0}
+	var wav := _pour_player.stream as AudioStreamWAV
+	var bps: int = 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+	var ch: int = 2 if wav.stereo else 1
+	var total_samples: int = int(wav.data.size() / maxi(1, bps * ch))
+	return {
+		"loop_begin": wav.loop_begin,
+		"loop_end": wav.loop_end,
+		"total_samples": total_samples,
+		"valid": wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_begin > 0 and wav.loop_begin < wav.loop_end and wav.loop_end < total_samples,
+	}
+
+
 func start_water_pour() -> void:
-	if _pour_player != null and _pour_player.stream != null and not _pour_player.playing:
-		_pour_player.pitch_scale = 0.94
+	if _pour_player == null or _pour_player.stream == null:
+		return
+	if _tweens.has(_pour_player):
+		var old_tw: Tween = _tweens[_pour_player] as Tween
+		if is_instance_valid(old_tw):
+			old_tw.kill()
+	_pour_player.pitch_scale = 0.96
+	_pour_player.volume_db = -40.0
+	if not _pour_player.playing:
 		_pour_player.play()
+	var tw: Tween = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_pour_player, "volume_db", -11.0, 0.10)
+	_tweens[_pour_player] = tw
 
 
 func set_water_pour_progress(p: float) -> void:
 	if _pour_player != null and _pour_player.playing:
-		_pour_player.pitch_scale = lerpf(0.92, 1.14, clampf(p, 0.0, 1.0))
+		_pour_player.pitch_scale = lerpf(0.96, 1.06, clampf(p, 0.0, 1.0))
 
 
 func play_door_chime(chime_db: float = -10.0, slide_db: float = -14.0, slide_delay_sec: float = 0.05) -> void:
@@ -419,8 +473,17 @@ func stop_pen_write(fade_out: float = 0.20) -> void:
 
 
 func stop_water_pour() -> void:
-	if _pour_player != null and _pour_player.playing:
-		_pour_player.stop()
+	if _pour_player == null or not _pour_player.playing:
+		return
+	if _tweens.has(_pour_player):
+		var old_tw: Tween = _tweens[_pour_player] as Tween
+		if is_instance_valid(old_tw):
+			old_tw.kill()
+	var tw: Tween = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_pour_player, "volume_db", -60.0, 0.13)
+	tw.tween_callback(_pour_player.stop)
+	_tweens[_pour_player] = tw
 
 
 func shutdown_streams() -> void:
