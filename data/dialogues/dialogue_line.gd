@@ -10,3 +10,6 @@ enum LineType { SPOKEN, THOUGHT, NOTICE }
 @export_multiline var text: String = ""
 @export var line_type: LineType = LineType.SPOKEN
 @export var silent_typewriter: bool = false
+@export var pause_before: float = 0.0
+@export var speed_mult: float = 1.0
+@export var shake_intensity: float = 0.0

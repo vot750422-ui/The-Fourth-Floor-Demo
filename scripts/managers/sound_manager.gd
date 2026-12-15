@@ -67,6 +67,7 @@ var _sfx_streams: Dictionary = {}
 var _pool_cursor: int = 0
 var _tweens: Dictionary = {}
 var _exiting_store: bool = false
+var _amb_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -176,20 +177,61 @@ func start_store_ambience(fade_sec: float = 0.9) -> void:
 		_fade_player(_amb_players[key], float(AMB_TARGET_DB[key]), fade_sec, true)
 
 
-func update_store_listener_x(player_x: float, is_eating: bool = false) -> void:
+func update_store_listener_x(player_x: float, is_eating: bool = false, delta: float = 0.016) -> void:
+	_amb_clock += delta
 	if _exiting_store or not is_instance_valid(_speaker_player) or not _speaker_player.playing:
 		return
 	var active_tw: Tween = _tweens.get(_speaker_player, null) as Tween
 	if is_instance_valid(active_tw) and active_tw.is_running():
 		return
-	var exit_t: float = clampf((player_x - 1340.0) / 210.0, 0.0, 1.0)
+
+	# Organic slow breathing across coprime periods so 14-18s ambience loops don't feel static
+	var breath_a: float = 0.65 * sin(_amb_clock * TAU / 19.0)
+	var breath_b: float = 0.70 * sin(_amb_clock * TAU / 29.0 + 1.1)
+	var breath_c: float = 0.65 * sin(_amb_clock * TAU / 37.0 + 2.3)
+
+	var exit_t: float = clampf((player_x - 1020.0) / 480.0, 0.0, 1.0)
+	var cooler_t: float = 1.0 - clampf(absf(player_x - 850.0) / 480.0, 0.0, 1.0)
+	var study_t: float = 1.0 - clampf(absf(player_x - 360.0) / 600.0, 0.0, 1.0)
+
 	var eat_duck: float = -3.5 if is_eating else 0.0
-	var spk_target: float = lerpf(SPEAKER_BASE_DB + eat_duck, -28.0, exit_t)
+	var spk_target: float = lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t)
 	_speaker_player.volume_db = lerpf(_speaker_player.volume_db, spk_target, 0.18)
+
+	var fridge_p: AudioStreamPlayer = _amb_players.get(&"fridge", null) as AudioStreamPlayer
+	if is_instance_valid(fridge_p) and fridge_p.playing:
+		var fr_target: float = lerpf(-25.0, -12.5, cooler_t) + breath_a
+		fridge_p.volume_db = lerpf(fridge_p.volume_db, fr_target, 0.18)
+
+	var fl_p: AudioStreamPlayer = _amb_players.get(&"fluorescent", null) as AudioStreamPlayer
+	if is_instance_valid(fl_p) and fl_p.playing:
+		var fl_target: float = lerpf(-22.5, -19.5, cooler_t) + breath_b * 0.6
+		fl_p.volume_db = lerpf(fl_p.volume_db, fl_target, 0.18)
+
+	var ac_p: AudioStreamPlayer = _amb_players.get(&"ac", null) as AudioStreamPlayer
+	if is_instance_valid(ac_p) and ac_p.playing:
+		var ac_target: float = lerpf(-22.5, -19.0, study_t) + breath_c * 0.7
+		ac_p.volume_db = lerpf(ac_p.volume_db, ac_target, 0.18)
+
 	var street_p: AudioStreamPlayer = _amb_players.get(&"street", null) as AudioStreamPlayer
 	if is_instance_valid(street_p) and street_p.playing:
-		var st_target: float = lerpf(float(AMB_TARGET_DB[&"street"]), -14.5, exit_t)
+		var st_target: float = lerpf(-26.0, -13.5, exit_t) + breath_b * 0.5
 		street_p.volume_db = lerpf(street_p.volume_db, st_target, 0.18)
+
+
+func get_spatial_mix_snapshot() -> Dictionary:
+	return {
+		"speaker_db": get_speaker_music_volume_db(),
+		"fridge_db": _get_amb_db(&"fridge"),
+		"fluorescent_db": _get_amb_db(&"fluorescent"),
+		"ac_db": _get_amb_db(&"ac"),
+		"street_db": _get_amb_db(&"street"),
+	}
+
+
+func _get_amb_db(key: StringName) -> float:
+	var p: AudioStreamPlayer = _amb_players.get(key, null) as AudioStreamPlayer
+	return -60.0 if not is_instance_valid(p) else p.volume_db
 
 
 func fade_out_store_exit() -> void:
@@ -266,25 +308,34 @@ func play_slurp() -> void:
 
 
 func play_type_blip(speaker_id: StringName) -> void:
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null and not bool(gs.get("typewriter_sfx_enabled")):
+		return
 	var key: StringName = &"type_minh"
 	var pitch: float = 1.0
+	var base_db: float = -22.0
 	match speaker_id:
 		&"staff":
 			key = &"type_staff"
-			pitch = 0.98
+			pitch = 0.96
+			base_db = -21.0
 		&"cooler_girl":
 			key = &"type_staff"
-			pitch = 1.24
+			pitch = 1.22
+			base_db = -22.5
 		&"backpack_guy":
 			key = &"type_minh"
-			pitch = 0.78
+			pitch = 0.76
+			base_db = -21.5
 		&"bar_student":
 			key = &"type_minh"
-			pitch = 0.90
+			pitch = 0.89
+			base_db = -22.5
 		_:
 			key = &"type_minh"
 			pitch = 1.0
-	play_sfx(key, -15.5, pitch + randf_range(-0.03, 0.03))
+			base_db = -23.0
+	play_sfx(key, base_db, pitch + randf_range(-0.025, 0.025))
 
 
 func play_ui_hover() -> void:

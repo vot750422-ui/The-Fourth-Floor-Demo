@@ -64,6 +64,7 @@ func _run() -> void:
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
 	await _test_backlog_auto_advance_and_checkpoint()
+	await _test_phase3_walk_camera_spatial_audio_typewriter_sfx()
 	await _test_ui_layering_and_text_fit()
 	await _test_live_npc_banter_all_four_twice()
 	await _test_directional_collisions_no_stuck()
@@ -79,7 +80,8 @@ func _run() -> void:
 	var sm_end := root.get_node_or_null("SoundManager")
 	if sm_end != null and sm_end.has_method("shutdown_streams"):
 		sm_end.call("shutdown_streams")
-	for _k: int in range(3):
+	OS.delay_msec(80)
+	for _k: int in range(4):
 		await process_frame
 	print("=== SUMMARY checks=%d fails=%d ===" % [_checks, _fails])
 	quit(0 if _fails == 0 else 1)
@@ -444,6 +446,72 @@ func _test_backlog_auto_advance_and_checkpoint() -> void:
 	CheckpointManager.clear_checkpoint()
 
 
+func _test_phase3_walk_camera_spatial_audio_typewriter_sfx() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.typewriter_enabled = false
+	gs.set("typewriter_sfx_enabled", false)
+	gs.save_settings()
+	gs.load_settings()
+	_chk(not bool(gs.get("typewriter_sfx_enabled")), "Settings round-trip restored typewriter_sfx_enabled=false")
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var cam := story.get_node("Camera2D") as Camera2D
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
+	while not player.movement_enabled:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+
+	# Walk hold speed ramp (96 -> 126 px/s) & camera look-ahead smoothing
+	player.global_position = Vector2(540, 329)
+	story.call("snap_camera_to_player")
+	await _wait_sec(0.05)
+	var spd0: float = float(player.call("get_current_target_speed"))
+	await _press_action("move_right", 1.35)
+	var spd1: float = float(player.call("get_current_target_speed"))
+	await _wait_sec(0.35)
+	_chk(spd0 <= 100.0 and spd1 > spd0 + 10.0, "Walking speed ramps gently on hold (%.1f -> %.1f px/s)" % [spd0, spd1])
+	_chk(cam.position.x > player.position.x + 8.0, "Smooth camera settles gently ahead of walking direction (cam=%.1f player=%.1f)" % [cam.position.x, player.position.x])
+
+	# Spatial audio 3 zones: Study (350), Coolers (850), Exit (1500)
+	var sm := root.get_node_or_null("SoundManager")
+	_chk(sm != null, "SoundManager present for spatial mix check")
+	if sm != null:
+		sm.call("start_store_ambience", 0.2)
+		await _wait_sec(0.25)
+		for _i: int in range(25):
+			sm.call("update_store_listener_x", 350.0, false, 0.03)
+		var mix_study: Dictionary = sm.call("get_spatial_mix_snapshot")
+		for _i: int in range(25):
+			sm.call("update_store_listener_x", 850.0, false, 0.03)
+		var mix_cool: Dictionary = sm.call("get_spatial_mix_snapshot")
+		for _i: int in range(25):
+			sm.call("update_store_listener_x", 1500.0, false, 0.03)
+		var mix_exit: Dictionary = sm.call("get_spatial_mix_snapshot")
+		print("SPATIAL_MIX study=%s cool=%s exit=%s" % [mix_study, mix_cool, mix_exit])
+		_chk(float(mix_cool["fridge_db"]) > float(mix_study["fridge_db"]) + 5.0 and float(mix_cool["fridge_db"]) > float(mix_exit["fridge_db"]) + 5.0, "Fridge hum peaks cleanly at Coolers zone")
+		_chk(float(mix_exit["street_db"]) > float(mix_study["street_db"]) + 5.0, "Street night rises cleanly at Checkout/Exit door")
+		_chk(float(mix_exit["speaker_db"]) < float(mix_study["speaker_db"]) - 5.0, "Speaker lo-fi recedes cleanly near Exit door")
+
+	gs.set("typewriter_sfx_enabled", true)
+	gs.save_settings()
+	await _cleanup_node(main)
+	CheckpointManager.clear_checkpoint()
+
+
 func _has_scroll_container(node: Node) -> bool:
 	if node is ScrollContainer:
 		return true
@@ -648,6 +716,7 @@ func _test_directional_collisions_no_stuck() -> void:
 		var sp: Vector2 = t[1]
 		var act: String = t[2]
 		var min_d: float = float(t[3])
+		player.velocity = Vector2.ZERO
 		player.global_position = sp
 		await _wait_sec(0.05)
 		await _press_action(act, 0.35)

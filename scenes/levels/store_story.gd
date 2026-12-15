@@ -187,7 +187,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_player):
 		var sm_lis: Node = get_node_or_null("/root/SoundManager")
 		if sm_lis != null and sm_lis.has_method("update_store_listener_x"):
-			sm_lis.call("update_store_listener_x", _player.global_position.x, _eat_active)
+			sm_lis.call("update_store_listener_x", _player.global_position.x, _eat_active, delta)
 	if _router.is_explore() and is_instance_valid(_player):
 		_anomalies.check_crossing_beats(_player.global_position.x, _progress, _store_area)
 	if _pour_active or _presentation == &"pour":
@@ -372,6 +372,7 @@ func apply_checkpoint(data: Dictionary) -> void:
 	_props_ctrl.reset_standing_visual()
 	_standing_sprite.play(&"idle_right")
 	_player.global_position = Vector2(float(data.get("player_x", 544.0)), float(data.get("player_y", 329.0)))
+	snap_camera_to_player()
 	if _progress.has_completed(PrologueProgress.STORE_EATEN):
 		_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, false)
 		if _atmo != null and _atmo.has_method("set_night_stage"):

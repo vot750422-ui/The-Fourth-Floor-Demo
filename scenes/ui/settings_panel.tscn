@@ -139,6 +139,22 @@ min_value = 24.0
 max_value = 50.0
 value = 34.0
 
+[node name="TypeSfx" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/TypeSfx"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Âm chữ thoại"
+
+[node name="Toggle" type="CheckButton" parent="Scroll/Rows/TypeSfx"]
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+button_pressed = true
+text = "Bật"
+
 [node name="AutoAdvance" type="HBoxContainer" parent="Scroll/Rows"]
 layout_mode = 2
 

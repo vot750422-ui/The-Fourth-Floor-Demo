@@ -26,6 +26,10 @@ var _char_accum: float = 0.0
 var _total_chars: int = 0
 var _last_blip_char: int = -1
 var _auto_advance_timer: float = 0.0
+var _pre_pause_left: float = 0.0
+var _speed_mult: float = 1.0
+var _shake_intensity: float = 0.0
+var _shake_clock: float = 0.0
 var _current_speaker_id: StringName = &"minh"
 var _current_silent: bool = false
 var _npc_entry: NpcChatEntry = null
@@ -64,8 +68,10 @@ static func reset_session_hints() -> void:
 func _process(delta: float) -> void:
 	if not is_active():
 		return
-	if _typing:
-		var speed: float = _get_typewriter_speed()
+	if _pre_pause_left > 0.0:
+		_pre_pause_left = maxf(0.0, _pre_pause_left - delta)
+	elif _typing:
+		var speed: float = _get_typewriter_speed() * _speed_mult
 		_char_accum += delta * speed
 		var next_count: int = mini(int(_char_accum), _total_chars)
 		if next_count > _text.visible_characters:
@@ -89,6 +95,9 @@ func _process(delta: float) -> void:
 			advance()
 			return
 	_update_position()
+	if _shake_intensity > 0.05 and _typing:
+		_shake_clock += delta
+		position.x += roundf(sin(_shake_clock * 46.0) * minf(_shake_intensity, 1.5))
 
 
 func _draw() -> void:
@@ -331,6 +340,10 @@ func _show_line() -> void:
 	_char_accum = 0.0
 	_last_blip_char = -1
 	_auto_advance_timer = 0.0
+	_pre_pause_left = maxf(0.0, float(line.pause_before))
+	_speed_mult = clampf(float(line.speed_mult), 0.35, 2.2)
+	_shake_intensity = maxf(0.0, float(line.shake_intensity))
+	_shake_clock = 0.0
 	if _is_typewriter_enabled() and _total_chars > 0:
 		_typing = true
 		_text.visible_characters = 0
@@ -482,6 +495,9 @@ func _make_blip_wav(freq: float, dur: float) -> AudioStreamWAV:
 
 
 func _play_type_blip() -> void:
+	var gs: Node = _get_settings()
+	if gs != null and not bool(gs.get("typewriter_sfx_enabled")):
+		return
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null and sm.has_method("play_type_blip"):
 		sm.call("play_type_blip", _current_speaker_id)

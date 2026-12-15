@@ -12,6 +12,8 @@ signal replay_requested
 var _focused_target: Interactable
 var _router: SessionInputRouter = SessionInputRouter.new()
 var _interactions: SessionInteractionLog = SessionInteractionLog.new()
+var _cam_x: float = 0.0
+var _cam_initialized: bool = false
 
 @onready var _player: CharacterBody2D = $Player
 @onready var _camera: Camera2D = $Camera2D
@@ -47,12 +49,35 @@ func _ready() -> void:
 		push_error("Không khởi tạo được khu vực cửa hàng.")
 	if is_instance_valid(_transition.current_area) and _transition.current_area.area_id == &"store":
 		_player.planar_movement_enabled = true
+	snap_camera_to_player()
 	PrototypeDisplay.fit_window_to_screen(get_window())
 
 
-func _process(_delta: float) -> void:
-	if not _router.is_transition():
-		_camera.position.x = roundf(_player.position.x)
+func snap_camera_to_player() -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_camera):
+		return
+	_cam_x = clampf(_player.position.x, float(_camera.limit_left) + 320.0, float(_camera.limit_right) - 320.0)
+	_cam_initialized = true
+	_camera.position.x = roundf(_cam_x)
+
+
+func _process(delta: float) -> void:
+	if not _router.is_transition() and is_instance_valid(_player) and is_instance_valid(_camera):
+		if not _cam_initialized:
+			snap_camera_to_player()
+		var look_offset: float = 0.0
+		if _player.facing_dir == &"right":
+			var p_vis := _player.get_node_or_null("Visuals") as Node2D
+			look_offset = -22.0 if (p_vis != null and p_vis.scale.x < 0.0) else 22.0
+		var focus_pull: float = 0.0
+		if _router.is_explore() and is_instance_valid(_focused_target):
+			focus_pull = clampf(_focused_target.global_position.x - _player.global_position.x, -48.0, 48.0) * (14.0 / 48.0)
+		var min_c: float = float(_camera.limit_left) + 320.0
+		var max_c: float = float(_camera.limit_right) - 320.0
+		var target_cam_x: float = clampf(_player.position.x + look_offset + focus_pull, min_c, max_c)
+		var alpha: float = 1.0 - exp(-6.0 * clampf(delta, 0.0, 0.1))
+		_cam_x = lerpf(_cam_x, target_cam_x, alpha)
+		_camera.position.x = roundf(_cam_x)
 	if is_instance_valid(_player):
 		if _player.planar_movement_enabled:
 			_player.z_index = clampi(int(round(_player.position.y)) - 300, 1, 80)
