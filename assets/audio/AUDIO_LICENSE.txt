@@ -1,11 +1,9 @@
 THE FOURTH FLOOR — AUDIO LICENSE & ATTRIBUTION LOG
 ===================================================
 
-Every audio file shipped in `assets/audio/` is either Public Domain (CC0 1.0)
-from verified third-party packs, project-composed CC0 1.0, or a clearly labeled
-procedural CC0 1.0 placeholder (for ambient recordings that require a manual
-Freesound login). Only CC0 1.0 assets are included (no Attribution-NonCommercial,
-Sampling+, or unverified files).
+Audio assets shipped in `assets/audio/` use verified Public Domain (CC0 1.0),
+Creative Commons Attribution (CC BY 4.0), or ZapSplat Standard License
+(attribution included below and in the Main Menu Credits modal).
 
 Bus routing (`default_bus_layout.tres`):
 - Master -> game master slider
@@ -27,16 +25,14 @@ Bus routing (`default_bus_layout.tres`):
 -------------------------------------------------------------------------------
 2. AMBIENCE LOOPS (PROCEDURAL PLACEHOLDERS PENDING FREESOUND RECORDINGS)
 -------------------------------------------------------------------------------
-Note: Freesound raw recordings require an authenticated user account to download.
-Until real field recordings are manually downloaded by the developer, these 4 files
-remain seamless procedural CC0 1.0 placeholders:
+Note: Unchanged from baseline demo; procedural seamless CC0 1.0 loops:
 - ambience/amb_ac_air.ogg           | Procedural placeholder | Team The Fourth Floor | CC0 1.0
 - ambience/amb_fluorescent_buzz.ogg | Procedural placeholder | Team The Fourth Floor | CC0 1.0
 - ambience/amb_fridge_hum.ogg       | Procedural placeholder | Team The Fourth Floor | CC0 1.0
 - ambience/amb_street_night.ogg     | Procedural placeholder | Team The Fourth Floor | CC0 1.0
 
 -------------------------------------------------------------------------------
-3. THIRD-PARTY CC0 FOLEY & UI PACKS (CONVERTED FROM ORIGINAL .OGG)
+3. THIRD-PARTY CC0 FOLEY & UI PACKS (UNCHANGED BASELINE SFX)
 -------------------------------------------------------------------------------
 Pack A — Kenney Interface Sounds (v1.0)
 - Author: Kenney (https://www.kenney.nl)
@@ -47,7 +43,6 @@ Pack A — Kenney Interface Sounds (v1.0)
   * sfx/sfx_phone_unlock.wav  <- Audio/switch_001.ogg
   * sfx/sfx_interact_ok.wav   <- Audio/confirmation_002.ogg
   * sfx/sfx_interact_fail.wav <- Audio/error_004.ogg
-  * sfx/sfx_door_chime.wav    <- Audio/confirmation_003.ogg (soft store door chime)
 
 Pack B — Kenney RPG Audio
 - Author: Kenney Vleugels (https://www.kenney.nl)
@@ -60,31 +55,95 @@ Pack B — Kenney RPG Audio
   * sfx/sfx_footstep_05.wav   <- Audio/footstep04.ogg
   * sfx/sfx_page_turn.wav     <- Audio/bookFlip1.ogg
   * sfx/sfx_cash_coins.wav    <- Audio/handleCoins.ogg
-  * sfx/sfx_cup_set_down.wav  <- Audio/bookPlace1.ogg (low-passed soft paper cup thud)
+  * sfx/sfx_cup_set_down.wav  <- Audio/bookPlace1.ogg
 
 Pack C — OpenGameArt "100 CC0 SFX"
 - Author: rubberduck
 - Source URL: https://opengameart.org/content/100-cc0-sfx
 - License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
-  * sfx/sfx_cup_lid_open.wav  <- paper_01.ogg
   * sfx/sfx_cup_pickup.wav    <- dishes_01.ogg
   * sfx/sfx_door_slide.wav    <- door_open.ogg
   * sfx/sfx_receipt_print.wav <- machine_01.ogg
 
 -------------------------------------------------------------------------------
-4. PROJECT ELECTRONIC & PROCEDURAL SFX
+4. PROJECT ELECTRONIC & RESERVED SFX (REMAINING BASELINE FILES)
 -------------------------------------------------------------------------------
-- sfx/sfx_barcode_beep.wav    | Project electronic tone | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_phone_vibrate.wav   | Project electronic buzz | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_type_minh.wav       | Project UI voice blip   | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_type_staff.wav      | Project UI voice blip   | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_npc_scroll.wav      | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_chair_scrape.wav    | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_pen_write.wav       | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_water_pour.wav      | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_noodle_slurp_01.wav | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_noodle_slurp_02.wav | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_stomach_rumble.wav    | Procedural placeholder  | Team The Fourth Floor | CC0 1.0
-- sfx/sfx_water_drip.wav      | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
-- sfx/sfx_fluorescent_pop.wav | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
-- sfx/sfx_elevator_ding.wav   | Unused in store demo (reserved CC0 placeholder) | CC0 1.0
+- sfx/sfx_npc_scroll.wav      | Procedural phone scroll | Team The Fourth Floor | CC0 1.0
+- sfx/sfx_water_drip.wav      | Unused in store demo (reserved CC0) | CC0 1.0
+- sfx/sfx_fluorescent_pop.wav | Unused in store demo (reserved CC0) | CC0 1.0
+- sfx/sfx_elevator_ding.wav   | Unused in store demo (reserved CC0) | CC0 1.0
+
+-------------------------------------------------------------------------------
+5. VERIFIED FIELD & FOLEY RECORDINGS (SOUND V5)
+-------------------------------------------------------------------------------
+All 9 convenience store gameplay SFX below replaced the earlier procedural
+placeholders and are exported as 44.1 kHz, 16-bit PCM WAV with DC removal,
+sine fades, and -5.0..-4.0 dBFS peak normalization:
+
+1. Door Chime — sfx/sfx_door_chime.wav (2.880s, stereo, peak -4.00 dBFS)
+   * Original: "Convenience Store Door Chime" (632225__zebragrrl__convenience-store-door-chime-32bit-48khz-stereo.wav)
+   * Author: zebragrrl | Based on "Door Chime 3" by Taira Komori
+   * URL: https://freesound.org/people/zebragrrl/sounds/632225/
+   * License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+   * Cut & Edits: 0.040s..2.920s (retains natural chime + reverb tail); 48->44.1 kHz 16-bit PCM, fade 5/30ms.
+
+2. Stomach Rumble — sfx/sfx_stomach_rumble.wav (1.530s, mono, peak -4.50 dBFS)
+   * Original: "Growling stomach, stomach rumbles" (447911__breviceps__growling-stomach-stomach-rumbles.wav)
+   * Author: Breviceps
+   * URL: https://freesound.org/people/Breviceps/sounds/447911/
+   * License: CC0 1.0 Universal
+   * Cut & Edits: 0.350s..1.880s; stereo->mono mixdown, fade 25/30ms.
+
+3. Noodle Slurp (5 clean single-person variants) —
+   sfx/sfx_noodle_slurp_01.wav..05.wav (mono, 44.1 kHz 16-bit)
+   * Original: "slur-slurp" (382576__macdaddyno1__slur-slurp.mp3)
+   * Author: macdaddyno1
+   * URL: https://freesound.org/people/macdaddyno1/sounds/382576/
+   * License: CC0 1.0 Universal
+   * Cuts & Edits (speech & utensil clinks excluded):
+     - _01 (0.450s, -5.00 dBFS): 9.150s..9.600s, fade 12/20ms
+     - _02 (0.570s, -4.50 dBFS): 7.880s..8.450s, fade 12/20ms
+     - _03 (0.600s, -4.00 dBFS): 2.020s..2.620s, fade 12/20ms
+     - _04 (0.780s, -4.00 dBFS): 4.780s..5.560s, fade 12/25ms
+     - _05 (0.460s, -4.50 dBFS): 3.460s..3.920s, fade 15/20ms
+
+4. Barcode Scanner Beep — sfx/sfx_barcode_beep.wav (0.240s, mono, peak -4.50 dBFS)
+   * Original: "barcode scanner beep" (883510__qvantor__barcode-scanner-beep.wav)
+   * Author: Qvantor
+   * URL: https://freesound.org/people/Qvantor/sounds/883510/
+   * License: CC0 1.0 Universal
+   * Cut & Edits: 0.000s..0.240s (trimmed silence tail); 48->44.1 kHz mono 16-bit, fade 5/15ms.
+
+5. Foil Cup Lid Peel — sfx/sfx_cup_lid_open.wav (0.500s, mono, peak -4.50 dBFS)
+   * Original: "food_yoghurt_pot_lid_peel_open.mp3"
+   * Source: ZapSplat — https://www.zapsplat.com/music/yoghurt-pot-lid-peel-open/?registration_redirect=1&item_id=2850
+   * License: ZapSplat Standard License (Sound effects obtained from https://www.zapsplat.com)
+   * Cut & Edits: 0.220s..0.720s (foil edge lift + crisp unseal peel); mono 44.1 kHz 16-bit, fade 8/15ms.
+
+6. Hot Water Pour Loop — sfx/sfx_water_pour.wav (1.880s / 82908 samples, mono, peak -4.50 dBFS)
+   * Original: "zapsplat_household_hot_water_pour_from_kettle_into_mug_tea_or_coffee_001_76515.mp3"
+   * Source: ZapSplat — https://www.zapsplat.com/music/hot-water-pour-from-kettle-into-mug-1/
+   * License: ZapSplat Standard License (Sound effects obtained from https://www.zapsplat.com)
+   * Cut & Edits: 1.220s..3.250s continuous pour stream; 0.25s equal-power cos/sin loop crossfade; 50ms lead-in/out; loop points 2205..80703.
+
+7. Notebook Pencil Writing — sfx/sfx_pen_write.wav (5.300s, mono, peak -5.00 dBFS)
+   * Original: "Writing with pencil 2" (376705__fthgurdy__writing-with-pencil-2.wav)
+   * Author: fthgurdy
+   * URL: https://freesound.org/people/fthgurdy/sounds/376705/
+   * License: CC0 1.0 Universal
+   * Cut & Edits: 4.050s..9.350s (continuous passage w/ brief pause); mono, -3 dB high-shelf above 5.5 kHz, fade 30/30ms.
+
+8. Backpack Zipper Close — sfx/sfx_backpack_zip_close.wav (0.820s, stereo, peak -4.00 dBFS)
+   * Original: "Sonic_Soundfx_household_backpack_bag_zip_close_shut_3.mp3"
+   * Source: ZapSplat — https://www.zapsplat.com/music/bag-backpack-zipper-close-version-3/
+   * License: ZapSplat Standard License (Sound effects obtained from https://www.zapsplat.com)
+   * Cut & Edits: 1.340s..2.160s (brief fabric rub + crisp zip shut); stereo 44.1 kHz 16-bit, fade 10/20ms.
+
+9. Tall Stool Chair Scrape — sfx/sfx_chair_scrape.wav (0.530s, stereo, peak -4.00 dBFS)
+   * Original: "zapsplat_household_furniture_chair_tall_stool_quick_short_scrape_drag_on_tiled_floor_007_79447.mp3"
+   * Source: ZapSplat — https://www.zapsplat.com/music/chair-tall-stool-quick-short-scrape-drag-on-tiled-floor-7/
+   * License: ZapSplat Standard License (Sound effects obtained from https://www.zapsplat.com)
+   * Cut & Edits: 0.160s..0.690s (core tile drag, harsh tail removed); stereo 44.1 kHz 16-bit, fade 8/20ms.
