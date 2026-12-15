@@ -889,9 +889,30 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	await _wait_sec(0.06)
 	_chk(not self.paused and story.call("is_eating_active"), "Unpause resumes mid-eat cleanly")
 
-	for _b: int in range(5):
+	var ff_pov := story.get_node("PovLayer/RootControl/NpcFreshFoodCustomerPov") as Sprite2D
+	var cl_pov := story.get_node("PovLayer/RootControl/NpcCoolerCustomerPov") as Sprite2D
+	_chk(ff_pov.visible and cl_pov.visible, "E2E Eat starts with both POV customers visible at coolers")
+
+	await _press_action("interact", 0.08)
+	await _wait_sec(0.28)
+	_chk(ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS1 and ff_pov.visible, "Bite #1 moves FreshFood male to Blue #1 aisle spot")
+	await _wait_sec(1.62)
+
+	await _press_action("interact", 0.08)
+	await _wait_sec(0.28)
+	_chk(cl_pov.texture == AnomalyController.TEX_COOLER_POS1 and cl_pov.visible, "Bite #2 moves Cooler girl to Red #1 right-shelf spot")
+	await _wait_sec(1.62)
+	_chk(ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS2 and ff_pov.visible and ff_pov.modulate.a > 0.9, "Delay after Bite #2 moves FreshFood male to Blue #2 center aisle")
+
+	await _press_action("interact", 0.08)
+	await _wait_sec(0.28)
+	_chk(cl_pov.texture == AnomalyController.TEX_COOLER_POS2 and cl_pov.visible and cl_pov.modulate.a > 0.9, "Bite #3 moves Cooler girl to Red #2 center aisle")
+	await _wait_sec(1.62)
+
+	for _b: int in range(2):
 		await _press_action("interact", 0.08)
 		await _wait_sec(1.9)
+	_chk(not ff_pov.visible and not cl_pov.visible, "Both POV customers faded out before 5-bite meal finishes")
 	var pw: int = 0
 	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 360:
 		if dlg.is_active():

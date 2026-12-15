@@ -907,6 +907,7 @@ func _start_interactive_eat() -> void:
 	_measured_timings["eat_start_sec"] = _game_clock
 	_player.global_position = _marker(&"EatSeat")
 	_set_seated(true)
+	_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, true)
 	_pov_ctrl.show_pov(&"eat", _progress.selected_noodle_flavor, true)
 	_refresh_noodle_cup()
 	_pov_ctrl.set_bite_hint_visible(true)

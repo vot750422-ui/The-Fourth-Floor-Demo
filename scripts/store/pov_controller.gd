@@ -23,6 +23,8 @@ var _chicken_overlay: Sprite2D
 var _phone_2217_hand: Sprite2D
 var _npc_cooler: Sprite2D
 var _npc_freshfood: Sprite2D
+var _cooler_default_tex: Texture2D
+var _freshfood_default_tex: Texture2D
 var _flicker: ColorRect
 var _eat_hint: Label
 var _ui: PrologueUI
@@ -46,6 +48,10 @@ func bind(pov_root: Control, ui_layer: PrologueUI) -> void:
 	_phone_2217_hand = pov_root.get_node("Phone2217HandPov")
 	_npc_cooler = pov_root.get_node("NpcCoolerCustomerPov")
 	_npc_freshfood = pov_root.get_node("NpcFreshFoodCustomerPov")
+	if is_instance_valid(_npc_cooler):
+		_cooler_default_tex = _npc_cooler.texture
+	if is_instance_valid(_npc_freshfood):
+		_freshfood_default_tex = _npc_freshfood.texture
 	_flicker = pov_root.get_node("CoolerFlicker")
 	_eat_hint = pov_root.get_node("EatBiteHint")
 
@@ -121,13 +127,39 @@ func set_bite_hint_visible(vis: bool) -> void:
 		_eat_hint.visible = vis
 
 
+func get_customer_sprite(which: StringName) -> Sprite2D:
+	return _npc_freshfood if which == &"freshfood" else (_npc_cooler if which == &"cooler" else null)
+
+
+func set_customer_pose(which: StringName, tex: Texture2D, pos: Vector2, hframes_count: int = 3) -> void:
+	var spr: Sprite2D = get_customer_sprite(which)
+	if not is_instance_valid(spr) or tex == null:
+		return
+	spr.texture = tex
+	spr.hframes = hframes_count
+	spr.frame = 0
+	spr.position = pos
+	spr.scale = Vector2(0.33333334, 0.33333334)
+
+
 func set_customers_visible(show_customers: bool) -> void:
 	if is_instance_valid(_npc_cooler):
+		if _cooler_default_tex != null:
+			_npc_cooler.texture = _cooler_default_tex
+		_npc_cooler.hframes = 3
+		_npc_cooler.frame = 0
 		_npc_cooler.position = Vector2(100.666664, 31.333334)
+		_npc_cooler.scale = Vector2(0.33333334, 0.33333334)
 		_npc_cooler.visible = show_customers
 		_npc_cooler.modulate.a = 1.0 if show_customers else 0.0
 	if is_instance_valid(_npc_freshfood):
+		if _freshfood_default_tex != null:
+			_npc_freshfood.texture = _freshfood_default_tex
+		_freshfood_default_tex = _npc_freshfood.texture
+		_npc_freshfood.hframes = 3
+		_npc_freshfood.frame = 0
 		_npc_freshfood.position = Vector2(172.66667, 30.0)
+		_npc_freshfood.scale = Vector2(0.33333334, 0.33333334)
 		_npc_freshfood.visible = show_customers
 		_npc_freshfood.modulate.a = 1.0 if show_customers else 0.0
 
@@ -146,10 +178,10 @@ func process_ambient(pose_elapsed: float, study_writing: bool) -> void:
 				sm.call("play_sfx", &"pen_write", -11.0, randf_range(0.92, 1.08))
 	if is_instance_valid(_phone_2217_hand) and _phone_2217_hand.visible:
 		_phone_2217_hand.frame = int(pose_elapsed / PHONE_2217_BREATH_TIME) % 2
-	if is_instance_valid(_npc_cooler) and _npc_cooler.visible:
+	if is_instance_valid(_npc_cooler) and _npc_cooler.visible and _npc_cooler.hframes >= 3:
 		var npc_t: float = fposmod(pose_elapsed, 5.6)
 		_npc_cooler.frame = 0 if npc_t < 1.30 else (1 if npc_t < 2.25 else (0 if npc_t < 3.25 else (2 if npc_t < 4.55 else 0)))
-	if is_instance_valid(_npc_freshfood) and _npc_freshfood.visible:
+	if is_instance_valid(_npc_freshfood) and _npc_freshfood.visible and _npc_freshfood.hframes >= 3:
 		var ff_t: float = fposmod(pose_elapsed + 2.4, 6.4)
 		_npc_freshfood.frame = 0 if ff_t < 1.60 else (1 if ff_t < 2.65 else (0 if ff_t < 3.70 else (2 if ff_t < 5.20 else 0)))
 	if is_instance_valid(_flicker):
