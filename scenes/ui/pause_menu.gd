@@ -39,6 +39,14 @@ func _ready() -> void:
 		_type_toggle.toggled.connect(_on_typewriter_toggled)
 	if is_instance_valid(_type_speed):
 		_type_speed.value_changed.connect(_on_typewriter_speed_changed)
+	for btn: BaseButton in [
+			_menu.get_node("Resume"), _menu.get_node("Settings"), _menu.get_node("Title"),
+			_settings.get_node("Back"), _confirm.get_node("Cancel"), _confirm.get_node("Accept"),
+			_display_mode, _type_toggle]:
+		if is_instance_valid(btn):
+			btn.mouse_entered.connect(_play_hover)
+			btn.focus_entered.connect(_play_hover)
+			btn.pressed.connect(_play_select)
 
 
 func _input(event: InputEvent) -> void:
@@ -180,3 +188,15 @@ func _apply_display_mode(index: int) -> void:
 
 func _on_title_confirmed() -> void:
 	title_requested.emit()
+
+
+func _play_hover() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_hover")
+
+
+func _play_select() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_select")

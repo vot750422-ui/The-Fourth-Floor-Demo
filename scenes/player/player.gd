@@ -17,6 +17,7 @@ var idle_holding_enabled: bool = false
 @onready var _foot_shape: CollisionShape2D = $FootShape
 
 var _planar_shapes_active: bool = false
+var _last_walk_step_frame: int = -1
 
 
 func _physics_process(delta: float) -> void:
@@ -62,7 +63,15 @@ func _physics_process(delta: float) -> void:
 			return
 		if not velocity.is_zero_approx():
 			_sprite.play(&"walk_right")
+			if _sprite.frame in [1, 4] and _sprite.frame != _last_walk_step_frame:
+				_last_walk_step_frame = _sprite.frame
+				var sm: Node = get_node_or_null("/root/SoundManager")
+				if sm != null:
+					sm.call("play_footstep", clampf(velocity.length() / maxf(move_speed, 1.0), 0.7, 1.3))
+			elif _sprite.frame not in [1, 4]:
+				_last_walk_step_frame = -1
 		else:
+			_last_walk_step_frame = -1
 			_sprite.play(&"idle_holding" if idle_holding_enabled else &"idle_right")
 
 

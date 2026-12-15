@@ -78,8 +78,14 @@ func flash_prompt() -> void:
 
 func interact() -> bool:
 	if not can_interact():
+		var sm_fail: Node = get_node_or_null("/root/SoundManager")
+		if sm_fail != null:
+			sm_fail.call("play_sfx", &"interact_fail")
 		return false
 	flash_prompt()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_sfx", &"interact_ok")
 	interacted.emit(interaction_id)
 	return true
 

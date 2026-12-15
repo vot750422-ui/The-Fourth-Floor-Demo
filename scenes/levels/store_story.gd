@@ -42,6 +42,8 @@ var _pov_mode: StringName = &"off"
 var _meal_dark_hold_left: float = 0.0
 var _phone_table_lit_timer: float = 0.0
 var _examine_counts: Dictionary[StringName, int] = {}
+var _last_pen_sfx_t: float = -10.0
+var _last_slurp_cycle: int = -1
 
 @onready var _standing_sprite: AnimatedSprite2D = $Player/Visuals/Sprite2D
 @onready var _seated_pose: Node2D = $Player/Visuals/SeatedPose
@@ -96,6 +98,9 @@ func _ready() -> void:
 	_set_seated(true)
 	set_study_pose(&"sit_study")
 	_refresh_store()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("start_store_ambience")
 	_play_dialogue(PrologueSequence.STORE_STUDY, study_dialogue)
 
 
@@ -114,7 +119,11 @@ func _process(delta: float) -> void:
 		if _phone_table_lit_timer <= 0.0:
 			_set_pov_mode(&"after_eat_phone_lit")
 	if _presentation == &"study" and _study_sprite.visible:
-		_study_sprite.texture = STUDY_WRITE2_TEX if (_study_writing and int(_pose_elapsed * 3.8) % 2 == 1) else STUDY_IDLE_TEX
+		var write_tick: bool = _study_writing and int(_pose_elapsed * 3.8) % 2 == 1
+		_study_sprite.texture = STUDY_WRITE2_TEX if write_tick else STUDY_IDLE_TEX
+		if write_tick and _pose_elapsed - _last_pen_sfx_t >= 0.65:
+			_last_pen_sfx_t = _pose_elapsed
+			_play_sfx(&"pen_write", -11.0, randf_range(0.92, 1.08))
 	if _pov.visible:
 		if is_instance_valid(_pov_hand) and _pov_hand.visible:
 			_pov_hand.position = POV_HAND_BASE
@@ -163,6 +172,12 @@ func _process(delta: float) -> void:
 			_pov_flicker.color.a = flicker_alpha
 	if _presentation == &"eat":
 		_arm.position.y = roundf(sin(_pose_elapsed * 6.0) * 2.0)
+		var eat_cycle_idx: int = int(floor(_pose_elapsed / EAT_CYCLE_TIME))
+		if eat_cycle_idx != _last_slurp_cycle:
+			_last_slurp_cycle = eat_cycle_idx
+			var sm_slurp: Node = get_node_or_null("/root/SoundManager")
+			if sm_slurp != null:
+				sm_slurp.call("play_slurp")
 	if _presentation == &"pour":
 		_pour_stream.modulate.a = 0.65 + sin(_pose_elapsed * 8.0) * 0.25
 	if _presentation == &"stand":
@@ -269,15 +284,24 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 				_standing_sprite.position = STANDING_SPRITE_POSITION + Vector2(
 					STAND_UP_TARGET_OFFSET.x, 0)
 				_player.play_stand_up()
+				_play_sfx(&"chair_scrape", -6.0)
+			else:
+				_play_sfx(&"chair_scrape", -8.0)
 		PrologueSequence.STORE_PICKUP:
 			_presentation = &"pickup"
+			_play_sfx(&"cup_pickup", -5.0)
 		PrologueSequence.STORE_CHECKOUT:
 			_presentation = &"checkout"
 		PrologueSequence.STORE_POUR:
 			_presentation = &"pour"
 			_pour_stream.show()
+			_play_sfx(&"cup_lid_open", -6.0)
+			var sm_pour: Node = get_node_or_null("/root/SoundManager")
+			if sm_pour != null:
+				sm_pour.call("start_water_pour")
 		PrologueSequence.STORE_EAT:
 			_presentation = &"eat"
+			_last_slurp_cycle = -1
 			_player.global_position = _marker(&"EatSeat")
 			_set_seated(true)
 			_set_pov_high_res_scaling(true)
@@ -314,10 +338,18 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 		_ui.set_dialogue_anchor(_staff_anchor)
 	else:
 		_ui.set_dialogue_anchor(_player.get_node("DialogueAnchor"))
+	if _active_story_sequence == PrologueSequence.STORE_CHECKOUT:
+		if line.line_id == &"store_checkout_02":
+			_play_sfx(&"barcode_beep", -5.0)
+		elif line.line_id == &"store_checkout_03":
+			_play_sfx(&"cash_coins", -5.0)
+		elif line.line_id == &"store_checkout_04":
+			_play_sfx(&"receipt_print", -5.0)
 	if _active_story_sequence == PrologueSequence.STORE_DEPARTURE \
 			and line.line_id == &"store_departure_phone":
 		_phone_table_lit_timer = 0.0
 		_clock.hide()
+		_play_sfx(&"phone_unlock", -5.0)
 		_set_pov_mode(&"phone_2217")
 
 
@@ -345,10 +377,14 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 		PrologueSequence.STORE_CHECKOUT:
 			_commit_and_release(PrologueProgress.STORE_PAID)
 		PrologueSequence.STORE_POUR:
+			var sm_stop_pour: Node = get_node_or_null("/root/SoundManager")
+			if sm_stop_pour != null:
+				sm_stop_pour.call("stop_water_pour")
 			_commit_and_release(PrologueProgress.STORE_PREPARED)
 		PrologueSequence.STORE_EAT:
 			_presentation = &""
 			_pose_note.hide()
+			_play_sfx(&"cup_set_down", -4.0)
 			_start_fade(&"meal_out", true)
 		PrologueSequence.STORE_DEPARTURE:
 			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
@@ -381,6 +417,7 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 				_set_pov_high_res_scaling(true)
 				_set_pov_mode(&"study")
 				_pov.show()
+				_play_sfx(&"page_turn", -7.0)
 				_ui.set_dialogue_bottom_mode(true)
 				_start_fade(&"pov_enter_in", false)
 		&"pov_enter_in":
@@ -402,6 +439,9 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 			if faded_out:
 				_set_late_night_customers_visible(false)
 				_set_pov_mode(&"after_eat")
+				var sm_drop: Node = get_node_or_null("/root/SoundManager")
+				if sm_drop != null:
+					sm_drop.call("drop_fridge_hum", 1.2)
 				_meal_dark_hold_left = MEAL_DARK_HOLD_TIME
 		&"meal_in":
 			if not faded_out:
@@ -410,6 +450,7 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 					_fail_story("Chưa đủ điều kiện kết thúc bữa ăn.")
 					return
 				_phone_table_lit_timer = PHONE_TABLE_LIT_DELAY
+				_play_sfx(&"phone_vibrate", -5.0)
 				_play_dialogue(PrologueSequence.STORE_DEPARTURE, departure_dialogue)
 		&"demo_end_out":
 			if faded_out:
@@ -468,6 +509,8 @@ func _on_interaction_requested(target: Interactable) -> void:
 			if not _progress.complete_step(PrologueProgress.STORE_EXITED):
 				_fail_story("Không thể ghi nhận việc rời cửa hàng.")
 				return
+			_play_sfx(&"door_chime", -4.0)
+			_play_sfx(&"door_slide", -4.0)
 			_start_fade(&"demo_end_out", true)
 
 
@@ -546,7 +589,16 @@ func _fail_story(reason: String) -> void:
 
 
 func _exit_tree() -> void:
+	var sm_exit: Node = get_node_or_null("/root/SoundManager")
+	if sm_exit != null:
+		sm_exit.call("stop_all_ambience")
 	_set_pov_high_res_scaling(false)
+
+
+func _play_sfx(sfx_name: StringName, volume_db: float = -4.0, pitch: float = 1.0) -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_sfx", sfx_name, volume_db, pitch)
 
 
 func _set_late_night_customers_visible(show_customers: bool) -> void:
@@ -747,6 +799,9 @@ func _restart_story() -> void:
 	_examine_counts.clear()
 	_ui.hide_thought_bark()
 	_set_pov_mode(&"off")
+	var sm_rst: Node = get_node_or_null("/root/SoundManager")
+	if sm_rst != null:
+		sm_rst.call("stop_water_pour")
 	_sequence.cancel()
 	_transition.cancel()
 	_pause_menu.shutdown()
