@@ -194,11 +194,11 @@ func _build_store_profiles() -> void:
 	var g1 := _mk_entry("girl_intro_1", &"cooler_girl", &"store", s_none, s_prep, &"", &"", 0, [
 		_mk_line("gl_1a", "Cô gái tủ nước", &"cooler_girl", "À... xin lỗi, theo cậu tối muộn thế này nên uống nước suối hay trà ô long cho đỡ ngấy nhỉ?"),
 	])
-	g1.choice_a_label = "Nước suối cho dễ ngủ"
+	g1.choice_a_label = "Nước suối cho dễ ngủ."
 	g1.choice_a_lines = [
 		_mk_line("gl_1a_res", "Cô gái tủ nước", &"cooler_girl", "Ừ nhỉ, uống trà khuya quá lát lại khó ngủ. Cảm ơn cậu nhé."),
 	]
-	g1.choice_b_label = "Trà ô long đỡ ngán"
+	g1.choice_b_label = "Trà ô long đỡ ngán hơn."
 	g1.choice_b_lines = [
 		_mk_line("gl_1b_res", "Cô gái tủ nước", &"cooler_girl", "Nghe hợp lý phết, đồ không đường tối ăn kèm lại đỡ ngán hơn."),
 	]
@@ -267,11 +267,11 @@ func _build_store_profiles() -> void:
 		_mk_line("br_1a", "Cậu tai nghe", &"bar_student", "...Hả? À, xin lỗi, mình đang đeo tai nghe nên không để ý."),
 		_mk_line("br_1b", "Cậu tai nghe", &"bar_student", "Mình bật list nhạc không lời nghe cho đỡ buồn ngủ thôi."),
 	])
-	b1.choice_a_label = "Nhạc nhẹ hợp ca khuya"
+	b1.choice_a_label = "Nhạc nhẹ hợp ca khuya đấy."
 	b1.choice_a_lines = [
 		_mk_line("br_1a_res", "Cậu tai nghe", &"bar_student", "Ừ, nghe đều đều đỡ bị phân tâm hơn tiếng xe ngoài đường."),
 	]
-	b1.choice_b_label = "Thôi không làm phiền cậu"
+	b1.choice_b_label = "Ừ, thôi mình không làm phiền."
 	b1.choice_b_lines = [
 		_mk_line("br_1b_res", "Cậu tai nghe", &"bar_student", "Không sao đâu, giờ khuya tiệm yên tĩnh mà."),
 	]

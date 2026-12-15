@@ -47,6 +47,7 @@ const SFX_PATHS := {
 	&"phone_unlock": "res://assets/audio/sfx/sfx_phone_unlock.wav",
 	&"ui_hover": "res://assets/audio/sfx/sfx_ui_hover.wav",
 	&"ui_select": "res://assets/audio/sfx/sfx_ui_select.wav",
+	&"ui_cancel": "res://assets/audio/sfx/sfx_ui_cancel.wav",
 	&"interact_ok": "res://assets/audio/sfx/sfx_interact_ok.wav",
 	&"interact_fail": "res://assets/audio/sfx/sfx_interact_fail.wav",
 	&"npc_scroll": "res://assets/audio/sfx/sfx_npc_scroll.wav",
@@ -405,11 +406,19 @@ func play_type_blip(speaker_id: StringName) -> void:
 
 
 func play_ui_hover() -> void:
-	play_sfx(&"ui_hover", -10.0, 1.0)
+	play_sfx(&"ui_hover", -14.5, 1.00)
 
 
 func play_ui_select() -> void:
-	play_sfx(&"ui_select", -7.0, 1.0)
+	play_sfx(&"ui_select", -11.5, 0.97)
+
+
+func play_ui_cancel() -> void:
+	play_sfx(&"ui_cancel", -13.0, 0.94)
+
+
+func play_interact_object() -> void:
+	play_sfx(&"interact_ok", -11.5, randf_range(0.97, 1.03))
 
 
 func get_water_pour_loop_info() -> Dictionary:

@@ -40,8 +40,9 @@ Pack A — Kenney Interface Sounds (v1.0)
 - License: CC0 1.0 Universal (copy at `assets/audio/licenses/Kenney_Interface_Sounds_License.txt`)
   * sfx/sfx_ui_hover.wav      <- Audio/click_002.ogg
   * sfx/sfx_ui_select.wav     <- Audio/select_002.ogg
+  * sfx/sfx_ui_cancel.wav     <- derived from Audio/select_002.ogg (0.78x pitch, 2.1 kHz LPF, 35ms soft decay)
   * sfx/sfx_phone_unlock.wav  <- Audio/switch_001.ogg
-  * sfx/sfx_interact_ok.wav   <- Audio/confirmation_002.ogg
+  * sfx/sfx_interact_ok.wav   <- derived from Audio/select_002.ogg (2.6 kHz LPF, 45ms soft tactile tick)
   * sfx/sfx_interact_fail.wav <- Audio/error_004.ogg
 
 Pack B — Kenney RPG Audio

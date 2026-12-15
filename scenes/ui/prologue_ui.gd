@@ -306,7 +306,7 @@ func open_backlog(from_pause: bool = false) -> bool:
 func close_backlog() -> void:
 	if not is_backlog_open():
 		return
-	_play_select()
+	_play_cancel()
 	remove_from_group(&"backlog_open")
 	_backlog_layer.hide()
 	var was_pause: bool = _backlog_opened_from_pause
@@ -370,7 +370,7 @@ func _input(event: InputEvent) -> void:
 func close_phone() -> void:
 	if get_tree().paused or not is_modal_open():
 		return
-	_play_select()
+	_play_cancel()
 	remove_from_group(&"diegetic_phone_open")
 	_modal_host.hide()
 	panel_closed.emit(&"phone")
@@ -414,3 +414,9 @@ func _play_select() -> void:
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
 		sm.call("play_ui_select")
+
+
+func _play_cancel() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_cancel" if sm.has_method("play_ui_cancel") else "play_ui_select")

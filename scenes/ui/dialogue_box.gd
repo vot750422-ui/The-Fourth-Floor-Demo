@@ -1,6 +1,6 @@
 class_name DialogueBox
 extends PanelContainer
-## Cinematic subtitle & staff bubble dialogue presenter with typewriter & subtle typing sound.
+## Traditional pixel-RPG bottom dialogue presenter with typewriter, breath blips & floating choices.
 
 signal dialogue_finished(dialogue_id: StringName)
 signal line_changed(line: DialogueLine)
@@ -11,16 +11,12 @@ enum PresentationMode { SPOKEN_BAR, THOUGHT_FLOAT, STAFF_BUBBLE, POV_SUBTITLE, B
 @export var thought_style: StyleBox
 @export var pov_sub_style: StyleBox
 
-static var _first_hint_shown: bool = false
-
 var _sequence: DialogueSequence
 var _playback_mode: DialogueSequence.PlaybackMode = DialogueSequence.PlaybackMode.INTERACTIVE
 var _line_index: int = -1
 var _anchor: Node2D
 var _bottom_mode: bool = false
 var _mode: PresentationMode = PresentationMode.SPOKEN_BAR
-var _bubble_below: bool = false
-var _tail_x: float = 100.0
 
 var _typing: bool = false
 var _char_accum: float = 0.0
@@ -35,6 +31,7 @@ var _line_hold_extra: float = 0.0
 var _speed_mult: float = 1.0
 var _shake_intensity: float = 0.0
 var _shake_clock: float = 0.0
+var _blink_t: float = 0.0
 var _current_speaker_id: StringName = &"minh"
 var _current_silent: bool = false
 var _npc_entry: NpcChatEntry = null
@@ -42,6 +39,8 @@ var _choice_resolved: bool = false
 var _optional_flavor: bool = false
 var _window_focused: bool = true
 var _empty_style := StyleBoxEmpty.new()
+var _choice_a_raw: String = ""
+var _choice_b_raw: String = ""
 
 var _blip_player: AudioStreamPlayer
 var _blip_fallback: AudioStream
@@ -51,24 +50,34 @@ var _blip_fallback: AudioStream
 @onready var _speaker: Label = $Margin/Lines/Heading/Speaker
 @onready var _counter: Label = $Margin/Lines/Heading/Counter
 @onready var _text: Label = $Margin/Lines/Text
-@onready var _choice_box: VBoxContainer = $Margin/Lines/ChoiceBox
-@onready var _choice_a: Button = $Margin/Lines/ChoiceBox/ChoiceA
-@onready var _choice_b: Button = $Margin/Lines/ChoiceBox/ChoiceB
+@onready var _choice_panel: PanelContainer = $ChoicePanel
+@onready var _choice_box: VBoxContainer = $ChoicePanel/Margin/ChoiceBox
+@onready var _choice_a: Button = $ChoicePanel/Margin/ChoiceBox/ChoiceA
+@onready var _choice_b: Button = $ChoicePanel/Margin/ChoiceBox/ChoiceB
 @onready var _hint: Label = $Margin/Lines/Hint
 
 
 func _ready() -> void:
 	hide()
 	_counter.hide()
-	_choice_box.hide()
+	_hint.hide()
+	_choice_panel.hide()
 	_choice_a.pressed.connect(_pick_choice.bind(0))
 	_choice_b.pressed.connect(_pick_choice.bind(1))
+	for btn: Button in [_choice_a, _choice_b]:
+		btn.mouse_entered.connect(_on_choice_mouse_entered.bind(btn))
+		btn.focus_entered.connect(_on_choice_focused)
+		btn.focus_exited.connect(_refresh_choice_cursors)
 	gui_input.connect(_on_gui_input)
+	visibility_changed.connect(func() -> void:
+		if not visible and is_instance_valid(_choice_panel):
+			_choice_panel.hide()
+	)
 	_init_blip_audio()
 
 
 static func reset_session_hints() -> void:
-	_first_hint_shown = false
+	pass
 
 
 func _notification(what: int) -> void:
@@ -76,6 +85,21 @@ func _notification(what: int) -> void:
 		_window_focused = false
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_window_focused = true
+
+
+func _input(event: InputEvent) -> void:
+	if not is_active() or not has_active_choices() or get_tree().paused:
+		return
+	if event.is_echo():
+		return
+	if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+		get_viewport().set_input_as_handled()
+		if _choice_a.visible and not _choice_a.has_focus():
+			_choice_a.grab_focus()
+	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+		get_viewport().set_input_as_handled()
+		if _choice_b.visible and not _choice_b.has_focus():
+			_choice_b.grab_focus()
 
 
 func _process(delta: float) -> void:
@@ -117,6 +141,7 @@ func _process(delta: float) -> void:
 			_typing = false
 			_text.visible_characters = -1
 			_auto_advance_timer = 0.0
+			_blink_t = 0.0
 			_maybe_show_choices()
 			queue_redraw()
 	elif not has_active_choices() and (_playback_mode != DialogueSequence.PlaybackMode.INTERACTIVE or _is_auto_advance_enabled()):
@@ -126,6 +151,9 @@ func _process(delta: float) -> void:
 			_auto_advance_timer = 0.0
 			_advance_internal()
 			return
+	if not _typing and not has_active_choices() and not is_cinematic_mode():
+		_blink_t += delta
+		queue_redraw()
 	_update_position()
 	if _shake_intensity > 0.05 and _typing:
 		_shake_clock += delta
@@ -135,22 +163,13 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if not is_active():
 		return
-	if _mode == PresentationMode.STAFF_BUBBLE:
-		var edge_y: float = 0.0 if _bubble_below else size.y
-		var direction: float = -1.0 if _bubble_below else 1.0
-		var tip := Vector2(_tail_x, edge_y + direction * 7.0)
-		var base_l := Vector2(_tail_x - 5.0, edge_y - direction * 1.0)
-		var base_r := Vector2(_tail_x + 5.0, edge_y - direction * 1.0)
-		draw_colored_polygon(PackedVector2Array([base_l, base_r, tip]), Color(0.016, 0.028, 0.048, 0.94))
-		var border_col := Color(0.36, 0.72, 0.84, 0.92)
-		draw_line(Vector2(_tail_x - 5.0, edge_y), tip, border_col, 1.0)
-		draw_line(Vector2(_tail_x + 5.0, edge_y), tip, border_col, 1.0)
 	if not _typing and not has_active_choices() and not is_cinematic_mode() and _mode in [PresentationMode.STAFF_BUBBLE, PresentationMode.SPOKEN_BAR]:
+		var pulse_a: float = 0.42 + 0.48 * (0.5 + 0.5 * sin(_blink_t * 5.0))
 		var cx: float = size.x - 10.0
 		var cy: float = size.y - 7.0
 		draw_colored_polygon(
 			PackedVector2Array([Vector2(cx - 3.0, cy - 2.0), Vector2(cx + 3.0, cy - 2.0), Vector2(cx, cy + 2.0)]),
-			Color(0.58, 0.90, 0.96, 0.88)
+			Color(0.60, 0.90, 0.98, pulse_a)
 		)
 
 
@@ -188,7 +207,7 @@ func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, 
 		add_to_group(&"optional_npc_banter")
 	else:
 		remove_from_group(&"optional_npc_banter")
-	_choice_box.hide()
+	_choice_panel.hide()
 	_show_line()
 	show()
 	_update_position()
@@ -196,7 +215,11 @@ func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, 
 
 
 func has_active_choices() -> bool:
-	return is_instance_valid(_choice_box) and _choice_box.visible
+	return is_instance_valid(_choice_panel) and _choice_panel.visible
+
+
+func get_choice_button(idx: int) -> Button:
+	return _choice_a if idx == 0 else _choice_b
 
 
 func is_active() -> bool:
@@ -212,6 +235,7 @@ func finish_typing() -> void:
 		return
 	_typing = false
 	_text.visible_characters = -1
+	_blink_t = 0.0
 	_maybe_show_choices()
 
 
@@ -225,6 +249,8 @@ func get_playback_mode() -> DialogueSequence.PlaybackMode:
 
 func force_close_dialogue() -> void:
 	if not is_active():
+		if is_instance_valid(_choice_panel):
+			_choice_panel.hide()
 		return
 	_clear_dialogue_state()
 	hide()
@@ -280,8 +306,8 @@ func _clear_dialogue_state() -> void:
 	_npc_entry = null
 	_choice_resolved = false
 	_optional_flavor = false
-	if is_instance_valid(_choice_box):
-		_choice_box.hide()
+	if is_instance_valid(_choice_panel):
+		_choice_panel.hide()
 	if is_in_group(&"optional_npc_banter"):
 		remove_from_group(&"optional_npc_banter")
 
@@ -291,19 +317,40 @@ func _maybe_show_choices() -> void:
 		return
 	if _line_index != _sequence.lines.size() - 1:
 		return
-	_choice_a.text = "1. " + _npc_entry.choice_a_label
-	_choice_b.text = "2. " + _npc_entry.choice_b_label
-	_choice_b.visible = not _npc_entry.choice_b_label.is_empty()
-	_choice_box.show()
+	_choice_a_raw = _npc_entry.choice_a_label
+	_choice_b_raw = _npc_entry.choice_b_label
+	_choice_b.visible = not _choice_b_raw.is_empty()
+	_choice_panel.show()
 	_choice_a.grab_focus()
+	_refresh_choice_cursors()
 	_update_position()
+
+
+func _on_choice_mouse_entered(btn: Button) -> void:
+	if has_active_choices() and not btn.has_focus():
+		btn.grab_focus()
+
+
+func _on_choice_focused() -> void:
+	_refresh_choice_cursors()
+	if has_active_choices():
+		var sm: Node = get_node_or_null("/root/SoundManager")
+		if sm != null:
+			sm.call("play_ui_hover")
+
+
+func _refresh_choice_cursors() -> void:
+	if is_instance_valid(_choice_a):
+		_choice_a.text = ("▸ " if _choice_a.has_focus() else "  ") + _choice_a_raw
+	if is_instance_valid(_choice_b) and _choice_b.visible:
+		_choice_b.text = ("▸ " if _choice_b.has_focus() else "  ") + _choice_b_raw
 
 
 func _pick_choice(idx: int) -> void:
 	if not is_active() or _npc_entry == null or _choice_resolved:
 		return
 	_choice_resolved = true
-	_choice_box.hide()
+	_choice_panel.hide()
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
 		sm.call("play_ui_select")
@@ -340,8 +387,8 @@ func _show_line() -> void:
 		_mode = PresentationMode.SPOKEN_BAR
 
 	var font_scale: float = _get_font_scale()
-	var body_sz: int = clampi(roundi(12.0 * font_scale), 10, 17)
-	var spk_sz: int = clampi(roundi(11.0 * font_scale), 9, 15)
+	var body_sz: int = clampi(roundi(11.5 * font_scale), 10, 17)
+	var spk_sz: int = clampi(roundi(10.0 * font_scale), 9, 14)
 	_text.add_theme_font_size_override("font_size", body_sz)
 	_speaker.add_theme_font_size_override("font_size", spk_sz)
 
@@ -376,39 +423,23 @@ func _show_line() -> void:
 			_margin.add_theme_constant_override("margin_bottom", 4)
 			_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_text.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0, 0.99))
-			_text.add_theme_constant_override("outline_size", 4)
-		PresentationMode.STAFF_BUBBLE:
-			add_theme_stylebox_override("panel", speech_style)
-			_heading.show()
-			_speaker.text = line.speaker
-			_margin.add_theme_constant_override("margin_left", 10)
-			_margin.add_theme_constant_override("margin_right", 10)
-			_margin.add_theme_constant_override("margin_top", 5)
-			_margin.add_theme_constant_override("margin_bottom", 5)
-			_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			_text.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98, 1.0))
-			_text.add_theme_constant_override("outline_size", 1)
-		PresentationMode.SPOKEN_BAR:
+			_text.add_theme_constant_override("outline_size", 3)
+		PresentationMode.STAFF_BUBBLE, PresentationMode.SPOKEN_BAR:
 			add_theme_stylebox_override("panel", speech_style)
 			_heading.visible = not line.speaker.is_empty()
 			_speaker.text = line.speaker
-			_margin.add_theme_constant_override("margin_left", 14)
-			_margin.add_theme_constant_override("margin_right", 14)
+			_margin.add_theme_constant_override("margin_left", 12)
+			_margin.add_theme_constant_override("margin_right", 16)
 			_margin.add_theme_constant_override("margin_top", 6)
-			_margin.add_theme_constant_override("margin_bottom", 6)
+			_margin.add_theme_constant_override("margin_bottom", 7)
 			_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			_text.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98, 1.0))
+			_text.add_theme_color_override("font_color", Color(0.95, 0.97, 0.99, 1.0))
 			_text.add_theme_constant_override("outline_size", 1)
 
 	_text.text = line.text
 	_counter.hide()
-
-	if _playback_mode == DialogueSequence.PlaybackMode.INTERACTIVE and not _first_hint_shown:
-		_hint.text = "E / Enter / Click"
-		_hint.show()
-		_first_hint_shown = true
-	else:
-		_hint.hide()
+	_hint.hide()
+	_choice_panel.hide()
 
 	_total_chars = line.text.length()
 	_char_accum = 0.0
@@ -421,6 +452,7 @@ func _show_line() -> void:
 	_speed_mult = clampf(float(line.speed_mult), 0.35, 2.2)
 	_shake_intensity = maxf(0.0, float(line.shake_intensity))
 	_shake_clock = 0.0
+	_blink_t = 0.0
 	if _is_typewriter_enabled() and _total_chars > 0:
 		_typing = true
 		_text.visible_characters = 0
@@ -438,7 +470,6 @@ func _update_position() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	var font: Font = _text.get_theme_font("font")
 	var font_sz: int = _text.get_theme_font_size("font_size")
-	var font_scale: float = _get_font_scale()
 
 	match _mode:
 		PresentationMode.BLACK_NARRATION:
@@ -453,8 +484,7 @@ func _update_position() -> void:
 			var w: float = minf(528.0, viewport_size.x - 40.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
 			_text.custom_minimum_size = Vector2(w - 28.0, text_h)
-			var extra_hint: float = _hint.get_combined_minimum_size().y + 3.0 if _hint.visible else 0.0
-			var h: float = clampf(text_h + 10.0 + extra_hint, 24.0, 128.0)
+			var h: float = clampf(text_h + 10.0, 24.0, 128.0)
 			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
 			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 6.0).round()
@@ -462,59 +492,38 @@ func _update_position() -> void:
 			var w: float = minf(532.0, viewport_size.x - 32.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 32.0)
 			_text.custom_minimum_size = Vector2(w - 32.0, text_h)
-			var extra_hint: float = _hint.get_combined_minimum_size().y + 3.0 if _hint.visible else 0.0
-			var h: float = clampf(text_h + 9.0 + extra_hint, 24.0, 128.0)
+			var h: float = clampf(text_h + 9.0, 24.0, 128.0)
 			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
 			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 8.0).round()
-		PresentationMode.SPOKEN_BAR:
-			var w: float = viewport_size.x - 32.0
-			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
-			_text.custom_minimum_size = Vector2(w - 28.0, text_h)
-			var h: float = clampf(text_h + 34.0, 50.0, 140.0)
-			custom_minimum_size = Vector2(w, h)
-			size = Vector2(w, h)
-			position = Vector2(16.0, viewport_size.y - h - 8.0).round()
-		PresentationMode.STAFF_BUBBLE:
-			var one_line_w: float = font.get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
-			var spk_font: Font = _speaker.get_theme_font("font")
-			var spk_sz: int = _speaker.get_theme_font_size("font_size")
-			var spk_w: float = 70.0 if not _heading.visible or spk_font == null else spk_font.get_string_size(_speaker.text, HORIZONTAL_ALIGNMENT_LEFT, -1, spk_sz).x + 28.0
-			var min_bw: float = maxf(164.0, spk_w)
-			var max_bw: float = clampf(272.0 * maxf(1.0, font_scale * 0.88), 268.0, viewport_size.x - 24.0)
-			# Fit single-line or balanced wrap width so short tails like "nhe." never wrap into a 1-word orphan line.
-			var single_w: float = ceilf(one_line_w) + 26.0
-			var w: float = clampf(single_w, min_bw, max_bw)
-			if single_w > max_bw:
-				w = max_bw
-			var choice_h: float = 0.0
-			if has_active_choices():
-				var ca_w: float = 0.0 if spk_font == null else font.get_string_size(_choice_a.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 30.0
-				var cb_w: float = 0.0 if not _choice_b.visible else font.get_string_size(_choice_b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 30.0
-				w = clampf(maxf(w, maxf(ca_w, cb_w)), 244.0, clampf(320.0 * maxf(1.0, font_scale * 0.85), 296.0, viewport_size.x - 20.0))
-				choice_h = _choice_box.get_combined_minimum_size().y + 3.0
-			var inner_w: float = maxf(40.0, w - 20.0)
+		PresentationMode.SPOKEN_BAR, PresentationMode.STAFF_BUBBLE:
+			var w: float = minf(560.0, viewport_size.x - 48.0)
+			var inner_w: float = maxf(80.0, w - 28.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, inner_w)
 			_text.custom_minimum_size = Vector2(inner_w, text_h)
 			var heading_h: float = (_heading.get_combined_minimum_size().y + 3.0) if _heading.visible else 0.0
-			var hint_h: float = (_hint.get_combined_minimum_size().y + 3.0) if _hint.visible else 0.0
-			var h: float = maxf(34.0, ceilf(11.0 + heading_h + text_h + 3.0 + hint_h + choice_h))
+			var h: float = clampf(ceilf(14.0 + heading_h + text_h + 4.0), 46.0, 148.0)
 			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
-			var anchor_pos := Vector2(viewport_size.x * 0.65, viewport_size.y * 0.45)
-			if is_instance_valid(_anchor) and _anchor.is_inside_tree():
-				anchor_pos = _anchor.get_global_transform_with_canvas().origin
-			var ui_parent := get_parent() as CanvasItem
-			if ui_parent != null:
-				anchor_pos = ui_parent.get_global_transform_with_canvas().affine_inverse() * anchor_pos
-			var above_y: float = anchor_pos.y - size.y - 8.0
-			_bubble_below = (above_y < 6.0 and anchor_pos.y < 120.0)
-			var desired_y: float = anchor_pos.y + 14.0 if _bubble_below else maxf(6.0, above_y)
-			position = Vector2(
-				clampf(anchor_pos.x - size.x * 0.5, 8.0, viewport_size.x - size.x - 8.0),
-				clampf(desired_y, 6.0, viewport_size.y - size.y - 68.0)
-			).round()
-			_tail_x = clampf(anchor_pos.x - position.x, 14.0, size.x - 14.0)
+			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 10.0).round()
+
+	if has_active_choices():
+		var c_font: Font = _choice_a.get_theme_font("font")
+		var c_sz: int = _choice_a.get_theme_font_size("font_size")
+		var max_cw: float = 128.0
+		if c_font != null:
+			max_cw = maxf(max_cw, c_font.get_string_size("▸ " + _choice_a_raw, HORIZONTAL_ALIGNMENT_LEFT, -1, c_sz).x)
+			if _choice_b.visible:
+				max_cw = maxf(max_cw, c_font.get_string_size("▸ " + _choice_b_raw, HORIZONTAL_ALIGNMENT_LEFT, -1, c_sz).x)
+		var cw: float = clampf(ceilf(max_cw) + 28.0, 148.0, minf(280.0, viewport_size.x - 32.0))
+		_choice_panel.custom_minimum_size = Vector2(cw, 0.0)
+		_choice_panel.reset_size()
+		var ch: float = _choice_panel.size.y
+		_choice_panel.global_position = Vector2(
+			clampf(position.x + size.x - cw, 16.0, viewport_size.x - cw - 16.0),
+			maxf(8.0, position.y - ch - 6.0)
+		).round()
+
 	queue_redraw()
 
 

@@ -121,13 +121,16 @@ func interact() -> bool:
 	if not can_interact():
 		var sm_fail: Node = get_node_or_null("/root/SoundManager")
 		if sm_fail != null:
-			sm_fail.call("play_sfx", &"interact_fail")
+			sm_fail.call("play_sfx", &"interact_fail", -14.0)
 		return false
 	_seen_categories[_get_category()] = true
 	flash_prompt()
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
-		sm.call("play_sfx", &"interact_ok")
+		if sm.has_method("play_interact_object"):
+			sm.call("play_interact_object")
+		else:
+			sm.call("play_sfx", &"interact_ok", -11.5)
 	interacted.emit(interaction_id)
 	return true
 
