@@ -12,9 +12,10 @@ line_type = 1
 
 [sub_resource type="Resource" id="DepartureTime"]
 script = ExtResource("2_line")
-line_id = &"store_departure_time"
-text = "22:17"
-line_type = 2
+line_id = &"store_departure_phone"
+speaker = "Minh"
+text = "Muộn thế rồi à..."
+line_type = 1
 
 [sub_resource type="Resource" id="Departure3"]
 script = ExtResource("2_line")

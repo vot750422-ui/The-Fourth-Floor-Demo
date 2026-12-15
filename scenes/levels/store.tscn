@@ -1512,7 +1512,7 @@ position = Vector2(484, 288)
 metadata/purpose = "O03/O04: world desk focus only; no POV camera or overlay"
 
 [node name="StandAfterHunger" type="Marker2D" parent="NarrativeMarkers" unique_id=567858510]
-position = Vector2(544, 315)
+position = Vector2(430, 329)
 metadata/purpose = "O06/O07: standing clearance after hunger"
 
 [node name="NoodlePickup" type="Marker2D" parent="NarrativeMarkers" unique_id=101086336]
@@ -1540,7 +1540,7 @@ position = Vector2(476, 315)
 metadata/purpose = "O14: check time after eating; no clock event yet"
 
 [node name="PackBelongings" type="Marker2D" parent="NarrativeMarkers" unique_id=1765543473]
-position = Vector2(544, 315)
+position = Vector2(544, 329)
 metadata/purpose = "O15: pack, stand and put on backpack"
 
 [node name="ExitInteraction" type="Marker2D" parent="NarrativeMarkers" unique_id=658303888]

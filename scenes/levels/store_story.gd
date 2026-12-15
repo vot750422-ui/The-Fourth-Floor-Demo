@@ -18,6 +18,7 @@ const PHONE_2217_BREATH_TIME: float = 0.95
 const STORY_PATH: String = "res://scenes/levels/store_story.tscn"
 const STAND_TIME: float = 0.33
 const STAND_UP_START_OFFSET_X: float = -46.0
+const STAND_UP_TARGET_OFFSET := Vector2(-46.0, 14.0)
 const STANDING_SPRITE_POSITION := Vector2(0, -59)
 const PACK_TIME: float = 1.2
 
@@ -72,6 +73,9 @@ var _examine_counts: Dictionary[StringName, int] = {}
 
 func _ready() -> void:
 	super._ready()
+	DialogueBox.reset_session_hints()
+	_pose_note.hide()
+	_clock.hide()
 	_store_area = _transition.current_area
 	_standing_sprite.animation_changed.connect(_refresh_noodle_cup)
 	_transition.fade_finished.connect(_on_story_fade_finished)
@@ -161,6 +165,12 @@ func _process(delta: float) -> void:
 		_arm.position.y = roundf(sin(_pose_elapsed * 6.0) * 2.0)
 	if _presentation == &"pour":
 		_pour_stream.modulate.a = 0.65 + sin(_pose_elapsed * 8.0) * 0.25
+	if _presentation == &"stand":
+		var stand_frac: float = clampf(_pose_elapsed / STAND_TIME, 0.0, 1.0)
+		_standing_sprite.position = STANDING_SPRITE_POSITION + Vector2(
+			STAND_UP_TARGET_OFFSET.x,
+			STAND_UP_TARGET_OFFSET.y * stand_frac
+		)
 	if _presentation == &"pack":
 		var fraction: float = clampf(_pose_elapsed / PACK_TIME, 0.0, 1.0)
 		_player.global_position = _stand_from.lerp(_stand_to, fraction)
@@ -235,21 +245,18 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 	_lock_story()
 	_pose_elapsed = 0.0
 	_pour_stream.hide()
-	_pose_note.show()
+	_pose_note.hide()
 	match sequence_id:
 		PrologueSequence.STORE_STUDY:
 			_presentation = &"study"
-			_pose_note.text = "Đang viết bài..."
 		PrologueSequence.STORE_STUDY_POV:
 			_presentation = &"study_pov"
-			_pose_note.hide()
 		PrologueSequence.STORE_HUNGER:
 			_presentation = &"hunger"
-			_pose_note.text = "Ục..."
 		PrologueSequence.STORE_STAND, PrologueSequence.STORE_PACK:
 			_presentation = &"stand" if sequence_id == PrologueSequence.STORE_STAND else &"pack"
 			_stand_from = _player.global_position
-			_stand_to = _stand_from + Vector2(STAND_UP_START_OFFSET_X, 0) \
+			_stand_to = _stand_from + STAND_UP_TARGET_OFFSET \
 				if _presentation == &"stand" else _marker(&"PackBelongings")
 			if sequence_id == PrologueSequence.STORE_PACK:
 				_phone_table_lit_timer = 0.0
@@ -260,37 +267,26 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 			_set_seated(false)
 			if sequence_id == PrologueSequence.STORE_STAND:
 				_standing_sprite.position = STANDING_SPRITE_POSITION + Vector2(
-					STAND_UP_START_OFFSET_X, 0)
+					STAND_UP_TARGET_OFFSET.x, 0)
 				_player.play_stand_up()
-			_pose_note.text = "Đứng dậy..." if _presentation == &"stand" else "Thu đồ · Đeo balô..."
 		PrologueSequence.STORE_PICKUP:
 			_presentation = &"pickup"
-			_pose_note.text = "Chọn một ly mì..."
 		PrologueSequence.STORE_CHECKOUT:
 			_presentation = &"checkout"
-			_pose_note.text = "Thanh toán..."
 		PrologueSequence.STORE_POUR:
 			_presentation = &"pour"
 			_pour_stream.show()
-			_pose_note.text = "Đang rót nước nóng..."
 		PrologueSequence.STORE_EAT:
 			_presentation = &"eat"
 			_player.global_position = _marker(&"EatSeat")
 			_set_seated(true)
-			_pose_note.text = "Đang ăn mì..."
-			_pose_note.hide()
 			_set_pov_high_res_scaling(true)
 			_set_pov_mode(&"eat")
 			_pov.show()
 			_ui.set_dialogue_bottom_mode(true)
 		PrologueSequence.STORE_DEPARTURE:
 			_presentation = &"departure"
-			_pose_note.hide()
-	_feedback.text = "E / Enter: đọc tiếp · Esc: tạm dừng" if sequence_id in [
-		PrologueSequence.STORE_STUDY, PrologueSequence.STORE_HUNGER,
-		PrologueSequence.STORE_STUDY_POV, PrologueSequence.STORE_CHECKOUT,
-		PrologueSequence.STORE_DEPARTURE,
-	] else _pose_note.text
+	_feedback.text = ""
 	_refresh_noodle_cup()
 
 
@@ -298,7 +294,7 @@ func _on_sequence_dialogue_requested(dialogue: DialogueSequence) -> void:
 	_pose_note.hide()
 	super._on_sequence_dialogue_requested(dialogue)
 	if _ui.is_dialogue_active():
-		_feedback.text = "E / Enter: đọc tiếp · Esc: tạm dừng"
+		_feedback.text = ""
 	else:
 		_fail_story("Không thể hiển thị hội thoại cửa hàng.")
 
@@ -319,9 +315,9 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 	else:
 		_ui.set_dialogue_anchor(_player.get_node("DialogueAnchor"))
 	if _active_story_sequence == PrologueSequence.STORE_DEPARTURE \
-			and line.line_id == &"store_departure_time":
+			and line.line_id == &"store_departure_phone":
 		_phone_table_lit_timer = 0.0
-		_clock.show()
+		_clock.hide()
 		_set_pov_mode(&"phone_2217")
 
 
@@ -420,7 +416,7 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 				_fade_purpose = &""
 				_clock.hide()
 				_ending_title.text = "KẾT THÚC BẢN DEMO"
-				_ending_text.text = "Minh bước ra khỏi cửa hàng tiện lợi lúc 22:17.\nCảm ơn đã trải nghiệm bản demo The Fourth Floor."
+				_ending_text.text = "Minh rời khỏi cửa hàng tiện lợi.\nBản demo tạm dừng tại đây."
 				_ending.show()
 
 
@@ -535,15 +531,7 @@ func _set_action_label(node_name: String, text: String) -> void:
 
 
 func _goal() -> String:
-	if not _progress.has_completed(PrologueProgress.STORE_NOODLES_TAKEN):
-		return "Đến kệ chọn một ly mì trước nhé."
-	if not _progress.has_completed(PrologueProgress.STORE_PAID):
-		return "Mang mì tới quầy thanh toán trước nhé."
-	if not _progress.has_completed(PrologueProgress.STORE_PREPARED):
-		return "Quay về trạm nước nóng để trụng mì."
-	if not _progress.has_completed(PrologueProgress.STORE_EATEN):
-		return "Mì đã trụng rồi. Về bàn ngồi ăn thôi."
-	return "Đồ đã thu dọn xong. Đi qua quầy tới cửa bên phải để ra ngoài."
+	return ""
 
 
 func _fail_story(reason: String) -> void:
@@ -589,7 +577,7 @@ func _show_store_examine_bark(interaction_id: StringName) -> void:
 		&"store_hot_water":
 			if state in [PrologueProgress.NoodleState.NONE, PrologueProgress.NoodleState.UNPAID]:
 				_show_minh_bark(&"water_early", [
-					"Máy nước nóng còn bốc hơi nhẹ... lấy ly mì tính tiền trước rồi hẳn trụng.",
+					"Máy nước nóng còn bốc hơi nhẹ... lấy ly mì tính tiền trước rồi hẵng trụng.",
 					"Vòi nước sôi nóng phết, bấm nhầm khi chưa có ly là bỏng tay như chơi.",
 				])
 			else:
@@ -630,7 +618,7 @@ func _show_store_examine_bark(interaction_id: StringName) -> void:
 				])
 		&"store_exit":
 			_show_minh_bark(&"exit_early", [
-				"Ngoài trời khuya lạnh rồi... ăn no đã rồi hẳn bước ra.",
+				"Ngoài trời khuya lạnh rồi... ăn no đã rồi hẵng bước ra.",
 				"Cửa kính phản chiếu ánh đèn trong tiệm sáng choang.",
 			])
 		&"store_examine_wc":
@@ -642,7 +630,7 @@ func _show_store_examine_bark(interaction_id: StringName) -> void:
 			else:
 				_show_minh_bark(&"wc", [
 					"Cửa nhà vệ sinh khoá hờ, bên trong đèn tắt tối om.",
-					"Chưa cần đi, lát về ký túc xá hẳn hay.",
+					"Chưa cần đi, lát về ký túc xá hẵng hay.",
 				])
 		&"store_examine_trash":
 			if ate:

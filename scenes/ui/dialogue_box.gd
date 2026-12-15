@@ -8,6 +8,8 @@ signal line_changed(line: DialogueLine)
 @export var speech_style: StyleBoxFlat
 @export var thought_style: StyleBoxFlat
 
+static var _first_hint_shown: bool = false
+
 var _sequence: DialogueSequence
 var _line_index: int = -1
 var _anchor: Node2D
@@ -25,7 +27,12 @@ var _tail_x: float = 150.0
 
 func _ready() -> void:
 	hide()
+	_counter.hide()
 	gui_input.connect(_on_gui_input)
+
+
+static func reset_session_hints() -> void:
+	_first_hint_shown = false
 
 
 func _process(_delta: float) -> void:
@@ -102,16 +109,17 @@ func _show_line() -> void:
 	_is_thought = line_is_thought and not _bottom_mode
 	add_theme_stylebox_override("panel", thought_style if _is_thought else speech_style)
 	_speaker.text = line.speaker
-	if line_is_thought:
-		_speaker.text = "%s (suy nghĩ)" % line.speaker
-	elif line.line_type == DialogueLine.LineType.NOTICE:
+	if line.line_type == DialogueLine.LineType.NOTICE:
 		_speaker.text = "Thông báo" if line.speaker.is_empty() else line.speaker
 	_text.text = line.text
 	_scroll.scroll_vertical = 0
-	_counter.text = "%d / %d" % [_line_index + 1, _sequence.lines.size()]
-	_hint.text = "E / Enter / Click · Tiếp tục"
-	if _line_index == _sequence.lines.size() - 1:
-		_hint.text = "E / Enter / Click · Đóng"
+	_counter.hide()
+	if not _first_hint_shown:
+		_hint.text = "E / Enter / Click"
+		_hint.show()
+		_first_hint_shown = true
+	else:
+		_hint.hide()
 	line_changed.emit(line)
 	queue_redraw()
 
