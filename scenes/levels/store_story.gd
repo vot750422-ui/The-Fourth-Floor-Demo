@@ -487,6 +487,66 @@ func _commit_and_release(step_id: StringName) -> void:
 	if not _progress.complete_step(step_id):
 		_fail_story("Sự kiện không khớp tiến trình cửa hàng.")
 		return
+	if step_id in [PrologueProgress.STORE_PAID, PrologueProgress.STORE_READY_TO_LEAVE]:
+		save_checkpoint_now()
+	_release_story()
+
+
+func save_checkpoint_now() -> void:
+	var steps_str: Array[String] = []
+	for s: StringName in _progress._completed_steps:
+		steps_str.append(String(s))
+	var effects: Array[String] = []
+	if _atmo != null and _atmo.has_method("get_world_effects_list"):
+		effects = _atmo.call("get_world_effects_list")
+	CheckpointManager.save_checkpoint({
+		"steps": steps_str,
+		"flavor": String(_progress.selected_noodle_flavor),
+		"receipt_2217": _receipt_2217_printed,
+		"player_x": _player.global_position.x,
+		"player_y": _player.global_position.y,
+	})
+
+
+func apply_checkpoint(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	_active_story_sequence = &""
+	_fade_purpose = &""
+	_presentation = &""
+	_study_writing = false
+	_sequence.cancel()
+	_transition.cancel()
+	if _ui.is_dialogue_active():
+		while _ui.is_dialogue_active():
+			_ui._dialogue_box.finish_typing()
+			_ui.advance_dialogue()
+	_progress.reset()
+	var steps_var: Variant = data.get("steps", [])
+	if steps_var is Array:
+		for s: Variant in steps_var as Array:
+			_progress._completed_steps.append(StringName(str(s)))
+	_progress.selected_noodle_flavor = StringName(str(data.get("flavor", "spicy")))
+	_receipt_2217_printed = bool(data.get("receipt_2217", false))
+	_set_pov_mode(&"off")
+	_pov.hide()
+	_set_pov_high_res_scaling(false)
+	_ui.set_dialogue_bottom_mode(false)
+	_set_seated(false)
+	_standing_sprite.position = STANDING_SPRITE_POSITION
+	_standing_sprite.play(&"idle_right")
+	_player.global_position = Vector2(float(data.get("player_x", 544.0)), float(data.get("player_y", 329.0)))
+	if _progress.has_completed(PrologueProgress.STORE_EATEN):
+		_set_late_night_customers_visible(false)
+		if _atmo != null:
+			if _atmo.has_method("kill_led_panel"):
+				_atmo.call("kill_led_panel", 4, false)
+			if _atmo.has_method("set_night_stage"):
+				_atmo.call("set_night_stage", &"after_2217")
+		var sm: Node = get_node_or_null("/root/SoundManager")
+		if sm != null:
+			sm.call("drop_fridge_hum", 0.4)
+	_progress.progress_changed.emit()
 	_release_story()
 
 
@@ -684,6 +744,8 @@ func _refresh_store() -> void:
 	_set_action_label("HotWater", "Trụng mì" if state == PrologueProgress.NoodleState.PAID else "Trạm nước nóng")
 	_set_action_label("StudyDesk", "Ngồi ăn" if state == PrologueProgress.NoodleState.PREPARED else "Bàn học")
 	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
+	if is_instance_valid(_ui) and _ui.has_method("update_phone_state"):
+		_ui.update_phone_state(int(state), _progress.get_flavor_title(), _progress.get_flavor_price_text(), _receipt_2217_printed)
 	if _router.is_explore():
 		_feedback.text = _goal()
 
@@ -816,6 +878,7 @@ func _restart_story() -> void:
 	if _router.exiting:
 		return
 	_router.exiting = true
+	CheckpointManager.clear_checkpoint()
 	_eat_active = false
 	_eat_anim_playing = false
 	_pour_active = false

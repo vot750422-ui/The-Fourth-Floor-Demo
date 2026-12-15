@@ -1,20 +1,73 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/levels/store.tscn" id="2_store"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="3_settings"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_study.png" id="4_minh_sit"]
+[ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="5_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/IBMPlexSans-Medium.ttf" id="6_sans_med"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_title_focus"]
+bg_color = Color(0.08, 0.20, 0.28, 0.85)
+border_width_left = 2
+border_color = Color(0.56, 0.88, 0.98, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+bg_color = Color(0.02, 0.036, 0.056, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.72, 0.84, 0.88)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="MainMenu" type="CanvasLayer"]
 layer = 20
 script = ExtResource("1_menu")
+focus_style = SubResource("StyleBoxFlat_title_focus")
 
-[node name="RootControl" type="ColorRect" parent="."]
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.025, 0.04, 0.06, 1)
 
-[node name="Center" type="CenterContainer" parent="RootControl"]
+[node name="BackdropViewportContainer" type="SubViewportContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="BackdropViewport" type="SubViewport" parent="RootControl/BackdropViewportContainer"]
+handle_input_locally = false
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="StoreBackdrop" parent="RootControl/BackdropViewportContainer/BackdropViewport" instance=ExtResource("2_store")]
+
+[node name="Camera2D" type="Camera2D" parent="RootControl/BackdropViewportContainer/BackdropViewport"]
+position = Vector2(540, 180)
+enabled = true
+
+[node name="MinhTitleSit" type="Sprite2D" parent="RootControl/BackdropViewportContainer/BackdropViewport"]
+texture_filter = 1
+z_index = 2
+position = Vector2(430, 256)
+texture = ExtResource("4_minh_sit")
+
+[node name="LedFlickerMask" type="ColorRect" parent="RootControl"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,37 +75,245 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+color = Color(0.01, 0.02, 0.04, 0.0)
 
-[node name="Lines" type="VBoxContainer" parent="RootControl/Center"]
-custom_minimum_size = Vector2(320, 0)
-layout_mode = 2
+[node name="CornerScrim" type="ColorRect" parent="RootControl"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 132.0
+offset_right = 236.0
+offset_bottom = 350.0
 mouse_filter = 2
-theme_override_constants/separation = 18
+color = Color(0.012, 0.022, 0.038, 0.80)
 
-[node name="Title" type="Label" parent="RootControl/Center/Lines"]
+[node name="LeftDock" type="VBoxContainer" parent="RootControl"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 142.0
+offset_right = 224.0
+offset_bottom = 342.0
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="RootControl/LeftDock"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.91, 0.88, 1)
-theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.84, 0.94, 0.96, 1)
+theme_override_fonts/font = ExtResource("6_sans_med")
+theme_override_font_sizes/font_size = 18
 text = "THE FOURTH FLOOR"
-horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="RootControl/Center/Lines"]
+[node name="Subtitle" type="Label" parent="RootControl/LeftDock"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.69, 0.72, 1)
+theme_override_colors/font_color = Color(0.56, 0.78, 0.86, 0.9)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 9
+text = "PROLOGUE DEMO · CỬA HÀNG KHUYA"
+
+[node name="Spacer" type="Control" parent="RootControl/LeftDock"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="Continue" type="Button" parent="RootControl/LeftDock"]
+visible = false
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "PROLOGUE DEMO · CỬA HÀNG TIỆN LỢI"
+text = "Tiếp tục"
+alignment = 0
+
+[node name="Start" type="Button" parent="RootControl/LeftDock"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Bắt đầu"
+alignment = 0
+
+[node name="Settings" type="Button" parent="RootControl/LeftDock"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Cài đặt"
+alignment = 0
+
+[node name="Controls" type="Button" parent="RootControl/LeftDock"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Điều khiển"
+alignment = 0
+
+[node name="Credits" type="Button" parent="RootControl/LeftDock"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Credits"
+alignment = 0
+
+[node name="Quit" type="Button" parent="RootControl/LeftDock"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Thoát"
+alignment = 0
+
+[node name="ModalBackdrop" type="ColorRect" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.005, 0.01, 0.02, 0.80)
+
+[node name="SettingsHost" type="PanelContainer" parent="RootControl/ModalBackdrop"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -170.0
+offset_top = -132.0
+offset_right = 170.0
+offset_bottom = 132.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="Margin" type="MarginContainer" parent="RootControl/ModalBackdrop/SettingsHost"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="SettingsPanel" parent="RootControl/ModalBackdrop/SettingsHost/Margin" instance=ExtResource("3_settings")]
+layout_mode = 2
+
+[node name="InfoHost" type="PanelContainer" parent="RootControl/ModalBackdrop"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -112.0
+offset_right = 180.0
+offset_bottom = 112.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="Margin" type="MarginContainer" parent="RootControl/ModalBackdrop/InfoHost"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Box" type="VBoxContainer" parent="RootControl/ModalBackdrop/InfoHost/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="RootControl/ModalBackdrop/InfoHost/Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 13
+text = "ĐIỀU KHIỂN"
 horizontal_alignment = 1
 
-[node name="Start" type="Button" parent="RootControl/Center/Lines"]
-custom_minimum_size = Vector2(0, 34)
+[node name="Body" type="Label" parent="RootControl/ModalBackdrop/InfoHost/Margin/Box"]
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "Bắt đầu"
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+autowrap_mode = 3
 
-[node name="Quit" type="Button" parent="RootControl/Center/Lines"]
-custom_minimum_size = Vector2(0, 34)
+[node name="Back" type="Button" parent="RootControl/ModalBackdrop/InfoHost/Margin/Box"]
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "Thoát game"
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Quay lại"
+
+[node name="WarningOverlay" type="ColorRect" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.015, 0.025, 0.96)
+
+[node name="Panel" type="PanelContainer" parent="RootControl/WarningOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -98.0
+offset_right = 210.0
+offset_bottom = 98.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="Margin" type="MarginContainer" parent="RootControl/WarningOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="Col" type="VBoxContainer" parent="RootControl/WarningOverlay/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="RootControl/WarningOverlay/Panel/Margin/Col"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.80, 0.45, 1)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 13
+text = "CẢNH BÁO CHỚP SÁNG & NỘI DUNG"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="RootControl/WarningOverlay/Panel/Margin/Col"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 11
+text = "Trò chơi có hiệu ứng đèn huỳnh quang nhấp nháy nhẹ và không khí kinh dị tâm lý ngột ngạt.\nBạn có thể bật chế độ Giảm chớp sáng ngay bên dưới hoặc trong phần Cài đặt bất cứ lúc nào."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="RootControl/WarningOverlay/Panel/Margin/Col"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AcceptNormal" type="Button" parent="RootControl/WarningOverlay/Panel/Margin/Col/Buttons"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tiếp tục"
+
+[node name="AcceptReduceFlicker" type="Button" parent="RootControl/WarningOverlay/Panel/Margin/Col/Buttons"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Bật Giảm chớp sáng & Vào"

@@ -1,0 +1,244 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/settings_panel.gd" id="1_set"]
+[ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="2_mono"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+bg_color = Color(0.11, 0.24, 0.32, 0.9)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.56, 0.88, 0.98, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="SettingsPanel" type="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 7
+script = ExtResource("1_set")
+focus_style = SubResource("StyleBoxFlat_focus")
+
+[node name="Header" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_fonts/font = ExtResource("2_mono")
+theme_override_font_sizes/font_size = 13
+text = "CÀI ĐẶT HỆ THỐNG"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+custom_minimum_size = Vector2(310, 178)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Master" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/Master"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Âm lượng tổng"
+
+[node name="Slider" type="HSlider" parent="Scroll/Rows/Master"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+value = 85.0
+
+[node name="Music" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/Music"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Nhạc & Nền"
+
+[node name="Slider" type="HSlider" parent="Scroll/Rows/Music"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+value = 75.0
+
+[node name="Sfx" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/Sfx"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Hiệu ứng (SFX)"
+
+[node name="Slider" type="HSlider" parent="Scroll/Rows/Sfx"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+value = 85.0
+
+[node name="DisplayMode" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/DisplayMode"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Hiển thị"
+
+[node name="Mode" type="OptionButton" parent="Scroll/Rows/DisplayMode"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+item_count = 2
+selected = 1
+popup/item_0/text = "Toàn màn hình"
+popup/item_0/id = 0
+popup/item_1/text = "Cửa sổ"
+popup/item_1/id = 1
+
+[node name="Typewriter" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/Typewriter"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Chữ chạy"
+
+[node name="Toggle" type="CheckButton" parent="Scroll/Rows/Typewriter"]
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+button_pressed = true
+text = "Bật"
+
+[node name="TypeSpeed" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/TypeSpeed"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tốc độ chữ"
+
+[node name="Slider" type="HSlider" parent="Scroll/Rows/TypeSpeed"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+min_value = 24.0
+max_value = 50.0
+value = 34.0
+
+[node name="ReduceFlicker" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/ReduceFlicker"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Giảm chớp sáng"
+
+[node name="Toggle" type="CheckButton" parent="Scroll/Rows/ReduceFlicker"]
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tắt"
+
+[node name="FontScale" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/FontScale"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Cỡ chữ thoại"
+
+[node name="Option" type="OptionButton" parent="Scroll/Rows/FontScale"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+item_count = 3
+selected = 1
+popup/item_0/text = "Nhỏ (0.9×)"
+popup/item_0/id = 0
+popup/item_1/text = "Vừa (1.0×)"
+popup/item_1/id = 1
+popup/item_2/text = "Lớn (1.2×)"
+popup/item_2/id = 2
+
+[node name="RebindSep" type="HSeparator" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="KeybindsHeader" type="Label" parent="Scroll/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_fonts/font = ExtResource("2_mono")
+theme_override_font_sizes/font_size = 10
+text = "ĐỔI PHÍM CHÍNH"
+
+[node name="BindInteract" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/BindInteract"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tương tác / Thoại"
+
+[node name="Btn" type="Button" parent="Scroll/Rows/BindInteract"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "E"
+
+[node name="BindPhone" type="HBoxContainer" parent="Scroll/Rows"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Scroll/Rows/BindPhone"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Mở điện thoại"
+
+[node name="Btn" type="Button" parent="Scroll/Rows/BindPhone"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tab"
+
+[node name="ResetKeys" type="Button" parent="Scroll/Rows"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Khôi phục phím mặc định"
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.78, 0.84, 0.9)
+theme_override_font_sizes/font_size = 10
+text = "Tự động lưu · Áp dụng ngay"
+horizontal_alignment = 1
+
+[node name="Back" type="Button" parent="."]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Quay lại"

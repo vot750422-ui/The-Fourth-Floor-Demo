@@ -31,8 +31,57 @@ const DEFAULT_KEYCODES: Dictionary = {
 
 
 func _ready() -> void:
+	_ensure_joypad_bindings()
 	load_settings()
 	apply_all()
+
+
+func _ensure_joypad_bindings() -> void:
+	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_joy_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
+	_add_joy_btn("move_left", JOY_BUTTON_DPAD_LEFT)
+	_add_joy_btn("move_right", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy_btn("move_up", JOY_BUTTON_DPAD_UP)
+	_add_joy_btn("move_down", JOY_BUTTON_DPAD_DOWN)
+	_add_joy_btn("interact", JOY_BUTTON_A)
+	_add_joy_btn("dialogue_advance", JOY_BUTTON_A)
+	_add_joy_btn("pause", JOY_BUTTON_START)
+	_add_joy_btn("phone", JOY_BUTTON_Y)
+	_add_joy_btn("ui_accept", JOY_BUTTON_A)
+	_add_joy_btn("ui_cancel", JOY_BUTTON_B)
+	_add_joy_btn("ui_up", JOY_BUTTON_DPAD_UP)
+	_add_joy_btn("ui_down", JOY_BUTTON_DPAD_DOWN)
+	_add_joy_btn("ui_left", JOY_BUTTON_DPAD_LEFT)
+	_add_joy_btn("ui_right", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy_axis("ui_up", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis("ui_down", JOY_AXIS_LEFT_Y, 1.0)
+
+
+func _add_joy_btn(action: String, btn: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev: InputEvent in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == btn:
+			return
+	var j := InputEventJoypadButton.new()
+	j.button_index = btn
+	InputMap.action_add_event(action, j)
+
+
+func _add_joy_axis(action: String, axis: JoyAxis, axis_val: float) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev: InputEvent in InputMap.action_get_events(action):
+		if ev is InputEventJoypadMotion:
+			var jm := ev as InputEventJoypadMotion
+			if jm.axis == axis and signf(jm.axis_value) == signf(axis_val):
+				return
+	var m := InputEventJoypadMotion.new()
+	m.axis = axis
+	m.axis_value = axis_val
+	InputMap.action_add_event(action, m)
 
 
 func load_settings(path_override: String = "") -> void:
@@ -154,5 +203,20 @@ func reset_controls_to_default() -> void:
 	for action: String in REBINDABLE_ACTIONS:
 		keybinds[action] = int(DEFAULT_KEYCODES.get(action, 0))
 	apply_keybinds()
+	_ensure_joypad_bindings()
 	save_settings()
 	settings_changed.emit()
+
+
+func get_action_key_label(action: String) -> String:
+	if keybinds.has(action) and int(keybinds[action]) > 0:
+		return OS.get_keycode_string(int(keybinds[action]) as Key)
+	if InputMap.has_action(action):
+		for ev: InputEvent in InputMap.action_get_events(action):
+			if ev is InputEventKey:
+				var k := ev as InputEventKey
+				var kc: Key = k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
+				if kc != KEY_NONE:
+					return OS.get_keycode_string(kc)
+	var def_k: int = int(DEFAULT_KEYCODES.get(action, 0))
+	return OS.get_keycode_string(def_k as Key) if def_k > 0 else "?"

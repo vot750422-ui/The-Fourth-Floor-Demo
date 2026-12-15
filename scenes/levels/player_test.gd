@@ -66,6 +66,11 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _router.exiting or get_tree().paused:
 		return
+	if _router.is_modal() and _ui.is_modal_open():
+		if (event.is_action_pressed("phone") or event.is_action_pressed("pause")) and not event.is_echo():
+			get_viewport().set_input_as_handled()
+			_ui.close_phone()
+			return
 	if _router.blocks_world_input() or _router.is_modal():
 		if event.is_action("interact") or event.is_action("dialogue_advance"):
 			get_viewport().set_input_as_handled()
@@ -77,6 +82,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_ui.advance_dialogue()
 		# Even a closing E belongs only to dialogue; never fall through to the world.
+		return
+	if event.is_action_pressed("phone"):
+		get_viewport().set_input_as_handled()
+		if _player.movement_enabled:
+			open_test_modal()
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()

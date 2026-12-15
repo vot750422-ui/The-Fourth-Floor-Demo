@@ -1,27 +1,146 @@
 class_name PrologueUI
 extends CanvasLayer
-## P3 presentation only: one dialogue or one mouse-operated test panel, never both.
+## Presentation layer: cinematic dialogue, overhead barks, and diegetic smartphone UI.
 
 signal phone_requested
 signal panel_closed(panel_id: StringName)
 signal dialogue_finished(dialogue_id: StringName)
 signal dialogue_line_changed(line: DialogueLine)
 
+@export var tab_focus_style: StyleBox
+
+var _phone_clock_str: String = "21:34"
+var _phone_messages_str: String = ""
+var _phone_notes_str: String = ""
+var _phone_receipt_str: String = ""
+var _phone_photo_caption: String = ""
+var _active_tab: int = 0
+
 @onready var _phone_button: Button = $RootControl/PhoneButton
 @onready var _thought_bark: ThoughtBark = $RootControl/ThoughtBark
 @onready var _dialogue_layer: Control = $RootControl/DialogueLayer
 @onready var _dialogue_box: DialogueBox = $RootControl/DialogueLayer/DialogueBox
 @onready var _modal_host: ColorRect = $RootControl/ModalHost
+@onready var _status_clock: Label = $RootControl/ModalHost/PhonePanel/Margin/Lines/StatusBar/Clock
+@onready var _tab_msg: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Tabs/TabMessages
+@onready var _tab_notes: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Tabs/TabNotes
+@onready var _tab_receipt: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Tabs/TabReceipt
+@onready var _tab_photos: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Tabs/TabPhotos
+@onready var _content_text: Label = $RootControl/ModalHost/PhonePanel/Margin/Lines/ContentScroll/Body/ContentText
+@onready var _photo_preview: TextureRect = $RootControl/ModalHost/PhonePanel/Margin/Lines/ContentScroll/Body/PhotoPreview
 @onready var _close_button: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Close
 
 
+var _tab_active_style: StyleBoxFlat
+var _tab_inactive_style: StyleBoxFlat
+
+
 func _ready() -> void:
+	_tab_active_style = StyleBoxFlat.new()
+	_tab_active_style.bg_color = Color(0.11, 0.24, 0.34, 0.96)
+	_tab_active_style.border_width_bottom = 2
+	_tab_active_style.border_color = Color(0.45, 0.85, 0.95, 1.0)
+	_tab_active_style.set_corner_radius_all(2)
+	_tab_active_style.set_content_margin_all(4)
+
+	_tab_inactive_style = StyleBoxFlat.new()
+	_tab_inactive_style.bg_color = Color(0.06, 0.09, 0.13, 0.85)
+	_tab_inactive_style.border_width_bottom = 1
+	_tab_inactive_style.border_color = Color(0.22, 0.30, 0.38, 0.65)
+	_tab_inactive_style.set_corner_radius_all(2)
+	_tab_inactive_style.set_content_margin_all(4)
+
 	_dialogue_layer.hide()
 	_modal_host.hide()
+	_phone_button.hide()
+	_phone_button.disabled = true
 	_phone_button.pressed.connect(_on_phone_pressed)
 	_close_button.pressed.connect(close_phone)
 	_dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
 	_dialogue_box.line_changed.connect(_on_dialogue_line_changed)
+
+	var tabs: Array[Button] = [_tab_msg, _tab_notes, _tab_receipt, _tab_photos]
+	for i: int in range(tabs.size()):
+		tabs[i].pressed.connect(_select_tab.bind(i))
+		if tab_focus_style != null:
+			tabs[i].add_theme_stylebox_override("focus", tab_focus_style)
+		tabs[i].mouse_entered.connect(_play_hover)
+		tabs[i].focus_entered.connect(_play_hover)
+	if tab_focus_style != null:
+		_close_button.add_theme_stylebox_override("focus", tab_focus_style)
+	_close_button.mouse_entered.connect(_play_hover)
+	_close_button.focus_entered.connect(_play_hover)
+	update_phone_state(0, "Mì Cay Hải Sản", "18.000đ", false)
+
+
+func update_phone_state(noodle_state: int, flavor_title: String, price_text: String, receipt_printed: bool) -> void:
+	var eaten: bool = noodle_state >= PrologueProgress.NoodleState.EATEN
+	var paid: bool = noodle_state >= PrologueProgress.NoodleState.PAID
+	if eaten:
+		_phone_clock_str = "22:17"
+	elif paid:
+		_phone_clock_str = "21:48"
+	else:
+		_phone_clock_str = "21:34"
+
+	_phone_messages_str = "[20:45] Phòng 302:\nMua thêm đồ ăn đi Minh ơi, khuya căng tin đóng cửa rồi đấy.\n\n[21:10] BQL KTX B4:\nThang máy khu B đang rà soát cảm biến tầng trên sau 22:00."
+	if eaten:
+		_phone_messages_str += "\n\n[22:17] Số lạ:\nĐừng bấm tầng 4."
+
+	var note_task: String = "• Giải nốt đề Giải tích\n"
+	match noodle_state:
+		PrologueProgress.NoodleState.NONE:
+			note_task += "• Bụng đói quá — kiếm ly mì trên kệ rồi tính tiếp."
+		PrologueProgress.NoodleState.UNPAID:
+			note_task += "• Mang %s (%s) ra quầy thanh toán." % [flavor_title, price_text]
+		PrologueProgress.NoodleState.PAID:
+			note_task += "• Ra trạm nước nóng trụng mì."
+		PrologueProgress.NoodleState.PREPARED:
+			note_task += "• Về bàn ăn cho nóng."
+		_:
+			note_task += "• 22:17 rồi. Thu dọn đồ về ký túc xá thôi."
+	_phone_notes_str = "GHI CHÚ TỐI NAY\n--------------------\n%s" % note_task
+
+	if paid or receipt_printed:
+		_phone_receipt_str = "HÓA ĐƠN BÁN LẺ\n--------------------\nCửa hàng tiện lợi đêm\nMón: %s\nThành tiền: %s\nTrạng thái: ĐÃ THANH TOÁN\nGiờ in: 22:17" % [flavor_title, price_text]
+	else:
+		_phone_receipt_str = "Chưa có hóa đơn mới nào tối nay."
+
+	_phone_photo_caption = "Ảnh gần nhất · 21:18\nBàn học góc cửa sổ (mặt vở bài tập)"
+	if _modal_host.visible:
+		_render_active_tab()
+
+
+func _select_tab(idx: int) -> void:
+	_play_select()
+	_active_tab = idx
+	var tabs: Array[Button] = [_tab_msg, _tab_notes, _tab_receipt, _tab_photos]
+	if idx >= 0 and idx < tabs.size():
+		tabs[idx].grab_focus()
+	_render_active_tab()
+
+
+func _render_active_tab() -> void:
+	_status_clock.text = _phone_clock_str
+	_photo_preview.visible = (_active_tab == 3)
+	var tabs: Array[Button] = [_tab_msg, _tab_notes, _tab_receipt, _tab_photos]
+	for i: int in range(tabs.size()):
+		var is_active: bool = (i == _active_tab)
+		var style: StyleBoxFlat = _tab_active_style if is_active else _tab_inactive_style
+		tabs[i].add_theme_stylebox_override("normal", style)
+		tabs[i].add_theme_stylebox_override("hover", style)
+		tabs[i].add_theme_stylebox_override("pressed", style)
+		tabs[i].add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0) if is_active else Color(0.65, 0.72, 0.78, 1.0))
+		tabs[i].modulate = Color(1.0, 1.0, 1.0, 1.0) if is_active else Color(0.75, 0.80, 0.86, 1.0)
+	match _active_tab:
+		0:
+			_content_text.text = _phone_messages_str
+		1:
+			_content_text.text = _phone_notes_str
+		2:
+			_content_text.text = _phone_receipt_str
+		3:
+			_content_text.text = _phone_photo_caption
 
 
 func show_dialogue(sequence: DialogueSequence) -> bool:
@@ -31,7 +150,6 @@ func show_dialogue(sequence: DialogueSequence) -> bool:
 	if not _dialogue_box.start_dialogue(sequence):
 		return false
 	_dialogue_layer.show()
-	_phone_button.disabled = true
 	return true
 
 
@@ -51,8 +169,17 @@ func open_phone() -> bool:
 	if get_tree().paused or is_modal_open() or _dialogue_box.is_active():
 		return false
 	hide_thought_bark()
+	_render_active_tab()
 	_modal_host.show()
-	_phone_button.disabled = true
+	add_to_group(&"diegetic_phone_open")
+	var tabs: Array[Button] = [_tab_msg, _tab_notes, _tab_receipt, _tab_photos]
+	if _active_tab >= 0 and _active_tab < tabs.size():
+		tabs[_active_tab].grab_focus()
+	else:
+		_tab_msg.grab_focus()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_sfx", &"phone_unlock", -5.0)
 	return true
 
 
@@ -71,9 +198,15 @@ func hide_thought_bark() -> void:
 func close_phone() -> void:
 	if get_tree().paused or not is_modal_open():
 		return
+	_play_select()
+	remove_from_group(&"diegetic_phone_open")
 	_modal_host.hide()
-	_phone_button.disabled = false
-	panel_closed.emit(&"test_phone")
+	panel_closed.emit(&"phone")
+
+
+func _exit_tree() -> void:
+	if is_in_group(&"diegetic_phone_open"):
+		remove_from_group(&"diegetic_phone_open")
 
 
 func is_modal_open() -> bool:
@@ -90,9 +223,20 @@ func _on_phone_pressed() -> void:
 
 func _on_dialogue_finished(dialogue_id: StringName) -> void:
 	_dialogue_layer.hide()
-	_phone_button.disabled = false
 	dialogue_finished.emit(dialogue_id)
 
 
 func _on_dialogue_line_changed(line: DialogueLine) -> void:
 	dialogue_line_changed.emit(line)
+
+
+func _play_hover() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_hover")
+
+
+func _play_select() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_select")
