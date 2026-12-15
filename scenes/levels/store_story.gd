@@ -8,15 +8,17 @@ const STUDY_IDLE_TEX: Texture2D = preload("res://assets/sprites/characters/minh_
 const STUDY_WRITE2_TEX: Texture2D = preload("res://assets/sprites/characters/minh_sit_study_write2.png")
 const POV_HAND_BASE := Vector2(346.6667, 200.0)
 const POV_HAND_FRAMES: Array[int] = [0, 1, 2, 3]
-const EAT_DURATION: float = 3.2
-const EAT_FRAME_DURATIONS: Array[float] = [0.27, 0.24, 0.30, 0.31, 0.24, 0.24]
-const EAT_CYCLE_TIME: float = 1.60
-const MEAL_DARK_HOLD_TIME: float = 1.35
+const REQUIRED_EAT_BITES: int = 5
+const EAT_BITE_DURATION: float = 1.72
+const EAT_FRAME_DURATIONS: Array[float] = [0.29, 0.26, 0.32, 0.33, 0.26, 0.26]
+const EAT_CYCLE_TIME: float = 1.72
+const MEAL_DARK_HOLD_TIME: float = 1.15
+const SILENCE_HOLD_TIME: float = 6.0
 const PHONE_TABLE_LIT_DELAY: float = 0.50
 const PHONE_2217_BREATH_TIME: float = 0.95
 
 const STORY_PATH: String = "res://scenes/levels/store_story.tscn"
-const STAND_TIME: float = 0.33
+const STAND_TIME: float = 0.45
 const STAND_UP_START_OFFSET_X: float = -46.0
 const STAND_UP_TARGET_OFFSET := Vector2(-46.0, 14.0)
 const STANDING_SPRITE_POSITION := Vector2(0, -59)
@@ -44,6 +46,25 @@ var _phone_table_lit_timer: float = 0.0
 var _examine_counts: Dictionary[StringName, int] = {}
 var _last_pen_sfx_t: float = -10.0
 var _last_slurp_cycle: int = -1
+var _eat_active: bool = false
+var _eat_bites_done: int = 0
+var _eat_anim_playing: bool = false
+var _eat_anim_timer: float = 0.0
+var _silence_hold_left: float = 0.0
+var _hook_stage: int = -1
+var _hook_timer: float = 0.0
+var _receipt_2217_printed: bool = false
+var _crossing_car_done: bool = false
+var _phantom_door_done: bool = false
+var _staff_repeat_dialogue: DialogueSequence
+var _atmo: Node = null
+var _game_clock: float = 0.0
+var _measured_timings: Dictionary = {}
+
+@onready var _pov_eat_hint: Label = $PovLayer/RootControl/EatBiteHint
+@onready var _hook_image: TextureRect = $CompletionLayer/RootControl/HookImage
+@onready var _hook_msg: Label = $CompletionLayer/RootControl/HookMessage
+@onready var _ending_menu: CenterContainer = $CompletionLayer/RootControl/Center
 
 @onready var _standing_sprite: AnimatedSprite2D = $Player/Visuals/Sprite2D
 @onready var _seated_pose: Node2D = $Player/Visuals/SeatedPose
@@ -98,6 +119,11 @@ func _ready() -> void:
 	_set_seated(true)
 	set_study_pose(&"sit_study")
 	_refresh_store()
+	_atmo = _store_area.get_node_or_null("Atmosphere")
+	if _atmo != null and _atmo.has_method("set_player_ref"):
+		_atmo.call("set_player_ref", _player)
+	_build_staff_repeat_dialogue()
+	_measured_timings["start_sec"] = _game_clock
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
 		sm.call("start_store_ambience")
@@ -105,10 +131,21 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _eat_active and not _router.exiting and not get_tree().paused:
+		var bite_pressed: bool = (
+			event.is_action_pressed("interact")
+			or event.is_action_pressed("dialogue_advance")
+			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+		)
+		if bite_pressed and not event.is_echo():
+			get_viewport().set_input_as_handled()
+			_try_start_eat_bite()
+			return
 	super._unhandled_input(event)
 
 
 func _process(delta: float) -> void:
+	_game_clock += delta
 	_pose_elapsed += delta
 	if _meal_dark_hold_left > 0.0 and _fade_purpose == &"meal_out":
 		_meal_dark_hold_left = maxf(0.0, _meal_dark_hold_left - delta)
@@ -128,16 +165,6 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_pov_hand) and _pov_hand.visible:
 			_pov_hand.position = POV_HAND_BASE
 			_pov_hand.frame = POV_HAND_FRAMES[int(_pose_elapsed * 3.8) % POV_HAND_FRAMES.size()]
-		if is_instance_valid(_pov_eat_hands) and _pov_eat_hands.visible:
-			var eat_t: float = fposmod(_pose_elapsed, EAT_CYCLE_TIME)
-			var acc: float = 0.0
-			var frame_idx: int = EAT_FRAME_DURATIONS.size() - 1
-			for idx: int in range(EAT_FRAME_DURATIONS.size()):
-				acc += EAT_FRAME_DURATIONS[idx]
-				if eat_t < acc:
-					frame_idx = idx
-					break
-			_pov_eat_hands.frame = frame_idx
 		if is_instance_valid(_pov_phone_2217_hand) and _pov_phone_2217_hand.visible:
 			_pov_phone_2217_hand.frame = int(_pose_elapsed / PHONE_2217_BREATH_TIME) % 2
 		if is_instance_valid(_pov_cooler_npc) and _pov_cooler_npc.visible:
@@ -165,19 +192,48 @@ func _process(delta: float) -> void:
 			else:
 				_pov_freshfood_npc.frame = 0
 		if is_instance_valid(_pov_flicker):
+			var gs_f: Node = get_node_or_null("/root/GameSettings")
+			var red_f: bool = false if gs_f == null else bool(gs_f.get("reduce_flicker"))
 			var cycle: float = fmod(_pose_elapsed, 4.6)
-			var flicker_alpha: float = 0.015 + 0.015 * sin(_pose_elapsed * 2.4)
-			if cycle > 4.35 and cycle < 4.48:
+			var flicker_alpha: float = 0.015 if red_f else (0.015 + 0.015 * sin(_pose_elapsed * 2.4))
+			if not red_f and cycle > 4.35 and cycle < 4.48:
 				flicker_alpha = 0.075
 			_pov_flicker.color.a = flicker_alpha
-	if _presentation == &"eat":
-		_arm.position.y = roundf(sin(_pose_elapsed * 6.0) * 2.0)
-		var eat_cycle_idx: int = int(floor(_pose_elapsed / EAT_CYCLE_TIME))
-		if eat_cycle_idx != _last_slurp_cycle:
-			_last_slurp_cycle = eat_cycle_idx
-			var sm_slurp: Node = get_node_or_null("/root/SoundManager")
-			if sm_slurp != null:
-				sm_slurp.call("play_slurp")
+	if _eat_active:
+		if _eat_anim_playing:
+			_eat_anim_timer += delta
+			var eat_t: float = minf(_eat_anim_timer, EAT_BITE_DURATION)
+			var acc: float = 0.0
+			var frame_idx: int = 0
+			for idx: int in range(EAT_FRAME_DURATIONS.size()):
+				acc += EAT_FRAME_DURATIONS[idx]
+				if eat_t < acc:
+					frame_idx = idx
+					break
+			if is_instance_valid(_pov_eat_hands):
+				_pov_eat_hands.frame = frame_idx
+			_arm.position.y = roundf(sin(_eat_anim_timer * 6.0) * 2.0)
+			if _eat_anim_timer >= EAT_BITE_DURATION:
+				_eat_anim_playing = false
+				_eat_anim_timer = 0.0
+				if is_instance_valid(_pov_eat_hands):
+					_pov_eat_hands.frame = 0
+				if _eat_bites_done >= REQUIRED_EAT_BITES:
+					_finish_interactive_eat()
+				elif _eat_bites_done < 2 and is_instance_valid(_pov_eat_hint):
+					_pov_eat_hint.show()
+		elif Input.is_action_pressed("interact") or Input.is_action_pressed("dialogue_advance"):
+			_try_start_eat_bite()
+	if _presentation == &"silence_hold" and _silence_hold_left > 0.0:
+		_silence_hold_left = maxf(0.0, _silence_hold_left - delta)
+		if _silence_hold_left <= 0.0:
+			_measured_timings["silence_end_sec"] = _game_clock
+			_presentation = &""
+			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
+	if _hook_stage >= 0:
+		_process_ending_hook(delta)
+	if _router.is_explore() and is_instance_valid(_player):
+		_check_crossing_beats(_player.global_position.x)
 	if _presentation == &"pour":
 		_pour_stream.modulate.a = 0.65 + sin(_pose_elapsed * 8.0) * 0.25
 	if _presentation == &"stand":
@@ -371,23 +427,20 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 			_player.global_position = _stand_to
 			_standing_sprite.position = STANDING_SPRITE_POSITION
 			_standing_sprite.play(&"idle_right")
+			_measured_timings["explore_sec"] = _game_clock
 			_commit_and_release(PrologueProgress.STORE_INTRO_DONE)
 		PrologueSequence.STORE_PICKUP:
 			_commit_and_release(PrologueProgress.STORE_NOODLES_TAKEN)
 		PrologueSequence.STORE_CHECKOUT:
+			_receipt_2217_printed = true
 			_commit_and_release(PrologueProgress.STORE_PAID)
 		PrologueSequence.STORE_POUR:
 			var sm_stop_pour: Node = get_node_or_null("/root/SoundManager")
 			if sm_stop_pour != null:
 				sm_stop_pour.call("stop_water_pour")
 			_commit_and_release(PrologueProgress.STORE_PREPARED)
-		PrologueSequence.STORE_EAT:
-			_presentation = &""
-			_pose_note.hide()
-			_play_sfx(&"cup_set_down", -4.0)
-			_start_fade(&"meal_out", true)
 		PrologueSequence.STORE_DEPARTURE:
-			_play_cue(PrologueSequence.STORE_PACK, PACK_TIME)
+			_start_fade(&"silence_enter_out", true)
 		PrologueSequence.STORE_PACK:
 			_player.global_position = _stand_to
 			_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
@@ -438,6 +491,8 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 		&"meal_out":
 			if faded_out:
 				_set_late_night_customers_visible(false)
+				if _atmo != null and _atmo.has_method("set_night_stage"):
+					_atmo.call("set_night_stage", &"after_2217")
 				_set_pov_mode(&"after_eat")
 				var sm_drop: Node = get_node_or_null("/root/SoundManager")
 				if sm_drop != null:
@@ -452,13 +507,31 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 				_phone_table_lit_timer = PHONE_TABLE_LIT_DELAY
 				_play_sfx(&"phone_vibrate", -5.0)
 				_play_dialogue(PrologueSequence.STORE_DEPARTURE, departure_dialogue)
+		&"silence_enter_out":
+			if faded_out:
+				_phone_table_lit_timer = 0.0
+				_set_pov_mode(&"off")
+				_pov.hide()
+				_set_pov_high_res_scaling(false)
+				_ui.set_dialogue_bottom_mode(false)
+				_start_fade(&"silence_enter_in", false)
+		&"silence_enter_in":
+			if not faded_out:
+				_fade_purpose = &""
+				_presentation = &"silence_hold"
+				_silence_hold_left = SILENCE_HOLD_TIME
+				_measured_timings["silence_start_sec"] = _game_clock
 		&"demo_end_out":
 			if faded_out:
 				_fade_purpose = &""
 				_clock.hide()
-				_ending_title.text = "KẾT THÚC BẢN DEMO"
-				_ending_text.text = "Minh rời khỏi cửa hàng tiện lợi.\nBản demo tạm dừng tại đây."
+				_hook_image.hide()
+				_hook_msg.show()
+				_ending_menu.hide()
 				_ending.show()
+				_hook_stage = 0
+				_hook_timer = 2.2
+				_play_sfx(&"phone_vibrate", -4.0)
 
 
 func _on_interaction_requested(target: Interactable) -> void:
@@ -489,8 +562,16 @@ func _on_interaction_requested(target: Interactable) -> void:
 		&"store_desk": step_id = PrologueProgress.STORE_EATEN
 		&"store_exit": step_id = PrologueProgress.STORE_EXITED
 	if not _progress.can_complete(step_id):
-		_feedback.text = "Việc này đã xong rồi." if _progress.has_completed(step_id) else _goal()
+		_feedback.text = ""
 		target.flash_prompt()
+		if target.interaction_id == &"store_checkout" and _progress.has_completed(PrologueProgress.STORE_PAID):
+			var c_visit: int = int(_examine_counts.get(&"checkout_repeat", 0))
+			_examine_counts[&"checkout_repeat"] = c_visit + 1
+			if c_visit % 2 == 0 and _staff_repeat_dialogue != null:
+				_staff_anchor.global_position = _marker(&"StaffPosition") + Vector2(118, -112)
+				_ui.set_dialogue_anchor(_staff_anchor)
+				start_dialogue(_staff_repeat_dialogue)
+				return
 		_show_store_examine_bark(target.interaction_id)
 		return
 	if not target.interact():
@@ -504,7 +585,7 @@ func _on_interaction_requested(target: Interactable) -> void:
 		PrologueProgress.STORE_PREPARED:
 			_play_cue(PrologueSequence.STORE_POUR, 1.6)
 		PrologueProgress.STORE_EATEN:
-			_play_cue(PrologueSequence.STORE_EAT, EAT_DURATION)
+			_start_interactive_eat()
 		PrologueProgress.STORE_EXITED:
 			if not _progress.complete_step(PrologueProgress.STORE_EXITED):
 				_fail_story("Không thể ghi nhận việc rời cửa hàng.")
@@ -580,11 +661,17 @@ func _goal() -> String:
 func _fail_story(reason: String) -> void:
 	_active_story_sequence = &""
 	_fade_purpose = &""
+	_eat_active = false
+	_hook_stage = -1
 	_sequence.cancel()
 	_transition.cancel()
 	_lock_story()
+	_hook_image.hide()
+	_hook_msg.hide()
+	_ending_menu.show()
 	_ending_title.text = "Chưa thể tiếp tục phân cảnh"
 	_ending_text.text = reason + "\nChơi lại hoặc nhấn Esc để về tiêu đề."
+	_ending_text.show()
 	_ending.show()
 
 
@@ -794,6 +881,10 @@ func _restart_story() -> void:
 	if _router.exiting:
 		return
 	_router.exiting = true
+	_eat_active = false
+	_eat_anim_playing = false
+	_silence_hold_left = 0.0
+	_hook_stage = -1
 	_meal_dark_hold_left = 0.0
 	_phone_table_lit_timer = 0.0
 	_examine_counts.clear()
@@ -813,3 +904,151 @@ func _restart_story() -> void:
 		return
 	# F6 runs this scene without a host, so there is nothing else to restart.
 	get_tree().call_deferred("change_scene_to_file", STORY_PATH)
+
+
+func _build_staff_repeat_dialogue() -> void:
+	var line := DialogueLine.new()
+	line.line_id = &"store_checkout_repeat"
+	line.speaker = "Nhân viên"
+	line.speaker_id = &"staff"
+	line.text = "Cảm ơn em. Nước nóng ở gần bàn nhé."
+	line.line_type = DialogueLine.LineType.SPOKEN
+	line.silent_typewriter = true
+	var seq := DialogueSequence.new()
+	seq.dialogue_id = &"store_checkout_repeat"
+	seq.lines = Array([line], TYPE_OBJECT, &"Resource", DialogueLine)
+	_staff_repeat_dialogue = seq
+
+
+func _start_interactive_eat() -> void:
+	_lock_story()
+	_presentation = &"eat"
+	_pose_elapsed = 0.0
+	_eat_active = true
+	_eat_bites_done = 0
+	_eat_anim_playing = false
+	_eat_anim_timer = 0.0
+	_measured_timings["eat_start_sec"] = _game_clock
+	_player.global_position = _marker(&"EatSeat")
+	_set_seated(true)
+	_set_pov_high_res_scaling(true)
+	_set_pov_mode(&"eat")
+	_pov.show()
+	_ui.set_dialogue_bottom_mode(true)
+	_refresh_noodle_cup()
+	if is_instance_valid(_pov_eat_hint):
+		_pov_eat_hint.show()
+	if _atmo != null and _atmo.has_method("set_night_stage"):
+		_atmo.call("set_night_stage", &"eating")
+
+
+func _try_start_eat_bite() -> void:
+	if not _eat_active or _eat_anim_playing:
+		return
+	if _eat_bites_done >= REQUIRED_EAT_BITES:
+		return
+	_eat_bites_done += 1
+	_eat_anim_playing = true
+	_eat_anim_timer = 0.0
+	if is_instance_valid(_pov_eat_hint):
+		_pov_eat_hint.hide()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_slurp")
+	if _eat_bites_done == 2:
+		_depart_customer_gradually("Furnishings/NpcFreshFoodCustomer", _pov_freshfood_npc, -12.0)
+	elif _eat_bites_done == 4:
+		_depart_customer_gradually("Furnishings/NpcCoolerCustomer", _pov_cooler_npc, -10.0)
+		if _atmo != null and _atmo.has_method("kill_led_panel"):
+			_atmo.call("kill_led_panel", 4, true)
+
+
+func _depart_customer_gradually(world_rel: String, pov_node: Sprite2D, vol_db: float) -> void:
+	_play_sfx(&"door_chime", vol_db)
+	_play_sfx(&"door_slide", vol_db - 2.0)
+	if is_instance_valid(pov_node) and pov_node.visible:
+		var tw := create_tween()
+		tw.tween_property(pov_node, "modulate:a", 0.0, 1.35)
+		tw.tween_callback(pov_node.hide)
+	if is_instance_valid(_store_area):
+		var wn: Node = _store_area.get_node_or_null(world_rel)
+		if wn is CanvasItem:
+			var ci := wn as CanvasItem
+			var tw_w := create_tween()
+			tw_w.tween_property(ci, "modulate:a", 0.0, 1.35)
+			tw_w.tween_callback(ci.hide)
+
+
+func _finish_interactive_eat() -> void:
+	_eat_active = false
+	_eat_anim_playing = false
+	_presentation = &""
+	_measured_timings["eat_end_sec"] = _game_clock
+	if is_instance_valid(_pov_eat_hint):
+		_pov_eat_hint.hide()
+	_play_sfx(&"cup_set_down", -4.0)
+	_start_fade(&"meal_out", true)
+
+
+func _check_crossing_beats(px: float) -> void:
+	if not _crossing_car_done and _progress.has_completed(PrologueProgress.STORE_INTRO_DONE) and px > 760.0:
+		_crossing_car_done = true
+		_play_sfx(&"door_slide", -18.0, 0.72)
+	if not _phantom_door_done and _progress.has_completed(PrologueProgress.STORE_PREPARED) and px < 920.0:
+		_phantom_door_done = true
+		_trigger_phantom_exit_door()
+
+
+func _trigger_phantom_exit_door() -> void:
+	_play_sfx(&"door_chime", -9.0)
+	_play_sfx(&"door_slide", -13.0)
+	if not is_instance_valid(_store_area):
+		return
+	var door_spr: Node = _store_area.get_node_or_null("Furnishings/ExitDoor/DoorSprite")
+	if door_spr is Sprite2D:
+		var ds := door_spr as Sprite2D
+		var base_x: float = ds.position.x
+		var tw := create_tween()
+		tw.tween_property(ds, "position:x", base_x + 5.0, 0.25)
+		tw.tween_interval(0.35)
+		tw.tween_property(ds, "position:x", base_x, 0.30)
+
+
+func _process_ending_hook(delta: float) -> void:
+	_hook_timer -= delta
+	if _hook_timer > 0.0:
+		return
+	match _hook_stage:
+		0:
+			# Phone text gone -> elevator ding & 4th floor reveal
+			_hook_stage = 1
+			_hook_timer = 3.0
+			_hook_msg.hide()
+			_hook_image.modulate = Color(1, 1, 1, 1)
+			_hook_image.show()
+			_play_sfx(&"elevator_ding", -4.0)
+			var sm: Node = get_node_or_null("/root/SoundManager")
+			if sm != null:
+				sm.call("start_ending_drone")
+		1:
+			# Cut to pure dark silence before minimalist menu
+			_hook_stage = 2
+			_hook_timer = 0.85
+			_hook_image.hide()
+		2:
+			_hook_stage = -1
+			_ending_title.text = "THE FOURTH FLOOR"
+			_ending_text.text = ""
+			_ending_text.hide()
+			_ending_menu.show()
+			var rb: Button = _ending_menu.get_node_or_null("Lines/Restart") as Button
+			if rb != null:
+				rb.grab_focus()
+
+
+func is_eating_active() -> bool:
+	return _eat_active
+
+
+func get_measured_timings() -> Dictionary:
+	return _measured_timings.duplicate()

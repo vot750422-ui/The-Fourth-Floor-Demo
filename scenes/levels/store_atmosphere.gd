@@ -8,10 +8,24 @@ extends Node2D
 const LED_PANEL_XS: Array[float] = [57.5, 293.0, 525.0, 700.5, 898.0, 1074.0, 1306.0, 1536.0]
 
 var _cctv_leds: Array[Sprite2D] = []
+var _led_lights: Array[PointLight2D] = []
+var _led_blooms: Array[Sprite2D] = []
+var _led_dead: Dictionary = {}
+var _ambient_node: CanvasModulate = null
 var _blink_time: float = 0.0
 var _bar_npc_sprites: Array[Sprite2D] = []
 var _cooler_npc_sprite: Sprite2D = null
 var _freshfood_npc_sprite: Sprite2D = null
+var _npc_scroll_muted: bool = false
+var _player_ref: Node2D = null
+var _pos_history: Array[Vector2] = []
+var _cctv_delayed_world_x: float = 476.0
+var _cctv_screen: Control = null
+var _cctv_dot: ColorRect = null
+var _exit_reflection: Polygon2D = null
+var _refl_history: Array[Vector2] = []
+var _world_clock: float = 0.0
+var _night_stage: StringName = &"normal"
 
 
 func _ready() -> void:
@@ -19,6 +33,7 @@ func _ready() -> void:
 	modulate.name = "NightAmbient"
 	modulate.color = ambient_tint
 	add_child(modulate)
+	_ambient_node = modulate
 
 	var wide_panel_tex := _make_wide_diffused_panel_cookie(128, 128)
 	var radial_tex := _make_soft_radial_cookie(96)
@@ -30,13 +45,14 @@ func _ready() -> void:
 	for i: int in range(LED_PANEL_XS.size()):
 		var lx: float = LED_PANEL_XS[i]
 		var energy: float = 0.24 if (i == 0 or i == 7) else 0.27
-		_add_point_light(
+		var pl: PointLight2D = _add_point_light(
 			wide_panel_tex,
 			Vector2(lx, 178.0),
 			Vector2(3.75, 3.05),
 			Color(0.96, 0.98, 1.0, 1.0),
 			energy
 		)
+		_led_lights.append(pl)
 
 	# 2. Bright backlit glass beverage coolers + Fresh Food case (giant glowing cold lightboxes)
 	_add_point_light(
@@ -75,7 +91,8 @@ func _ready() -> void:
 	# --- Layer B: Soft emissive surface scatter directly on luminous fixtures ---
 	# Ceiling LED panel glass glow
 	for lx: float in LED_PANEL_XS:
-		_add_bloom(radial_tex, add_mat, Vector2(lx, 38.0), Vector2(1.25, 0.48), Color(0.95, 0.98, 1.0, 0.11), 6)
+		var bl: Sprite2D = _add_bloom(radial_tex, add_mat, Vector2(lx, 38.0), Vector2(1.25, 0.48), Color(0.95, 0.98, 1.0, 0.11), 6)
+		_led_blooms.append(bl)
 
 	# Backlit drink coolers + Fresh Food glass interior glow
 	_add_bloom(radial_tex, add_mat, Vector2(745.0, 222.0), Vector2(3.4, 1.75), Color(0.74, 0.91, 1.0, 0.08), 4)
@@ -107,38 +124,159 @@ func _ready() -> void:
 		var freshfood_node: Node = parent_store.get_node_or_null("Furnishings/NpcFreshFoodCustomer")
 		if freshfood_node is Sprite2D:
 			_freshfood_npc_sprite = freshfood_node as Sprite2D
+	_build_cctv_and_reflection_anomalies()
+
+
+func _build_cctv_and_reflection_anomalies() -> void:
+	# Small CRT CCTV counter feed mounted near POS side of counter showing 2.5s delayed player dot
+	var bezel := Panel.new()
+	bezel.name = "CctvMonitorAnom"
+	bezel.position = Vector2(1262, 250)
+	bezel.size = Vector2(26, 17)
+	bezel.z_index = 4
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.03, 0.08, 0.05, 0.95)
+	st.border_width_left = 1
+	st.border_width_top = 1
+	st.border_width_right = 1
+	st.border_width_bottom = 1
+	st.border_color = Color(0.18, 0.25, 0.22, 1.0)
+	bezel.add_theme_stylebox_override("panel", st)
+	add_child(bezel)
+	_cctv_screen = bezel
+
+	var scan := ColorRect.new()
+	scan.position = Vector2(2, 5)
+	scan.size = Vector2(26, 1)
+	scan.color = Color(0.28, 0.68, 0.42, 0.28)
+	bezel.add_child(scan)
+
+	var dot := ColorRect.new()
+	dot.name = "DelayedDot"
+	dot.position = Vector2(8, 7)
+	dot.size = Vector2(3, 8)
+	dot.color = Color(0.55, 0.98, 0.65, 0.92)
+	bezel.add_child(dot)
+	_cctv_dot = dot
+
+	# Subtle exit glass ghost silhouette reflecting Minh with 0.6s lag near right exit door
+	var refl := Polygon2D.new()
+	refl.name = "GlassReflectionLag"
+	refl.polygon = PackedVector2Array([-4, -38, 4, -38, 5, 0, -5, 0])
+	refl.color = Color(0.75, 0.90, 0.98, 0.0)
+	refl.position = Vector2(1490, 294)
+	refl.z_index = 1
+	add_child(refl)
+	_exit_reflection = refl
+
+
+func set_player_ref(p: Node2D) -> void:
+	_player_ref = p
+
+
+func set_night_stage(stage: StringName) -> void:
+	_night_stage = stage
+	if _ambient_node == null:
+		return
+	var target_col: Color = ambient_tint
+	if stage == &"eating":
+		target_col = Color(0.68, 0.72, 0.78, 1.0)
+	elif stage == &"after_2217":
+		target_col = Color(0.62, 0.68, 0.76, 1.0)
+	var tw := create_tween()
+	tw.tween_property(_ambient_node, "color", target_col, 1.4)
+
+
+func kill_led_panel(index: int, play_sound: bool = true) -> void:
+	if _led_dead.get(index, false):
+		return
+	_led_dead[index] = true
+	if index >= 0 and index < _led_lights.size() and is_instance_valid(_led_lights[index]):
+		_led_lights[index].energy = 0.0
+	if index >= 0 and index < _led_blooms.size() and is_instance_valid(_led_blooms[index]):
+		_led_blooms[index].visible = false
+	if play_sound:
+		var sm: Node = get_node_or_null("/root/SoundManager")
+		if sm != null:
+			sm.call("play_sfx", &"fluorescent_pop", -4.0)
+
+
+func set_npc_scroll_frozen(frozen: bool) -> void:
+	_npc_scroll_muted = frozen
+
+
+func get_cctv_delayed_x() -> float:
+	return _cctv_delayed_world_x
+
+
+func is_led_dead(index: int) -> bool:
+	return bool(_led_dead.get(index, false))
 
 
 func _process(delta: float) -> void:
+	_world_clock += delta
 	_blink_time += delta
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	var red_flicker: bool = false if gs == null else bool(gs.get("reduce_flicker"))
 	var cycle: float = fposmod(_blink_time, 1.4)
-	var strength: float = 1.0 if cycle < 0.75 else 0.10
+	var strength: float = 1.0 if (red_flicker or cycle < 0.75) else 0.10
 	for led: Sprite2D in _cctv_leds:
-		led.modulate.a = 0.90 * strength
+		led.modulate.a = (0.45 if red_flicker else 0.90) * strength
+
+	# Record player X history for 2.5s CCTV delay and 0.6s glass reflection lag
+	if is_instance_valid(_player_ref):
+		var px: float = _player_ref.global_position.x
+		_pos_history.append(Vector2(_world_clock, px))
+		while _pos_history.size() > 2 and _world_clock - _pos_history[0].x > 2.6:
+			_pos_history.pop_front()
+		var target_t_cctv: float = _world_clock - 2.5
+		for item: Vector2 in _pos_history:
+			if item.x <= target_t_cctv:
+				_cctv_delayed_world_x = item.y
+		if is_instance_valid(_cctv_dot):
+			var norm_x: float = clampf((_cctv_delayed_world_x - 100.0) / 1400.0, 0.0, 1.0)
+			_cctv_dot.position.x = roundf(lerpf(2.0, 25.0, norm_x))
+
+		_refl_history.append(Vector2(_world_clock, px))
+		while _refl_history.size() > 2 and _world_clock - _refl_history[0].x > 0.7:
+			_refl_history.pop_front()
+		if is_instance_valid(_exit_reflection):
+			var lag_x: float = px
+			for r_item: Vector2 in _refl_history:
+				if r_item.x <= _world_clock - 0.60:
+					lag_x = r_item.y
+			var near_glass: bool = px > 1360.0 and px < 1545.0
+			_exit_reflection.position.x = clampf(lag_x + 12.0, 1468.0, 1516.0)
+			_exit_reflection.color.a = 0.22 if near_glass else 0.0
 
 	# Subtle breathing/music body-bob + phone scroll + blink on NPC #1 bar student (4.2s loop)
-	# F0: neutral, F1: gentle 1px upper-body bob/exhale, F2: bob + thumb scroll, F3: blink
-	var npc_t: float = fposmod(_blink_time, 4.2)
-	var npc_frame: int = 0
-	if npc_t < 0.65:
-		npc_frame = 0
-	elif npc_t < 1.25:
-		npc_frame = 1
-	elif npc_t < 1.85:
-		npc_frame = 0
-	elif npc_t < 2.45:
-		npc_frame = 2
-	elif npc_t < 3.05:
-		npc_frame = 0
-	elif npc_t < 3.55:
-		npc_frame = 1
-	elif npc_t < 3.97:
-		npc_frame = 0
+	# Freeze dead still if inspected/stared at or intermittently after 22:17
+	if _npc_scroll_muted or (_night_stage == &"after_2217" and fposmod(_world_clock, 12.0) > 4.2):
+		for spr: Sprite2D in _bar_npc_sprites:
+			if is_instance_valid(spr):
+				spr.frame = 0
 	else:
-		npc_frame = 3
-	for spr: Sprite2D in _bar_npc_sprites:
-		if is_instance_valid(spr):
-			spr.frame = npc_frame
+		var npc_t: float = fposmod(_blink_time, 4.2)
+		var npc_frame: int = 0
+		if npc_t < 0.65:
+			npc_frame = 0
+		elif npc_t < 1.25:
+			npc_frame = 1
+		elif npc_t < 1.85:
+			npc_frame = 0
+		elif npc_t < 2.45:
+			npc_frame = 2
+		elif npc_t < 3.05:
+			npc_frame = 0
+		elif npc_t < 3.55:
+			npc_frame = 1
+		elif npc_t < 3.97:
+			npc_frame = 0
+		else:
+			npc_frame = 3
+		for spr: Sprite2D in _bar_npc_sprites:
+			if is_instance_valid(spr):
+				spr.frame = npc_frame
 
 	# Subtle breathing + hair sway + reaching to browse drink cooler on NPC #2 (5.6s loop)
 	if is_instance_valid(_cooler_npc_sprite):

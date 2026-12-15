@@ -22,6 +22,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_noodle_cup_empty_960x540.png" id="27_empty_cup_pov"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_eat_hands_v2_sheet.png" id="28_eat_hands_pov"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/desk_pov_until_then/desk_pov_hand_phone_2217_final_sheet.png" id="29_phone_2217_hand_pov"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ending_4f_elevator_hook.png" id="30_hook_4f"]
 
 [node name="StoreStory" unique_id=864778013 instance=ExtResource("1_base")]
 script = ExtResource("2_story")
@@ -359,6 +360,28 @@ theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 12
 text = "POV · MẶT BÀN"
 
+[node name="EatBiteHint" type="Label" parent="PovLayer/RootControl" unique_id=1981144123]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -54.0
+offset_top = -30.0
+offset_right = 54.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.9, 0.96, 1, 0.92)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "[E] Gắp mì"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="EmptyCup" type="Polygon2D" parent="." index="11" unique_id=1357721765]
 visible = false
 color = Color(0.9, 0.86, 0.75, 1)
@@ -386,51 +409,87 @@ visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.03, 0.05, 0.07, 0.94)
+color = Color(0, 0, 0, 1)
 
-[node name="Center" type="CenterContainer" parent="CompletionLayer/RootControl" index="0" unique_id=1810106849]
+[node name="HookImage" type="TextureRect" parent="CompletionLayer/RootControl" index="0" unique_id=1458219022]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("30_hook_4f")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HookMessage" type="Label" parent="CompletionLayer/RootControl" index="1" unique_id=1458219023]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -24.0
+offset_right = 180.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 0.98)
+theme_override_font_sizes/font_size = 15
+text = "Đừng bấm tầng 4."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Center" type="CenterContainer" parent="CompletionLayer/RootControl" index="2" unique_id=1810106849]
+visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Lines" type="VBoxContainer" parent="CompletionLayer/RootControl/Center" index="0" unique_id=62324024]
-custom_minimum_size = Vector2(400, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="CompletionLayer/RootControl/Center/Lines" index="0" unique_id=360643497]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "KẾT THÚC BẢN DEMO"
+theme_override_colors/font_color = Color(0.86, 0.92, 0.94, 0.95)
+theme_override_font_sizes/font_size = 18
+text = "THE FOURTH FLOOR"
 horizontal_alignment = 1
 
 [node name="Text" type="Label" parent="CompletionLayer/RootControl/Center/Lines" index="1" unique_id=23453747]
+visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Minh rời khỏi cửa hàng tiện lợi.
-Bản demo tạm dừng tại đây."
+theme_override_font_sizes/font_size = 12
+text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Restart" type="Button" parent="CompletionLayer/RootControl/Center/Lines" index="2" unique_id=166898116]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 15
+focus_mode = 2
+theme_override_font_sizes/font_size = 13
 text = "Chơi lại"
 
 [node name="BackToTitle" type="Button" parent="CompletionLayer/RootControl/Center/Lines" index="3" unique_id=166898117]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 15
-text = "Về màn hình chính"
+focus_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Về tiêu đề"
 
 [node name="Hint" type="Label" parent="CompletionLayer/RootControl/Center/Lines" index="4" unique_id=327919422]
+visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "Esc: mở menu tạm dừng"
+text = ""
 horizontal_alignment = 1
 
 [editable path="UI"]
