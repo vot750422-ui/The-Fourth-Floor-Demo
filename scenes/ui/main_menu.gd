@@ -53,20 +53,12 @@ func _ready() -> void:
 	_on_visibility_changed()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if not visible:
 		return
-	_flicker_t += delta
-	var gs: Node = get_node_or_null("/root/GameSettings")
-	var red_f: bool = false if gs == null else bool(gs.get("reduce_flicker"))
-	if red_f:
+	# Steady normal fluorescent lighting on Title screen — no horror flicker
+	if is_instance_valid(_flicker_mask):
 		_flicker_mask.color.a = 0.0
-		return
-	var cyc: float = fposmod(_flicker_t, 5.2)
-	var alpha: float = 0.0
-	if (cyc > 4.60 and cyc < 4.70) or (cyc > 4.78 and cyc < 4.86):
-		alpha = 0.18
-	_flicker_mask.color.a = alpha
 
 
 func _unhandled_input(event: InputEvent) -> void:

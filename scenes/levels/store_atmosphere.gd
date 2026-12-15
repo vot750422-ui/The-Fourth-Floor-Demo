@@ -2,7 +2,7 @@ extends Node2D
 ## Option A (Bright & Wide Scatter) — Natural 24/7 M24 convenience-store lighting:
 ## wide diffused ceiling LED panels + glowing glass beverage coolers + warm bun warmer + EXIT sign.
 
-@export var ambient_tint: Color = Color(0.84, 0.87, 0.90, 1.0)
+@export var ambient_tint: Color = Color(0.70, 0.76, 0.84, 1.0)
 
 const ENABLE_STORE_ANOMALIES: bool = false
 # Exact measured X_world centers of the 8 recessed LED ceiling panels in store_ceiling_led_panels.png
@@ -60,7 +60,7 @@ func _ready() -> void:
 	var pair_lights: Array[PointLight2D] = []
 	for i: int in range(CEILING_LIGHT_XS.size()):
 		var lx: float = CEILING_LIGHT_XS[i]
-		var energy: float = 0.36 if (i == 0 or i == 3) else 0.42
+		var energy: float = 0.30 if (i == 0 or i == 3) else 0.35
 		var pl: PointLight2D = _add_point_light(
 			wide_panel_tex,
 			Vector2(lx, 178.0),
@@ -78,15 +78,15 @@ func _ready() -> void:
 		radial_tex,
 		Vector2(745.0, 224.0),
 		Vector2(3.85, 2.55),
-		Color(0.74, 0.91, 1.0, 1.0),
-		0.34
+		Color(0.72, 0.89, 1.0, 1.0),
+		0.26
 	)
 	_add_point_light(
 		radial_tex,
 		Vector2(965.0, 224.0),
 		Vector2(3.55, 2.55),
-		Color(0.74, 0.91, 1.0, 1.0),
-		0.34
+		Color(0.72, 0.89, 1.0, 1.0),
+		0.26
 	)
 
 	# 3. Warm amber countertop steamed-bun warmer (cozy warm spill onto counter wood & blue checkout wall)
@@ -110,12 +110,12 @@ func _ready() -> void:
 	# --- Layer B: Soft emissive surface scatter directly on luminous fixtures ---
 	# Ceiling LED panel glass glow
 	for lx: float in LED_PANEL_XS:
-		var bl: Sprite2D = _add_bloom(radial_tex, add_mat, Vector2(lx, 38.0), Vector2(1.25, 0.48), Color(0.95, 0.98, 1.0, 0.11), 6)
+		var bl: Sprite2D = _add_bloom(radial_tex, add_mat, Vector2(lx, 30.0), Vector2(1.20, 0.42), Color(0.92, 0.97, 1.0, 0.10), 6)
 		_led_blooms.append(bl)
 
 	# Backlit drink coolers + Fresh Food glass interior glow
-	_add_bloom(radial_tex, add_mat, Vector2(745.0, 222.0), Vector2(3.4, 1.75), Color(0.74, 0.91, 1.0, 0.08), 4)
-	_add_bloom(radial_tex, add_mat, Vector2(965.0, 222.0), Vector2(3.0, 1.75), Color(0.74, 0.91, 1.0, 0.08), 4)
+	_add_bloom(radial_tex, add_mat, Vector2(745.0, 222.0), Vector2(3.2, 1.65), Color(0.70, 0.88, 1.0, 0.06), 4)
+	_add_bloom(radial_tex, add_mat, Vector2(965.0, 222.0), Vector2(2.8, 1.65), Color(0.70, 0.88, 1.0, 0.06), 4)
 
 	# Subtle screen glow from the 3 overhead checkout menu TVs
 	_add_bloom(radial_tex, add_mat, Vector2(1232.0, 146.0), Vector2(2.4, 0.85), Color(0.68, 0.88, 1.0, 0.06), 5)
@@ -154,7 +154,7 @@ func _ready() -> void:
 		glass_dark.name = "ExteriorNightGlass"
 		glass_dark.position = Vector2(1466, 154)
 		glass_dark.size = Vector2(84, 138)
-		glass_dark.color = Color(0.02, 0.05, 0.12, 0.34)
+		glass_dark.color = Color(0.015, 0.032, 0.078, 0.54)
 		glass_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		glass_dark.z_index = 0
 		add_child(glass_dark)
@@ -309,13 +309,13 @@ func set_night_stage(stage: StringName) -> void:
 	if _ambient_node == null:
 		return
 	var target_col: Color = ambient_tint
-	var target_glass_alpha: float = 0.0
+	var target_glass_alpha: float = 0.54
 	if stage == &"eating":
-		target_col = Color(0.68, 0.72, 0.78, 1.0)
-		target_glass_alpha = 0.24
+		target_col = Color(0.64, 0.70, 0.79, 1.0)
+		target_glass_alpha = 0.60
 	elif stage == &"after_2217":
-		target_col = Color(0.58, 0.65, 0.74, 1.0)
-		target_glass_alpha = 0.42
+		target_col = Color(0.58, 0.66, 0.76, 1.0)
+		target_glass_alpha = 0.66
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(_ambient_node, "color", target_col, 1.4)
