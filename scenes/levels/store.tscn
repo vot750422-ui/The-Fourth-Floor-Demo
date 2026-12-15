@@ -57,6 +57,7 @@
 [ext_resource type="Texture2D" uid="uid://dk6kawo2lg7t5" path="res://assets/props/Store/store_wall_pillar_striped.png" id="store_wall_pillar_striped"]
 [ext_resource type="Texture2D" uid="uid://bubhwevshdopj" path="res://assets/sprites/characters/cashier_m24_idle.png" id="cashier_m24_idle"]
 [ext_resource type="Texture2D" path="res://assets/props/Store/notebook_table_1x.png" id="notebook_1x"]
+[ext_resource type="Texture2D" path="res://assets/props/Store/drink_can_table_1x.png" id="drink_can_1x"]
 [ext_resource type="Texture2D" path="res://assets/props/Store/foot_shadow.png" id="foot_shadow"]
 [sub_resource type="RectangleShape2D" id="FloorShape"]
 size = Vector2(1800, 60)
@@ -657,10 +658,16 @@ texture = ExtResource("cup_open")
 [node name="NotebookOnTable" type="Sprite2D" parent="Furnishings/StudyDesk/Notebook"]
 texture_filter = 1
 z_index = 1
-position = Vector2(-22, -46)
+position = Vector2(-24, -45)
 rotation = 0.0
 scale = Vector2(1, 1)
 texture = ExtResource("notebook_1x")
+
+[node name="DrinkCanOnTable" type="Sprite2D" parent="Furnishings/StudyDesk"]
+texture_filter = 1
+z_index = 1
+position = Vector2(-1, -48)
+texture = ExtResource("drink_can_1x")
 
 [node name="Pen" type="Polygon2D" parent="Furnishings/StudyDesk" unique_id=1881482155]
 visible = false

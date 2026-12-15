@@ -4,7 +4,7 @@ extends RefCounted
 
 const EAT_BITE_DURATION: float = 1.72
 const EAT_FRAME_DURATIONS: Array[float] = [0.29, 0.26, 0.32, 0.33, 0.26, 0.26]
-const POV_HAND_BASE: Vector2 = Vector2(347.0, 200.0)
+const POV_HAND_BASE: Vector2 = Vector2(346.6667, 200.0)
 const POV_HAND_FRAMES: Array[int] = [0, 1, 2, 3]
 const HAND_WRITE_RATE_HZ: float = 3.8
 const PHONE_2217_BREATH_TIME: float = 0.95
@@ -123,11 +123,11 @@ func set_bite_hint_visible(vis: bool) -> void:
 
 func set_customers_visible(show_customers: bool) -> void:
 	if is_instance_valid(_npc_cooler):
-		_npc_cooler.position = Vector2(101.0, 31.0)
+		_npc_cooler.position = Vector2(100.666664, 31.333334)
 		_npc_cooler.visible = show_customers
 		_npc_cooler.modulate.a = 1.0 if show_customers else 0.0
 	if is_instance_valid(_npc_freshfood):
-		_npc_freshfood.position = Vector2(173.0, 30.0)
+		_npc_freshfood.position = Vector2(172.66667, 30.0)
 		_npc_freshfood.visible = show_customers
 		_npc_freshfood.modulate.a = 1.0 if show_customers else 0.0
 
