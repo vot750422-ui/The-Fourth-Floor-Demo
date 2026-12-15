@@ -31,7 +31,6 @@ var _ui: PrologueUI
 
 var _eat_anim_playing: bool = false
 var _eat_anim_timer: float = 0.0
-var _last_pen_sfx_t: float = -10.0
 
 
 func bind(pov_root: Control, ui_layer: PrologueUI) -> void:
@@ -170,12 +169,6 @@ func process_ambient(pose_elapsed: float, study_writing: bool) -> void:
 	if is_instance_valid(_hand) and _hand.visible:
 		_hand.position = POV_HAND_BASE
 		_hand.frame = POV_HAND_FRAMES[int(pose_elapsed * HAND_WRITE_RATE_HZ) % POV_HAND_FRAMES.size()] if study_writing else 0
-		var write_tick: bool = study_writing and int(pose_elapsed * HAND_WRITE_RATE_HZ) % 2 == 1
-		if write_tick and pose_elapsed - _last_pen_sfx_t >= 0.65:
-			_last_pen_sfx_t = pose_elapsed
-			var sm: Node = _get_sm()
-			if sm != null:
-				sm.call("play_sfx", &"pen_write", -11.0, randf_range(0.92, 1.08))
 	if is_instance_valid(_phone_2217_hand) and _phone_2217_hand.visible:
 		_phone_2217_hand.frame = int(pose_elapsed / PHONE_2217_BREATH_TIME) % 2
 	if is_instance_valid(_npc_cooler) and _npc_cooler.visible and _npc_cooler.hframes >= 3:

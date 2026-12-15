@@ -61,11 +61,14 @@ var _amb_players: Dictionary = {}
 var _speaker_player: AudioStreamPlayer
 var _bgm_player: AudioStreamPlayer
 var _pour_player: AudioStreamPlayer
+var _pen_player: AudioStreamPlayer
 var _footstep_randomizer: AudioStreamRandomizer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_streams: Dictionary = {}
 var _pool_cursor: int = 0
 var _tweens: Dictionary = {}
+var _speaker_duck_db: float = 0.0
+var _speaker_duck_tween: Tween
 var _exiting_store: bool = false
 var _amb_clock: float = 0.0
 
@@ -115,6 +118,13 @@ func _ready() -> void:
 		(pour_st as AudioStreamWAV).loop_end = 90000
 	_pour_player.stream = pour_st
 	add_child(_pour_player)
+
+	_pen_player = AudioStreamPlayer.new()
+	_pen_player.name = "PenWritePlayer"
+	_pen_player.bus = &"SFX"
+	_pen_player.volume_db = -60.0
+	_pen_player.stream = load(SFX_PATHS[&"pen_write"]) as AudioStream
+	add_child(_pen_player)
 
 	for sfx_key: StringName in SFX_PATHS.keys():
 		_sfx_streams[sfx_key] = load(SFX_PATHS[sfx_key]) as AudioStream
@@ -195,7 +205,7 @@ func update_store_listener_x(player_x: float, is_eating: bool = false, delta: fl
 	var study_t: float = 1.0 - clampf(absf(player_x - 360.0) / 600.0, 0.0, 1.0)
 
 	var eat_duck: float = -3.5 if is_eating else 0.0
-	var spk_target: float = lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t)
+	var spk_target: float = lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t) + _speaker_duck_db
 	_speaker_player.volume_db = lerpf(_speaker_player.volume_db, spk_target, 0.18)
 
 	var fridge_p: AudioStreamPlayer = _amb_players.get(&"fridge", null) as AudioStreamPlayer
@@ -254,6 +264,7 @@ func start_ending_drone() -> void:
 func stop_all_ambience() -> void:
 	_exiting_store = false
 	stop_water_pour()
+	stop_pen_write(0.15)
 	_fade_player(_speaker_player, -60.0, 0.4, false)
 	_fade_player(_bgm_player, -60.0, 0.4, false)
 	for key: StringName in _amb_players.keys():
@@ -357,6 +368,56 @@ func set_water_pour_progress(p: float) -> void:
 		_pour_player.pitch_scale = lerpf(0.92, 1.14, clampf(p, 0.0, 1.0))
 
 
+func play_door_chime(chime_db: float = -10.0, slide_db: float = -14.0, slide_delay_sec: float = 0.05) -> void:
+	play_sfx(&"door_chime", chime_db, 1.0)
+	if slide_delay_sec > 0.005:
+		var tw_slide: Tween = create_tween()
+		tw_slide.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw_slide.tween_interval(clampf(slide_delay_sec, 0.01, 0.08))
+		tw_slide.tween_callback(func() -> void:
+			play_sfx(&"door_slide", slide_db, 1.0)
+		)
+	else:
+		play_sfx(&"door_slide", slide_db, 1.0)
+	if is_instance_valid(_speaker_duck_tween):
+		_speaker_duck_tween.kill()
+	_speaker_duck_db = -1.8
+	_speaker_duck_tween = create_tween()
+	_speaker_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_speaker_duck_tween.tween_interval(0.8)
+	_speaker_duck_tween.tween_property(self, "_speaker_duck_db", 0.0, 1.8)
+
+
+func start_pen_write(target_db: float = -16.0, fade_in: float = 0.70) -> void:
+	if _pen_player == null or _pen_player.stream == null:
+		return
+	if _tweens.has(_pen_player):
+		var old_tw: Tween = _tweens[_pen_player] as Tween
+		if is_instance_valid(old_tw):
+			old_tw.kill()
+	_pen_player.volume_db = -42.0
+	_pen_player.pitch_scale = 1.0
+	_pen_player.play()
+	var tw: Tween = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_pen_player, "volume_db", target_db, maxf(fade_in, 0.05))
+	_tweens[_pen_player] = tw
+
+
+func stop_pen_write(fade_out: float = 0.20) -> void:
+	if _pen_player == null or not _pen_player.playing:
+		return
+	if _tweens.has(_pen_player):
+		var old_tw: Tween = _tweens[_pen_player] as Tween
+		if is_instance_valid(old_tw):
+			old_tw.kill()
+	var tw: Tween = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_pen_player, "volume_db", -50.0, maxf(fade_out, 0.05))
+	tw.tween_callback(_pen_player.stop)
+	_tweens[_pen_player] = tw
+
+
 func stop_water_pour() -> void:
 	if _pour_player != null and _pour_player.playing:
 		_pour_player.stop()
@@ -379,6 +440,12 @@ func shutdown_streams() -> void:
 	if is_instance_valid(_bgm_player):
 		_bgm_player.stop()
 		_bgm_player.stream = null
+	if is_instance_valid(_speaker_duck_tween):
+		_speaker_duck_tween.kill()
+	_speaker_duck_db = 0.0
+	if is_instance_valid(_pen_player):
+		_pen_player.stop()
+		_pen_player.stream = null
 	if is_instance_valid(_pour_player):
 		_pour_player.stop()
 		_pour_player.stream = null

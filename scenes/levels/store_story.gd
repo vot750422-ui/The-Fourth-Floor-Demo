@@ -24,7 +24,7 @@ const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 const OPEN_BLACK_HOLD: float = 0.80
 const OPEN_FADE_IN_END: float = 3.20
 const OPEN_PAGE_TURN_AT: float = 4.20
-const OPEN_WRITING_STOP_AT: float = 5.50
+const OPEN_WRITING_STOP_AT: float = 5.10
 const OPEN_RUMBLE_AT: float = 5.75
 const OPEN_DIALOGUE_AT: float = 6.50
 const OPEN_SKIP_HOLD_TIME: float = 0.55
@@ -46,6 +46,7 @@ var _stand_to: Vector2
 var _study_writing: bool = false
 var _intro_active: bool = false
 var _intro_elapsed: float = 0.0
+var _intro_pen_started: bool = false
 var _intro_page_played: bool = false
 var _intro_rumble_played: bool = false
 var _intro_skip_hold: float = 0.0
@@ -219,6 +220,7 @@ func _process(delta: float) -> void:
 func _begin_opening_timeline() -> void:
 	_intro_active = true
 	_intro_elapsed = 0.0
+	_intro_pen_started = false
 	_intro_page_played = false
 	_intro_rumble_played = false
 	_intro_skip_hold = 0.0
@@ -241,14 +243,22 @@ func _process_opening_timeline(delta: float) -> void:
 		_transition.set_manual_blackout(pow(1.0 - clampf(t, 0.0, 1.0), 0.72))
 	else:
 		_transition.set_manual_blackout(0.0)
+	if not _intro_pen_started and _intro_elapsed >= OPEN_BLACK_HOLD and _study_writing:
+		_intro_pen_started = true
+		var sm_pen: Node = get_node_or_null("/root/SoundManager")
+		if sm_pen != null:
+			sm_pen.call("start_pen_write", -16.0, 0.70)
 	if not _intro_page_played and _intro_elapsed >= OPEN_PAGE_TURN_AT:
 		_intro_page_played = true
-		_play_sfx(&"page_turn", -8.0)
+		_play_sfx(&"page_turn", -13.0)
 	if _study_writing and _intro_elapsed >= OPEN_WRITING_STOP_AT:
 		_study_writing = false
+		var sm_pen_stop: Node = get_node_or_null("/root/SoundManager")
+		if sm_pen_stop != null:
+			sm_pen_stop.call("stop_pen_write", 0.30)
 	if not _intro_rumble_played and _intro_elapsed >= OPEN_RUMBLE_AT:
 		_intro_rumble_played = true
-		_play_sfx(&"stomach_rumble", -8.0)
+		_play_sfx(&"stomach_rumble", -13.0, 0.98)
 	var hold_skip: bool = (
 		Input.is_action_pressed("interact")
 		or Input.is_action_pressed("dialogue_advance")
@@ -270,6 +280,9 @@ func skip_opening_intro() -> void:
 		return
 	_intro_active = false
 	_study_writing = false
+	var sm_skip: Node = get_node_or_null("/root/SoundManager")
+	if sm_skip != null:
+		sm_skip.call("stop_pen_write", 0.18)
 	_transition.set_manual_blackout(0.0)
 	if not _pov_ctrl.mode == &"study":
 		_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
@@ -350,6 +363,7 @@ func apply_checkpoint(data: Dictionary) -> void:
 	if data.is_empty():
 		return
 	_intro_active = false
+	_intro_pen_started = false
 	_transition.set_manual_blackout(0.0)
 	_active_story_sequence = &""
 	_fade_purpose = &""
@@ -543,9 +557,9 @@ func _on_sequence_started(sequence_id: StringName) -> void:
 			if sequence_id == PrologueSequence.STORE_STAND:
 				_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION + Vector2(STAND_UP_TARGET_OFFSET.x, 0)
 				_player.play_stand_up()
-				_play_sfx(&"chair_scrape", -6.0)
+				_play_sfx(&"chair_scrape", -11.0, 1.0)
 			else:
-				_play_sfx(&"chair_scrape", -8.0)
+				_play_sfx(&"chair_scrape", -13.0, 0.97)
 		PrologueSequence.STORE_PICKUP:
 			_presentation = &"pickup"
 			_play_sfx(&"cup_pickup", -5.0)
@@ -596,11 +610,13 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 	elif line.speaker_id == &"minh":
 		_ui.set_dialogue_anchor(_player.get_node("DialogueAnchor"))
 	if _active_story_sequence == PrologueSequence.STORE_CHECKOUT:
-		if line.line_id == &"store_checkout_02":
-			_play_sfx(&"barcode_beep", -5.0)
-		elif line.line_id == &"store_checkout_03":
-			_play_sfx(&"cash_coins", -5.0)
-			_play_sfx(&"receipt_print", -5.0)
+		if line.line_id == &"store_checkout_03":
+			_play_sfx(&"cash_coins", -8.0)
+			var tw_rec := create_tween()
+			tw_rec.tween_interval(0.24)
+			tw_rec.tween_callback(func() -> void:
+				_play_sfx(&"receipt_print", -9.0)
+			)
 	if _active_story_sequence == PrologueSequence.STORE_DEPARTURE and line.line_id == &"store_departure_phone":
 		_phone_table_lit_timer = 0.0
 		_clock.hide()
@@ -806,8 +822,9 @@ func _on_interaction_requested(target: Interactable) -> void:
 			if not _progress.complete_step(PrologueProgress.STORE_EXITED):
 				_fail_story("Không thể ghi nhận việc rời cửa hàng.")
 				return
-			_play_sfx(&"door_chime", -4.0)
-			_play_sfx(&"door_slide", -4.0)
+			var sm_exit_door: Node = get_node_or_null("/root/SoundManager")
+			if sm_exit_door != null:
+				sm_exit_door.call("play_door_chime", -10.0, -14.0, 0.05)
 			var sm_exit_fade: Node = get_node_or_null("/root/SoundManager")
 			if sm_exit_fade != null:
 				sm_exit_fade.call("fade_out_store_exit")
@@ -968,7 +985,7 @@ func _start_checkout_scan() -> void:
 	_presentation = &"checkout"
 	_pos_badge_lbl.text = "POS · Quét %s (%s)" % [_progress.get_flavor_title(), _progress.get_flavor_price_text()]
 	_pos_badge.show()
-	_play_sfx(&"barcode_beep", -4.0)
+	_play_sfx(&"barcode_beep", -9.0)
 	_pos_scan_left = POS_SCAN_DURATION
 
 
@@ -1049,6 +1066,7 @@ func _restart_story() -> void:
 		return
 	_router.exiting = true
 	_intro_active = false
+	_intro_pen_started = false
 	_transition.set_manual_blackout(0.0)
 	CheckpointManager.clear_checkpoint()
 	_eat_active = false
@@ -1078,6 +1096,7 @@ func _restart_story() -> void:
 	var sm_rst: Node = get_node_or_null("/root/SoundManager")
 	if sm_rst != null:
 		sm_rst.call("stop_water_pour")
+		sm_rst.call("stop_pen_write", 0.15)
 	_sequence.cancel()
 	_transition.cancel()
 	_pause_menu.shutdown()

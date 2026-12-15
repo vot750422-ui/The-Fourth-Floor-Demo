@@ -175,7 +175,7 @@ func _schedule_freshfood_pos2_and_depart(store_area: Node2D, pov: PovController)
 	_freshfood_tween.tween_interval(FRESHFOOD_POS2_HOLD_SEC)
 	_freshfood_tween.tween_callback(func() -> void:
 		_freshfood_stage = 3
-		_play_door_exit_sfx(store_area, -11.0)
+		_play_door_exit_sfx(store_area, -18.0)
 		_fade_world_customer(store_area, "Furnishings/NpcFreshFoodCustomer", DEPART_FADE_SEC)
 	)
 	_freshfood_tween.tween_property(spr, "modulate:a", 0.0, DEPART_FADE_SEC)
@@ -220,7 +220,7 @@ func _step_cooler_to_pos2_and_depart(store_area: Node2D, pov: PovController) -> 
 	_cooler_tween.tween_interval(COOLER_POS2_HOLD_SEC)
 	_cooler_tween.tween_callback(func() -> void:
 		_cooler_stage = 3
-		_play_door_exit_sfx(store_area, -10.0)
+		_play_door_exit_sfx(store_area, -16.5)
 		_fade_world_customer(store_area, "Furnishings/NpcCoolerCustomer", DEPART_FADE_SEC)
 	)
 	_cooler_tween.tween_property(spr, "modulate:a", 0.0, DEPART_FADE_SEC)
@@ -228,8 +228,14 @@ func _step_cooler_to_pos2_and_depart(store_area: Node2D, pov: PovController) -> 
 
 
 func _play_door_exit_sfx(store_area: Node2D, vol_db: float) -> void:
-	_play_sfx(store_area, &"door_chime", vol_db)
-	_play_sfx(store_area, &"door_slide", vol_db - 2.0)
+	if not is_instance_valid(store_area):
+		return
+	var sm: Node = store_area.get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("play_door_chime"):
+		sm.call("play_door_chime", vol_db, vol_db - 4.0, 0.05)
+	else:
+		_play_sfx(store_area, &"door_chime", vol_db)
+		_play_sfx(store_area, &"door_slide", vol_db - 4.0)
 
 
 func _fade_world_customer(store_area: Node2D, world_rel: String, duration: float) -> void:
