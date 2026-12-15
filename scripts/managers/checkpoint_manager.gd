@@ -31,6 +31,13 @@ static func load_checkpoint() -> Dictionary:
 	return out
 
 
+static func get_continue_label() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(cfg_path) != OK or not bool(cfg.get_value("checkpoint", "valid", false)):
+		return ""
+	return str(cfg.get_value("checkpoint", "stage_label", ""))
+
+
 static func clear_checkpoint() -> void:
 	if FileAccess.file_exists(cfg_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(cfg_path))

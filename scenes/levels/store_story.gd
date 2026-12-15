@@ -33,6 +33,7 @@ var _pov_ctrl: PovController = PovController.new()
 var _props_ctrl: NoodleStatePresenter = NoodleStatePresenter.new()
 var _anomalies: AnomalyController = AnomalyController.new()
 var _npc_db: NpcChatDatabase = NpcChatDatabase.new()
+var _playtest_log: PlaytestLog = PlaytestLog.new()
 
 var _store_area: PrologueArea
 var _atmo: Node = null
@@ -102,6 +103,7 @@ func _ready() -> void:
 	_standing_sprite.animation_changed.connect(_refresh_noodle_cup)
 	_transition.fade_finished.connect(_on_story_fade_finished)
 	_ui.dialogue_line_changed.connect(_on_story_line_changed)
+	_pause_menu.backlog_requested.connect(_on_pause_backlog_requested)
 	$CompletionLayer/RootControl/Center/Lines/Restart.pressed.connect(_restart_story)
 	$CompletionLayer/RootControl/Center/Lines/BackToTitle.pressed.connect(_on_title_requested)
 	if _store_area == null or _store_area.area_id != &"store":
@@ -151,6 +153,9 @@ func _process(delta: float) -> void:
 	_pose_elapsed += delta
 	if _intro_active:
 		_process_opening_timeline(delta)
+	if _router.is_explore() and is_instance_valid(_player) and _player.movement_enabled:
+		var has_mv: bool = absf(Input.get_axis("move_left", "move_right")) > 0.1 or absf(Input.get_axis("move_up", "move_down")) > 0.1
+		_playtest_log.step_movement_monitor(delta, has_mv, _player.global_position, _get_current_clock_str())
 	if _meal_dark_hold_left > 0.0 and _fade_purpose == &"meal_out":
 		_meal_dark_hold_left = maxf(0.0, _meal_dark_hold_left - delta)
 		if _meal_dark_hold_left <= 0.0 and not _transition.is_busy():
@@ -286,6 +291,37 @@ func get_npc_chat_database() -> NpcChatDatabase:
 	return _npc_db
 
 
+func get_playtest_log() -> Dictionary:
+	return _playtest_log.get_summary()
+
+
+func _on_pause_backlog_requested() -> void:
+	if is_instance_valid(_ui) and _ui.has_method("open_backlog"):
+		_ui.open_backlog(true)
+
+
+func _get_current_clock_str() -> String:
+	var st: PrologueProgress.NoodleState = _progress.get_noodle_state()
+	match st:
+		PrologueProgress.NoodleState.NONE: return "21:34"
+		PrologueProgress.NoodleState.UNPAID: return "21:40"
+		PrologueProgress.NoodleState.PAID: return "21:48"
+		PrologueProgress.NoodleState.PREPARED: return "21:52"
+		_: return "22:17"
+
+
+func _build_stage_label() -> String:
+	var clk: String = _get_current_clock_str()
+	if _progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE):
+		return "%s — Sau khi ăn mì" % clk
+	match _progress.get_noodle_state():
+		PrologueProgress.NoodleState.UNPAID: return "%s — Đã chọn ly mì" % clk
+		PrologueProgress.NoodleState.PAID: return "%s — Đã thanh toán" % clk
+		PrologueProgress.NoodleState.PREPARED: return "%s — Đã trụng mì" % clk
+		PrologueProgress.NoodleState.EATEN: return "%s — Đang thu đồ" % clk
+		_: return "%s — Đang dạo cửa hàng" % clk
+
+
 func _on_dialogue_finished(dialogue_id: StringName) -> void:
 	super._on_dialogue_finished(dialogue_id)
 	if not _ui.is_dialogue_active() and _atmo != null and _atmo.has_method("set_talking_npc"):
@@ -313,6 +349,24 @@ func apply_checkpoint(data: Dictionary) -> void:
 			_progress._completed_steps.append(StringName(str(s)))
 	_progress.selected_noodle_flavor = StringName(str(data.get("flavor", "spicy")))
 	_anomalies.receipt_printed = bool(data.get("receipt_printed", data.get("receipt_2217", false)))
+	var talks_var: Variant = data.get("npc_talk_counts", {})
+	if talks_var is Dictionary:
+		_npc_talk_counts.clear()
+		for k: Variant in (talks_var as Dictionary).keys():
+			_npc_talk_counts[StringName(str(k))] = int((talks_var as Dictionary)[k])
+	var used_var: Variant = data.get("npc_used_entries", [])
+	if used_var is Array:
+		_npc_used_entries.clear()
+		for u: Variant in used_var as Array:
+			_npc_used_entries[StringName(str(u))] = true
+	var ex_var: Variant = data.get("examine_counts", {})
+	if ex_var is Dictionary:
+		_examine_counts.clear()
+		for ek: Variant in (ex_var as Dictionary).keys():
+			_examine_counts[StringName(str(ek))] = int((ex_var as Dictionary)[ek])
+	var b_var: Variant = data.get("backlog_entries", [])
+	if b_var is Array and is_instance_valid(_ui) and _ui.has_method("restore_backlog_entries"):
+		_ui.restore_backlog_entries(b_var as Array)
 	_pov_ctrl.hide_pov()
 	_set_seated(false)
 	_props_ctrl.reset_standing_visual()
@@ -330,12 +384,28 @@ func save_checkpoint_now() -> void:
 	var steps_str: Array[String] = []
 	for s: StringName in _progress._completed_steps:
 		steps_str.append(String(s))
+	var talks_out: Dictionary = {}
+	for k: Variant in _npc_talk_counts.keys():
+		talks_out[String(k)] = int(_npc_talk_counts[k])
+	var used_out: Array[String] = []
+	for u: Variant in _npc_used_entries.keys():
+		used_out.append(String(u))
+	var ex_out: Dictionary = {}
+	for ek: Variant in _examine_counts.keys():
+		ex_out[String(ek)] = int(_examine_counts[ek])
+	var backlog_out: Array = [] if not is_instance_valid(_ui) else _ui.get_backlog_entries()
 	CheckpointManager.save_checkpoint({
 		"steps": steps_str,
 		"flavor": String(_progress.selected_noodle_flavor),
 		"receipt_printed": _anomalies.receipt_printed,
 		"player_x": _player.global_position.x,
 		"player_y": _player.global_position.y,
+		"stage_label": _build_stage_label(),
+		"clock_str": _get_current_clock_str(),
+		"npc_talk_counts": talks_out,
+		"npc_used_entries": used_out,
+		"examine_counts": ex_out,
+		"backlog_entries": backlog_out,
 	})
 
 
@@ -471,6 +541,8 @@ func _on_sequence_dialogue_requested(dialogue: DialogueSequence) -> void:
 func _on_story_line_changed(line: DialogueLine) -> void:
 	if line == null:
 		return
+	if is_instance_valid(_ui) and _ui.has_method("record_backlog_entry"):
+		_ui.record_backlog_entry(_get_current_clock_str(), line.speaker, line.text)
 	if _active_story_sequence == PrologueSequence.STORE_STUDY:
 		if line.line_id == &"store_study_01":
 			_study_writing = false
@@ -538,7 +610,14 @@ func _commit_and_release(step_id: StringName) -> void:
 	if not _progress.complete_step(step_id):
 		_fail_story("Sự kiện không khớp tiến trình cửa hàng.")
 		return
-	if step_id in [PrologueProgress.STORE_PAID, PrologueProgress.STORE_READY_TO_LEAVE]:
+	_playtest_log.record_phase(step_id, _get_current_clock_str(), _game_clock)
+	if step_id in [
+			PrologueProgress.STORE_INTRO_DONE,
+			PrologueProgress.STORE_NOODLES_TAKEN,
+			PrologueProgress.STORE_PAID,
+			PrologueProgress.STORE_PREPARED,
+			PrologueProgress.STORE_READY_TO_LEAVE,
+	]:
 		save_checkpoint_now()
 	_release_story()
 
@@ -962,6 +1041,15 @@ func _fail_story(reason: String) -> void:
 	_ending_text.text = reason + "\nChơi lại hoặc nhấn Esc để về tiêu đề."
 	_ending_text.show()
 	_ending.show()
+
+
+func _on_title_requested() -> void:
+	if not _router.exiting:
+		if _progress.has_completed(PrologueProgress.STORE_EXITED):
+			CheckpointManager.clear_checkpoint()
+		elif _progress.has_completed(PrologueProgress.STORE_INTRO_DONE):
+			save_checkpoint_now()
+	super._on_title_requested()
 
 
 func _exit_tree() -> void:

@@ -11,6 +11,8 @@ var _flicker_t: float = 0.0
 
 @onready var _vp_container: SubViewportContainer = $RootControl/BackdropViewportContainer
 @onready var _flicker_mask: ColorRect = $RootControl/LedFlickerMask
+@onready var _menu_pill_bg: ColorRect = $RootControl/MenuPillBg
+@onready var _left_dock: VBoxContainer = $RootControl/LeftDock
 @onready var _continue_btn: Button = $RootControl/LeftDock/Continue
 @onready var _start_btn: Button = $RootControl/LeftDock/Start
 @onready var _settings_btn: Button = $RootControl/LeftDock/Settings
@@ -86,6 +88,16 @@ func _on_visibility_changed() -> void:
 func refresh_menu_state() -> void:
 	var has_ckpt: bool = CheckpointManager.has_checkpoint()
 	_continue_btn.visible = has_ckpt
+	if has_ckpt:
+		var lbl: String = CheckpointManager.get_continue_label()
+		_continue_btn.text = ("Tiếp tục · " + lbl) if not lbl.is_empty() else "Tiếp tục"
+	else:
+		_continue_btn.text = "Tiếp tục"
+	if is_instance_valid(_menu_pill_bg) and is_instance_valid(_left_dock):
+		_left_dock.reset_size()
+		var dock_w: float = maxf(126.0, _left_dock.get_combined_minimum_size().x)
+		_left_dock.offset_right = 20.0 + dock_w
+		_menu_pill_bg.offset_right = 20.0 + dock_w + 8.0
 	_modal_backdrop.hide()
 	_settings_host.hide()
 	_info_host.hide()

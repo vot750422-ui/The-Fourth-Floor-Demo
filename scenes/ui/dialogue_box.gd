@@ -25,6 +25,7 @@ var _typing: bool = false
 var _char_accum: float = 0.0
 var _total_chars: int = 0
 var _last_blip_char: int = -1
+var _auto_advance_timer: float = 0.0
 var _current_speaker_id: StringName = &"minh"
 var _current_silent: bool = false
 var _npc_entry: NpcChatEntry = null
@@ -77,8 +78,16 @@ func _process(delta: float) -> void:
 		if next_count >= _total_chars:
 			_typing = false
 			_text.visible_characters = -1
+			_auto_advance_timer = 0.0
 			_maybe_show_choices()
 			queue_redraw()
+	elif not has_active_choices() and _is_auto_advance_enabled():
+		_auto_advance_timer += delta
+		var hold_dur: float = clampf(1.1 + float(_total_chars) * 0.025, 1.4, 2.5)
+		if _auto_advance_timer >= hold_dur:
+			_auto_advance_timer = 0.0
+			advance()
+			return
 	_update_position()
 
 
@@ -321,6 +330,7 @@ func _show_line() -> void:
 	_total_chars = line.text.length()
 	_char_accum = 0.0
 	_last_blip_char = -1
+	_auto_advance_timer = 0.0
 	if _is_typewriter_enabled() and _total_chars > 0:
 		_typing = true
 		_text.visible_characters = 0
@@ -424,6 +434,11 @@ func _get_settings() -> Node:
 func _is_typewriter_enabled() -> bool:
 	var gs: Node = _get_settings()
 	return true if gs == null else bool(gs.get("typewriter_enabled"))
+
+
+func _is_auto_advance_enabled() -> bool:
+	var gs: Node = _get_settings()
+	return false if gs == null else bool(gs.get("auto_advance_dialogue"))
 
 
 func _get_typewriter_speed() -> float:

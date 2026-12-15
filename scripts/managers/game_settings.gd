@@ -12,13 +12,14 @@ var sfx_volume: float = 85.0
 var fullscreen: bool = false
 var typewriter_enabled: bool = true
 var typewriter_speed: float = 34.0
+var auto_advance_dialogue: bool = false
 var reduce_flicker: bool = false
 var dialogue_font_scale: float = 1.0
 var seen_epilepsy_warning: bool = false
 var keybinds: Dictionary = {}
 
 const REBINDABLE_ACTIONS: Array[String] = [
-	"move_left", "move_right", "move_up", "move_down", "interact", "phone"
+	"move_left", "move_right", "move_up", "move_down", "interact", "phone", "backlog"
 ]
 const DEFAULT_KEYCODES: Dictionary = {
 	"move_left": KEY_A,
@@ -27,13 +28,23 @@ const DEFAULT_KEYCODES: Dictionary = {
 	"move_down": KEY_S,
 	"interact": KEY_E,
 	"phone": KEY_TAB,
+	"backlog": KEY_L,
 }
 
 
 func _ready() -> void:
+	_ensure_custom_actions()
 	_ensure_joypad_bindings()
 	load_settings()
 	apply_all()
+
+
+func _ensure_custom_actions() -> void:
+	if not InputMap.has_action("backlog"):
+		InputMap.add_action("backlog")
+		var kev := InputEventKey.new()
+		kev.physical_keycode = KEY_L
+		InputMap.action_add_event("backlog", kev)
 
 
 func _ensure_joypad_bindings() -> void:
@@ -49,6 +60,7 @@ func _ensure_joypad_bindings() -> void:
 	_add_joy_btn("dialogue_advance", JOY_BUTTON_A)
 	_add_joy_btn("pause", JOY_BUTTON_START)
 	_add_joy_btn("phone", JOY_BUTTON_Y)
+	_add_joy_btn("backlog", JOY_BUTTON_BACK)
 	_add_joy_btn("ui_accept", JOY_BUTTON_A)
 	_add_joy_btn("ui_cancel", JOY_BUTTON_B)
 	_add_joy_btn("ui_up", JOY_BUTTON_DPAD_UP)
@@ -96,7 +108,8 @@ func load_settings(path_override: String = "") -> void:
 	fullscreen = bool(cfg.get_value("display", "fullscreen", false))
 	typewriter_enabled = bool(cfg.get_value("dialogue", "typewriter_enabled", true))
 	typewriter_speed = clampf(float(cfg.get_value("dialogue", "typewriter_speed", 34.0)), 20.0, 60.0)
-	dialogue_font_scale = clampf(float(cfg.get_value("dialogue", "font_scale", 1.0)), 0.85, 1.35)
+	auto_advance_dialogue = bool(cfg.get_value("dialogue", "auto_advance", false))
+	dialogue_font_scale = clampf(float(cfg.get_value("dialogue", "font_scale", 1.0)), 0.85, 1.55)
 	reduce_flicker = bool(cfg.get_value("accessibility", "reduce_flicker", false))
 	seen_epilepsy_warning = bool(cfg.get_value("accessibility", "seen_epilepsy_warning", false))
 	var loaded_keys: Variant = cfg.get_value("controls", "keybinds", {})
@@ -112,6 +125,7 @@ func save_settings() -> Error:
 	cfg.set_value("display", "fullscreen", fullscreen)
 	cfg.set_value("dialogue", "typewriter_enabled", typewriter_enabled)
 	cfg.set_value("dialogue", "typewriter_speed", typewriter_speed)
+	cfg.set_value("dialogue", "auto_advance", auto_advance_dialogue)
 	cfg.set_value("dialogue", "font_scale", dialogue_font_scale)
 	cfg.set_value("accessibility", "reduce_flicker", reduce_flicker)
 	cfg.set_value("accessibility", "seen_epilepsy_warning", seen_epilepsy_warning)

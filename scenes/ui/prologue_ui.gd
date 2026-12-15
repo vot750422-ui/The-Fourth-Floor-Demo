@@ -15,6 +15,8 @@ var _phone_notes_str: String = ""
 var _phone_receipt_str: String = ""
 var _phone_photo_caption: String = ""
 var _active_tab: int = 0
+var _backlog_entries: Array[Dictionary] = []
+var _backlog_opened_from_pause: bool = false
 
 @onready var _phone_button: Button = $RootControl/PhoneButton
 @onready var _thought_bark: ThoughtBark = $RootControl/ThoughtBark
@@ -30,6 +32,11 @@ var _active_tab: int = 0
 @onready var _content_text: Label = $RootControl/ModalHost/PhonePanel/Margin/Lines/ContentScroll/Body/ContentText
 @onready var _photo_preview: TextureRect = $RootControl/ModalHost/PhonePanel/Margin/Lines/ContentScroll/Body/PhotoPreview
 @onready var _close_button: Button = $RootControl/ModalHost/PhonePanel/Margin/Lines/Close
+@onready var _backlog_layer: CanvasLayer = $BacklogLayer
+@onready var _backlog_scroll: ScrollContainer = $BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll
+@onready var _backlog_empty: Label = $BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll/Entries/BacklogEmpty
+@onready var _backlog_text: Label = $BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll/Entries/BacklogText
+@onready var _backlog_close: Button = $BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/CloseBacklog
 
 
 var _tab_active_style: StyleBoxFlat
@@ -69,8 +76,13 @@ func _ready() -> void:
 		tabs[i].focus_entered.connect(_play_hover)
 	if tab_focus_style != null:
 		_close_button.add_theme_stylebox_override("focus", tab_focus_style)
+		_backlog_close.add_theme_stylebox_override("focus", tab_focus_style)
 	_close_button.mouse_entered.connect(_play_hover)
 	_close_button.focus_entered.connect(_play_hover)
+	_backlog_close.pressed.connect(close_backlog)
+	_backlog_close.mouse_entered.connect(_play_hover)
+	_backlog_close.focus_entered.connect(_play_hover)
+	_backlog_layer.hide()
 	update_phone_state(0, "Mì Cay Hải Sản", "18.000đ", false)
 
 
@@ -220,6 +232,119 @@ func hide_thought_bark() -> void:
 		_thought_bark.hide_bark()
 
 
+func record_backlog_entry(clock_str: String, speaker: String, text: String) -> void:
+	var clean_txt: String = text.strip_edges()
+	if clean_txt.is_empty():
+		return
+	var clean_spk: String = "Minh (nghĩ)" if speaker.is_empty() else speaker
+	if not _backlog_entries.is_empty():
+		var last: Dictionary = _backlog_entries[_backlog_entries.size() - 1]
+		if str(last.get("speaker", "")) == clean_spk and str(last.get("text", "")) == clean_txt:
+			return
+	_backlog_entries.append({
+		"clock": clock_str,
+		"speaker": clean_spk,
+		"text": clean_txt,
+	})
+	if _backlog_entries.size() > 200:
+		_backlog_entries.remove_at(0)
+	if is_instance_valid(_backlog_layer) and _backlog_layer.visible:
+		_render_backlog()
+
+
+func get_backlog_entries() -> Array[Dictionary]:
+	return _backlog_entries.duplicate(true)
+
+
+func restore_backlog_entries(entries: Array) -> void:
+	_backlog_entries.clear()
+	for item: Variant in entries:
+		if item is Dictionary:
+			_backlog_entries.append((item as Dictionary).duplicate())
+	if is_instance_valid(_backlog_layer) and _backlog_layer.visible:
+		_render_backlog()
+
+
+func open_backlog(from_pause: bool = false) -> bool:
+	if is_modal_open() or is_backlog_open():
+		return false
+	if not from_pause and (get_tree().paused or _dialogue_box.is_active()):
+		return false
+	_backlog_opened_from_pause = from_pause
+	hide_thought_bark()
+	_render_backlog()
+	_backlog_layer.show()
+	add_to_group(&"backlog_open")
+	_backlog_close.grab_focus()
+	call_deferred("_scroll_backlog_to_bottom")
+	_play_select()
+	return true
+
+
+func close_backlog() -> void:
+	if not is_backlog_open():
+		return
+	_play_select()
+	remove_from_group(&"backlog_open")
+	_backlog_layer.hide()
+	var was_pause: bool = _backlog_opened_from_pause
+	_backlog_opened_from_pause = false
+	panel_closed.emit(&"backlog_pause" if was_pause else &"backlog")
+
+
+func is_backlog_open() -> bool:
+	return is_instance_valid(_backlog_layer) and _backlog_layer.visible
+
+
+func _render_backlog() -> void:
+	if _backlog_entries.is_empty():
+		_backlog_empty.show()
+		_backlog_text.hide()
+		_backlog_text.text = ""
+		return
+	_backlog_empty.hide()
+	_backlog_text.show()
+	var lines: PackedStringArray = []
+	for entry: Dictionary in _backlog_entries:
+		lines.append("[%s] %s:\n  %s" % [
+			str(entry.get("clock", "21:34")),
+			str(entry.get("speaker", "Minh")),
+			str(entry.get("text", "")),
+		])
+	_backlog_text.text = "\n\n".join(lines)
+
+
+func _scroll_backlog_to_bottom() -> void:
+	if not is_instance_valid(_backlog_scroll):
+		return
+	var vbar: VScrollBar = _backlog_scroll.get_v_scroll_bar()
+	if vbar != null:
+		_backlog_scroll.scroll_vertical = int(vbar.max_value)
+
+
+func _input(event: InputEvent) -> void:
+	if not is_backlog_open():
+		return
+	if event.is_action_pressed("pause") or event.is_action_pressed("backlog") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_backlog()
+		return
+	var scroll_step: int = 0
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+		scroll_step = -36
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+		scroll_step = 36
+	elif event is InputEventKey and event.pressed:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_PAGEUP:
+			scroll_step = -110
+		elif kc == KEY_PAGEDOWN:
+			scroll_step = 110
+	if scroll_step != 0:
+		get_viewport().set_input_as_handled()
+		_backlog_scroll.scroll_vertical = maxi(0, _backlog_scroll.scroll_vertical + scroll_step)
+
+
 func close_phone() -> void:
 	if get_tree().paused or not is_modal_open():
 		return
@@ -232,10 +357,12 @@ func close_phone() -> void:
 func _exit_tree() -> void:
 	if is_in_group(&"diegetic_phone_open"):
 		remove_from_group(&"diegetic_phone_open")
+	if is_in_group(&"backlog_open"):
+		remove_from_group(&"backlog_open")
 
 
 func is_modal_open() -> bool:
-	return _modal_host.visible
+	return _modal_host.visible or is_backlog_open()
 
 
 func is_dialogue_active() -> bool:

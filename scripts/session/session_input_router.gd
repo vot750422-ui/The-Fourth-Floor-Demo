@@ -1,5 +1,5 @@
 class_name SessionInputRouter
-extends Node
+extends RefCounted
 ## Owns the session input context (EXPLORE/DIALOGUE/MODAL/SCRIPTED/TRANSITION).
 ## Tracks which context is active plus the movement flags to restore when the
 ## UI layer releases control. Pure state: no signals, no tree queries.

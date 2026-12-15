@@ -26,7 +26,6 @@ var _interactions: SessionInteractionLog = SessionInteractionLog.new()
 
 
 func _ready() -> void:
-	add_child(_router)
 	_sensor.target_changed.connect(_on_target_changed)
 	_sensor.interaction_requested.connect(_on_interaction_requested)
 	_ui.phone_requested.connect(open_test_modal)
@@ -66,9 +65,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _router.exiting or get_tree().paused:
 		return
 	if _router.is_modal() and _ui.is_modal_open():
-		if (event.is_action_pressed("phone") or event.is_action_pressed("pause")) and not event.is_echo():
+		if (event.is_action_pressed("phone") or event.is_action_pressed("pause") or event.is_action_pressed("backlog")) and not event.is_echo():
 			get_viewport().set_input_as_handled()
-			_ui.close_phone()
+			if _ui.has_method("is_backlog_open") and _ui.is_backlog_open():
+				_ui.close_backlog()
+			else:
+				_ui.close_phone()
 			return
 	if _router.blocks_world_input() or _router.is_modal():
 		if event.is_action("interact") or event.is_action("dialogue_advance"):
@@ -89,6 +91,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("dialogue_advance"):
 			get_viewport().set_input_as_handled()
 			_ui.advance_dialogue()
+		return
+	if event.is_action_pressed("backlog"):
+		get_viewport().set_input_as_handled()
+		if _player.movement_enabled and _ui.has_method("open_backlog"):
+			_begin_ui_context(SessionInputRouter.InputContext.MODAL)
+			if not _ui.open_backlog():
+				_restore_exploration()
 		return
 	if event.is_action_pressed("phone"):
 		get_viewport().set_input_as_handled()
@@ -190,7 +199,11 @@ func _sync_interaction_permission() -> void:
 	_sensor.get_current_target()
 
 
-func _on_panel_closed(_panel_id: StringName) -> void:
+func _on_panel_closed(panel_id: StringName) -> void:
+	if panel_id == &"backlog_pause":
+		if is_instance_valid(_pause_menu) and _pause_menu.has_method("restore_menu_focus"):
+			_pause_menu.call("restore_menu_focus")
+		return
 	if not _router.exiting and not get_tree().paused and _router.is_modal():
 		_restore_exploration()
 

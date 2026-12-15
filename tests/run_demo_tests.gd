@@ -20,10 +20,17 @@ func _initialize() -> void:
 
 
 func _wait_sec(sec: float) -> void:
-	var t: float = 0.0
-	while t < sec:
+	if sec <= 0.0:
 		await process_frame
-		t += 1.0 / 60.0
+		return
+	await create_timer(sec, true, true).timeout
+
+
+func _cleanup_node(n: Node) -> void:
+	if is_instance_valid(n):
+		n.queue_free()
+	for _f: int in range(3):
+		await process_frame
 
 
 func _press_action(action_name: String, hold_sec: float = 0.03) -> void:
@@ -40,6 +47,14 @@ func _press_action(action_name: String, hold_sec: float = 0.03) -> void:
 
 
 func _run() -> void:
+	seed(4042026)
+	var orig_ckpt_path: String = CheckpointManager.cfg_path
+	var gs := root.get_node("GameSettings")
+	var orig_gs_path: String = str(gs.get("cfg_path"))
+	CheckpointManager.cfg_path = "user://test_checkpoint.cfg"
+	gs.set("cfg_path", "user://test_settings.cfg")
+	CheckpointManager.clear_checkpoint()
+
 	print("=== T4F Demo Headless Automated Test Suite ===")
 	_test_progress_ordering()
 	_test_dialogue_resources()
@@ -48,10 +63,24 @@ func _run() -> void:
 	await _test_audio_license_and_speaker_bgm()
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
+	await _test_backlog_auto_advance_and_checkpoint()
 	await _test_ui_layering_and_text_fit()
 	await _test_live_npc_banter_all_four_twice()
 	await _test_directional_collisions_no_stuck()
 	await _test_full_e2e_demo_walkthrough()
+
+	CheckpointManager.clear_checkpoint()
+	if FileAccess.file_exists("user://test_settings.cfg"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
+	CheckpointManager.cfg_path = orig_ckpt_path
+	gs.set("cfg_path", orig_gs_path)
+	gs.call("load_settings")
+	gs.call("apply_all")
+	var sm_end := root.get_node_or_null("SoundManager")
+	if sm_end != null and sm_end.has_method("shutdown_streams"):
+		sm_end.call("shutdown_streams")
+	for _k: int in range(3):
+		await process_frame
 	print("=== SUMMARY checks=%d fails=%d ===" % [_checks, _fails])
 	quit(0 if _fails == 0 else 1)
 
@@ -215,17 +244,24 @@ func _test_settings_persistence() -> void:
 	var gs := root.get_node("GameSettings")
 	var orig_master: float = gs.master_volume
 	var orig_typewriter: bool = gs.typewriter_enabled
+	var orig_auto_adv: bool = bool(gs.get("auto_advance_dialogue"))
+	_chk(not orig_auto_adv, "auto_advance_dialogue defaults to false")
 	gs.seen_epilepsy_warning = true
 	gs.master_volume = 62.0
 	gs.music_volume = 40.0
 	gs.sfx_volume = 80.0
 	gs.typewriter_enabled = false
+	gs.set("auto_advance_dialogue", true)
+	gs.set("dialogue_font_scale", 1.55)
 	gs.rebind_action("phone", KEY_G)
 	gs.save_settings()
 	gs.master_volume = 10.0
+	gs.set("auto_advance_dialogue", false)
 	gs.load_settings()
 	_chk(absf(gs.master_volume - 62.0) < 0.5, "Settings round-trip restored master_volume=62")
 	_chk(not gs.typewriter_enabled, "Settings round-trip restored typewriter_enabled=false")
+	_chk(bool(gs.get("auto_advance_dialogue")), "Settings round-trip restored auto_advance_dialogue=true")
+	_chk(absf(float(gs.get("dialogue_font_scale")) - 1.55) < 0.01, "Settings round-trip restored font_scale=1.55")
 	_chk(gs.get_action_key_label("phone") == "G", "Settings round-trip restored rebound phone key G")
 
 	# Clean defaults for subsequent gameplay checks
@@ -236,6 +272,8 @@ func _test_settings_persistence() -> void:
 	gs.music_volume = 75.0
 	gs.sfx_volume = 85.0
 	gs.typewriter_enabled = orig_typewriter
+	gs.set("auto_advance_dialogue", false)
+	gs.set("dialogue_font_scale", 1.0)
 	gs.reset_controls_to_default()
 	gs.apply_all()
 	gs.save_settings()
@@ -309,8 +347,101 @@ func _test_replay_title_and_pause_safety() -> void:
 	story2.call("_on_title_requested")
 	await _wait_sec(0.2)
 	_chk(sc.get_child_count() == 0 and main.get_node("MainMenu").visible, "Return to title frees session and shows MainMenu")
-	main.queue_free()
-	await _wait_sec(0.25)
+	await _cleanup_node(main)
+
+
+func _test_backlog_auto_advance_and_checkpoint() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.typewriter_enabled = false
+	gs.set("auto_advance_dialogue", false)
+	gs.save_settings()
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var ui := story.get_node("UI")
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	if story.has_method("skip_opening_intro"):
+		story.call("skip_opening_intro")
+	var g0: int = 0
+	while not player.movement_enabled and g0 < 120:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+		g0 += 1
+
+	var entries: Array = ui.call("get_backlog_entries")
+	_chk(entries.size() >= 3, "Backlog captured opening dialogue lines (%d)" % entries.size())
+
+	# Open backlog via L, test scroll & close
+	await _press_action("backlog")
+	await _wait_sec(0.06)
+	_chk(bool(ui.call("is_backlog_open")) and not player.movement_enabled, "Backlog opens via L and pauses player")
+	await _press_action("backlog")
+	await _wait_sec(0.06)
+	_chk(not bool(ui.call("is_backlog_open")) and player.movement_enabled, "Backlog closes via L and restores player")
+
+	# Test optional auto-advance advances a short line without manual input
+	gs.set("auto_advance_dialogue", true)
+	var aa_seq := DialogueSequence.new()
+	aa_seq.dialogue_id = &"aa_test"
+	var aa_ln := DialogueLine.new()
+	aa_ln.line_id = &"aa_01"
+	aa_ln.speaker = "Minh"
+	aa_ln.speaker_id = &"minh"
+	aa_ln.text = "Ngắn thôi."
+	aa_seq.lines.append(aa_ln)
+	story.call("start_dialogue", aa_seq, null, false)
+	await _wait_sec(1.75)
+	_chk(not dlg.is_active() and player.movement_enabled, "Optional auto_advance advances finished dialogue line cleanly")
+	gs.set("auto_advance_dialogue", false)
+
+	# Test granular checkpoint at UNPAID (chicken) -> Return to Title -> Continue label -> Resume exact pos & NPC history
+	player.global_position = Vector2(800, 329)
+	await _wait_sec(0.08)
+	await _press_action("interact")
+	await _wait_sec(0.1)
+	story.get_node("InteractionHudLayer/NoodlePickerHost/Panel/Margin/Lines/ChickenBtn").emit_signal("pressed")
+	await _wait_sec(0.75)
+
+	# Talk once to cooler_girl so talk count=1 persists across checkpoint
+	player.global_position = Vector2(708, 329)
+	await _wait_sec(0.08)
+	await _press_action("interact")
+	await _wait_sec(0.06)
+	while dlg.is_active():
+		if dlg.call("has_active_choices"):
+			dlg.get_node("Margin/Lines/ChoiceBox/ChoiceA").emit_signal("pressed")
+		else:
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.04)
+
+	player.global_position = Vector2(612, 326)
+	await _wait_sec(0.05)
+	story.call("_on_title_requested")
+	await _wait_sec(0.15)
+	var cont_btn := main.get_node("MainMenu/RootControl/LeftDock/Continue") as Button
+	_chk(cont_btn.visible and cont_btn.text.contains("21:40"), "Continue button shows labeled milestone (%s)" % cont_btn.text)
+
+	cont_btn.emit_signal("pressed")
+	await _wait_sec(0.2)
+	var story_resumed := main.get_node("SessionContainer").get_child(0)
+	var player_resumed := story_resumed.get_node("Player") as CharacterBody2D
+	_chk(absf(player_resumed.global_position.x - 612.0) < 4.0 and story_resumed.get_node("Progress").get_noodle_state() == PrologueProgress.NoodleState.UNPAID, "Continue restores exact position & UNPAID state cleanly")
+	_chk(story_resumed.get_node("UI").call("get_backlog_entries").size() >= 3, "Continue restores Dialogue Backlog entries")
+
+	await _cleanup_node(main)
+	CheckpointManager.clear_checkpoint()
 
 
 func _has_scroll_container(node: Node) -> bool:
@@ -399,8 +530,7 @@ func _test_ui_layering_and_text_fit() -> void:
 	var z_desk_front: int = player.z_index
 	_chk(z_desk_behind < 15 and z_desk_front > 15, "StudyDesk Y-sort renders desk in front behind (z=%d < 15) and player in front (z=%d > 15)" % [z_desk_behind, z_desk_front])
 
-	main.queue_free()
-	await _wait_sec(0.15)
+	await _cleanup_node(main)
 
 
 func _test_live_npc_banter_all_four_twice() -> void:
@@ -468,8 +598,7 @@ func _test_live_npc_banter_all_four_twice() -> void:
 		await _wait_sec(0.08)
 		_chk(not self.paused and not dlg.is_active() and player.movement_enabled, "Esc cancels optional banter for %s without opening Pause" % npc_name)
 
-	main.queue_free()
-	await _wait_sec(0.15)
+	await _cleanup_node(main)
 
 
 func _test_directional_collisions_no_stuck() -> void:
@@ -534,8 +663,7 @@ func _test_directional_collisions_no_stuck() -> void:
 	var z_front: int = player.z_index
 	_chk(z_behind < 20 and z_front > 20, "Y-sort: behind shelf z=%d < 20 and in front z=%d > 20" % [z_behind, z_front])
 
-	main.queue_free()
-	await _wait_sec(0.15)
+	await _cleanup_node(main)
 
 
 func _test_full_e2e_demo_walkthrough() -> void:
@@ -640,6 +768,5 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	_chk(not story.get_node("CompletionLayer/RootControl/HookImage").visible and not story.get_node("CompletionLayer/RootControl/HookMessage").visible, "E2E Step 7c: No 4th-floor elevator hook or strange message")
 	_chk(end_sub == "22:17 · Hết bản demo cửa hàng", "E2E Step 7d: Ordinary 22:17 store demo end caption shown")
 
-	main.queue_free()
+	await _cleanup_node(main)
 	CheckpointManager.clear_checkpoint()
-	await _wait_sec(0.1)

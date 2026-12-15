@@ -309,3 +309,35 @@ func set_water_pour_progress(p: float) -> void:
 func stop_water_pour() -> void:
 	if _pour_player != null and _pour_player.playing:
 		_pour_player.stop()
+
+
+func shutdown_streams() -> void:
+	_exiting_store = false
+	for k: Variant in _tweens.keys():
+		var tw: Tween = _tweens[k] as Tween
+		if is_instance_valid(tw):
+			tw.kill()
+	_tweens.clear()
+	for p: AudioStreamPlayer in _amb_players.values():
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	if is_instance_valid(_speaker_player):
+		_speaker_player.stop()
+		_speaker_player.stream = null
+	if is_instance_valid(_bgm_player):
+		_bgm_player.stop()
+		_bgm_player.stream = null
+	if is_instance_valid(_pour_player):
+		_pour_player.stop()
+		_pour_player.stream = null
+	for sp: AudioStreamPlayer in _sfx_pool:
+		if is_instance_valid(sp):
+			sp.stop()
+			sp.stream = null
+	_sfx_streams.clear()
+	_footstep_randomizer = null
+
+
+func _exit_tree() -> void:
+	shutdown_streams()

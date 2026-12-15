@@ -14,6 +14,7 @@ var _listening_action: String = ""
 @onready var _display_mode: OptionButton = $Scroll/Rows/DisplayMode/Mode
 @onready var _type_toggle: CheckButton = $Scroll/Rows/Typewriter/Toggle
 @onready var _type_speed: HSlider = $Scroll/Rows/TypeSpeed/Slider
+@onready var _auto_advance_toggle: CheckButton = $Scroll/Rows/AutoAdvance/Toggle
 @onready var _flicker_toggle: CheckButton = $Scroll/Rows/ReduceFlicker/Toggle
 @onready var _font_scale_opt: OptionButton = $Scroll/Rows/FontScale/Option
 @onready var _bind_interact: Button = $Scroll/Rows/BindInteract/Btn
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_display_mode.item_selected.connect(_on_display_selected)
 	_type_toggle.toggled.connect(_on_type_toggled)
 	_type_speed.value_changed.connect(_on_speed_changed)
+	_auto_advance_toggle.toggled.connect(_on_auto_advance_toggled)
 	_flicker_toggle.toggled.connect(_on_flicker_toggled)
 	_font_scale_opt.item_selected.connect(_on_font_scale_selected)
 	_bind_interact.pressed.connect(_start_rebind.bind("interact", _bind_interact))
@@ -38,7 +40,7 @@ func _ready() -> void:
 	_back_btn.pressed.connect(_on_back_pressed)
 
 	for ctrl: Control in [
-			_display_mode, _type_toggle, _flicker_toggle, _font_scale_opt,
+			_display_mode, _type_toggle, _auto_advance_toggle, _flicker_toggle, _font_scale_opt,
 			_bind_interact, _bind_phone, _reset_keys_btn, _back_btn]:
 		if focus_style != null and ctrl is Button:
 			(ctrl as Button).add_theme_stylebox_override("focus", focus_style)
@@ -71,6 +73,10 @@ func sync_from_settings() -> void:
 	_type_toggle.text = "Bật" if tw_on else "Tắt"
 	_type_speed.set_value_no_signal(float(gs.get("typewriter_speed")))
 
+	var aa_on: bool = bool(gs.get("auto_advance_dialogue"))
+	_auto_advance_toggle.set_pressed_no_signal(aa_on)
+	_auto_advance_toggle.text = "Bật" if aa_on else "Tắt"
+
 	var rf_on: bool = bool(gs.get("reduce_flicker"))
 	_flicker_toggle.set_pressed_no_signal(rf_on)
 	_flicker_toggle.text = "Bật" if rf_on else "Tắt"
@@ -78,10 +84,14 @@ func sync_from_settings() -> void:
 	var fscale: float = float(gs.get("dialogue_font_scale"))
 	if fscale < 0.95:
 		_font_scale_opt.select(0)
-	elif fscale > 1.1:
-		_font_scale_opt.select(2)
-	else:
+	elif fscale < 1.10:
 		_font_scale_opt.select(1)
+	elif fscale < 1.28:
+		_font_scale_opt.select(2)
+	elif fscale < 1.45:
+		_font_scale_opt.select(3)
+	else:
+		_font_scale_opt.select(4)
 
 	_bind_interact.text = gs.call("get_action_key_label", "interact")
 	_bind_phone.text = gs.call("get_action_key_label", "phone")
@@ -155,6 +165,15 @@ func _on_speed_changed(val: float) -> void:
 		gs.emit_signal("settings_changed")
 
 
+func _on_auto_advance_toggled(on: bool) -> void:
+	_auto_advance_toggle.text = "Bật" if on else "Tắt"
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null:
+		gs.set("auto_advance_dialogue", on)
+		gs.call("save_settings")
+		gs.emit_signal("settings_changed")
+
+
 func _on_flicker_toggled(on: bool) -> void:
 	_flicker_toggle.text = "Bật" if on else "Tắt"
 	var gs: Node = get_node_or_null("/root/GameSettings")
@@ -165,11 +184,8 @@ func _on_flicker_toggled(on: bool) -> void:
 
 
 func _on_font_scale_selected(idx: int) -> void:
-	var scale_val: float = 1.0
-	if idx == 0:
-		scale_val = 0.90
-	elif idx == 2:
-		scale_val = 1.18
+	const SCALES: Array[float] = [0.90, 1.00, 1.20, 1.35, 1.55]
+	var scale_val: float = SCALES[clampi(idx, 0, SCALES.size() - 1)]
 	var gs: Node = get_node_or_null("/root/GameSettings")
 	if gs != null:
 		gs.set("dialogue_font_scale", scale_val)

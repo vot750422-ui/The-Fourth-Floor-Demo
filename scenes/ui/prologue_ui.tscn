@@ -211,3 +211,96 @@ layout_mode = 2
 focus_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Đóng (Tab / Esc)"
+
+[node name="BacklogLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 110
+visible = false
+
+[node name="BacklogOverlay" type="ColorRect" parent="BacklogLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.005, 0.01, 0.02, 0.72)
+
+[node name="Center" type="CenterContainer" parent="BacklogLayer/BacklogOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BacklogPanel" type="PanelContainer" parent="BacklogLayer/BacklogOverlay/Center"]
+custom_minimum_size = Vector2(452, 276)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_phone")
+
+[node name="Margin" type="MarginContainer" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="Col" type="VBoxContainer" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.58, 0.87, 0.90, 1)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 12
+text = "NHẬT KÝ THOẠI"
+
+[node name="Hint" type="Label" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.84, 0.9)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 9
+text = "↑/↓ Cuộn · L/Esc Đóng"
+
+[node name="Sep" type="HSeparator" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col"]
+layout_mode = 2
+
+[node name="BacklogScroll" type="ScrollContainer" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col"]
+custom_minimum_size = Vector2(420, 196)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Entries" type="VBoxContainer" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="BacklogEmpty" type="Label" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll/Entries"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.78, 0.88)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 10
+text = "Chưa có dòng thoại nào trong phiên này."
+
+[node name="BacklogText" type="Label" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll/Entries"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.96, 0.99, 1)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 10
+text = ""
+autowrap_mode = 3
+
+[node name="CloseBacklog" type="Button" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Đóng nhật ký (L / Esc)"
