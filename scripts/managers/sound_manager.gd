@@ -425,6 +425,24 @@ func play_title_flicker_buzz() -> void:
 	play_sfx(&"fluorescent_pop", -22.0, randf_range(0.90, 1.05))
 
 
+func play_title_door_slide(closing: bool = false) -> void:
+	play_sfx(&"door_slide", -19.0, 0.78 if closing else 0.72)
+
+
+func play_title_door_stop() -> void:
+	play_sfx(&"door_slide", -23.5, 0.60)
+
+
+func set_title_ambience_ducked(ducked: bool, fade_sec: float = 1.2) -> void:
+	if _exiting_store:
+		return
+	var dur: float = maxf(fade_sec, 0.1)
+	_fade_player(_speaker_player, -48.0 if ducked else -28.0, dur, true)
+	_fade_player(_amb_players.get(&"fridge") as AudioStreamPlayer, -46.0 if ducked else -24.0, dur, true)
+	_fade_player(_amb_players.get(&"ac") as AudioStreamPlayer, -48.0 if ducked else -26.0, dur, true)
+	_fade_player(_amb_players.get(&"street") as AudioStreamPlayer, -46.0 if ducked else -23.0, dur, true)
+
+
 func get_water_pour_loop_info() -> Dictionary:
 	if _pour_player == null or not (_pour_player.stream is AudioStreamWAV):
 		return {"valid": false, "loop_begin": 0, "loop_end": 0, "total_samples": 0}

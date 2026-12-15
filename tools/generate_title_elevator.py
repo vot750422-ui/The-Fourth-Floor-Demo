@@ -537,6 +537,36 @@ def _render_frame(spec: dict, base_field: np.ndarray, bayer: np.ndarray) -> np.n
             edge_col=(210, 150, 56),
             clip_mask=glass_clip,
         )
+    elif disp_mode == "soft_dim":
+        _draw_led_4(
+            arr_np, 560, 29,
+            core_col=(232, 94, 56),
+            body_col=(214, 48, 30),
+            edge_col=(148, 26, 18),
+            clip_mask=glass_clip,
+        )
+        _draw_led_arrow_up(
+            arr_np, 600, 34,
+            core_col=(234, 206, 124),
+            body_col=(214, 162, 72),
+            edge_col=(154, 108, 36),
+            clip_mask=glass_clip,
+        )
+    elif disp_mode == "half_on":
+        _draw_led_4(
+            arr_np, 560, 29,
+            core_col=(214, 72, 44),
+            body_col=(172, 40, 26),
+            edge_col=(118, 22, 16),
+            clip_mask=glass_clip,
+        )
+        _draw_led_arrow_up(
+            arr_np, 600, 34,
+            core_col=(212, 174, 92),
+            body_col=(176, 128, 54),
+            edge_col=(124, 84, 32),
+            clip_mask=glass_clip,
+        )
     elif disp_mode == "dim":
         _draw_led_4(
             arr_np, 560, 29,
@@ -568,28 +598,26 @@ def _render_frame(spec: dict, base_field: np.ndarray, bayer: np.ndarray) -> np.n
             edge_col=(22, 15, 8),
             clip_mask=glass_clip,
         )
-    elif disp_mode == "glitch":
-        # Upper portion + crossbar + upper lower-stem stay bright so '4' stays unmistakable,
-        # lower stem shifts horizontally across scanline tear strictly clipped inside LED glass!
+    elif disp_mode in ("glitch", "surge_glitch"):
+        is_surge_g = disp_mode == "surge_glitch"
         _draw_led_4(
             arr_np, 560, 29,
-            core_col=(255, 116, 70),
-            body_col=(246, 58, 36),
-            edge_col=(172, 32, 20),
+            core_col=(255, 148, 94) if is_surge_g else (255, 116, 70),
+            body_col=(255, 74, 44) if is_surge_g else (246, 58, 36),
+            edge_col=(208, 40, 24) if is_surge_g else (172, 32, 20),
             clip_mask=glass_clip,
             x_shift_bottom=2,
             cut_band=(16, 18),
         )
         _draw_led_arrow_up(
             arr_np, 600, 34,
-            core_col=(255, 224, 140),
-            body_col=(242, 186, 86),
-            edge_col=(176, 120, 38),
+            core_col=(255, 244, 180) if is_surge_g else (255, 224, 140),
+            body_col=(255, 206, 104) if is_surge_g else (242, 186, 86),
+            edge_col=(206, 146, 54) if is_surge_g else (176, 120, 38),
             clip_mask=glass_clip,
             x_shift_bottom=2,
             cut_band=(13, 15),
         )
-        # Dim the lower slice below y=45 inside glass & add crisp horizontal LED scanline noise clipped to glass
         yy_g, xx_g = np.mgrid[0:H, 0:W]
         lower_glass = glass_clip & (yy_g >= 46)
         arr_np[lower_glass] = (arr_np[lower_glass].astype(np.float32) * 0.45).astype(np.uint8)
@@ -599,12 +627,17 @@ def _render_frame(spec: dict, base_field: np.ndarray, bayer: np.ndarray) -> np.n
         arr_np[bright_glitch_bar] = np.array([150, 40, 26], dtype=np.uint8)
 
     # Subtle dithered red-orange LED bloom inside dark glass & faint red halo around display bezel on on/surge
-    if disp_mode in ("on", "surge"):
+    if disp_mode in ("on", "soft_dim", "surge", "surge_glitch"):
         yy_g, xx_g = np.mgrid[0:H, 0:W]
         dist_4 = np.sqrt(((xx_g - 569.0) / 15.0) ** 2 + ((yy_g - 42.0) / 14.0) ** 2)
         bloom_chk = ((xx_g + yy_g) % 2) == 0
         bloom_px = glass_clip & (arr_np[:, :, 0] < 24) & (dist_4 < 1.15) & bloom_chk
-        arr_np[bloom_px] = np.array([32, 11, 10] if disp_mode == "on" else [44, 14, 12], dtype=np.uint8)
+        if disp_mode in ("surge", "surge_glitch"):
+            arr_np[bloom_px] = np.array([44, 14, 12], dtype=np.uint8)
+        elif disp_mode == "on":
+            arr_np[bloom_px] = np.array([32, 11, 10], dtype=np.uint8)
+        else:
+            arr_np[bloom_px] = np.array([22, 8, 8], dtype=np.uint8)
 
         # Very subtle quantized red-orange ambient halo around display frame (keeps palette compact)
         disp_mask = _point_in_poly_mask(disp_outer)
@@ -615,9 +648,12 @@ def _render_frame(spec: dict, base_field: np.ndarray, bayer: np.ndarray) -> np.n
         )
         d_halo = np.sqrt(((xx_g - 578.0) / 54.0) ** 2 + ((yy_g - 42.0) / 30.0) ** 2)
         outer_halo = halo_zone & (d_halo < 1.05) & bloom_chk
-        # Fixed warm-red cast per pixel quantized into 6 RGB-step bins to avoid 150+ stray colors
-        boost_r = 22 if disp_mode == "on" else 28
-        boost_g = 4 if disp_mode == "on" else 6
+        if disp_mode in ("surge", "surge_glitch"):
+            boost_r, boost_g = 28, 6
+        elif disp_mode == "on":
+            boost_r, boost_g = 22, 4
+        else:
+            boost_r, boost_g = 12, 2
         halo_vals = arr_np[outer_halo].astype(np.int32)
         halo_vals[:, 0] = np.clip(halo_vals[:, 0] + boost_r, 0, 255)
         halo_vals[:, 1] = np.clip(halo_vals[:, 1] + boost_g, 0, 255)
@@ -735,6 +771,303 @@ def _render_frame(spec: dict, base_field: np.ndarray, bayer: np.ndarray) -> np.n
     return arr_np
 
 
+V3_FLICKER_SPECS = [
+    {
+        "filename": "title_elevator_f06_steady_100.png",
+        "label": "f06_steady_100",
+        "light_scale": 1.00,
+        "warm_shift": 0.00,
+        "disp_mode": "on",
+        "btn5_level": 1.00,
+    },
+    {
+        "filename": "title_elevator_f07_dip_93.png",
+        "label": "f07_dip_93",
+        "light_scale": 0.93,
+        "warm_shift": -0.03,
+        "disp_mode": "soft_dim",
+        "btn5_level": 0.90,
+    },
+    {
+        "filename": "title_elevator_f08_dip_84.png",
+        "label": "f08_dip_84",
+        "light_scale": 0.84,
+        "warm_shift": -0.06,
+        "disp_mode": "dim",
+        "btn5_level": 0.78,
+    },
+    {
+        "filename": "title_elevator_f09_off_72.png",
+        "label": "f09_off_72",
+        "light_scale": 0.72,
+        "warm_shift": -0.10,
+        "disp_mode": "off",
+        "btn5_level": 0.64,
+    },
+    {
+        "filename": "title_elevator_f10_recover_88.png",
+        "label": "f10_recover_88",
+        "light_scale": 0.88,
+        "warm_shift": -0.04,
+        "disp_mode": "half_on",
+        "btn5_level": 0.86,
+    },
+    {
+        "filename": "title_elevator_f11_surge_glitch_106.png",
+        "label": "f11_surge_glitch_106",
+        "light_scale": 1.06,
+        "warm_shift": 0.05,
+        "disp_mode": "surge_glitch",
+        "btn5_level": 1.08,
+    },
+    {
+        "filename": "title_elevator_f12_settle_100.png",
+        "label": "f12_settle_100",
+        "light_scale": 1.00,
+        "warm_shift": 0.00,
+        "disp_mode": "on",
+        "btn5_level": 1.00,
+    },
+]
+
+V3_GAP_SPECS = [
+    ("title_elevator_f13_gap_02.png", "f13_gap_02", 2, None),
+    ("title_elevator_f14_gap_05.png", "f14_gap_05", 5, None),
+    ("title_elevator_f15_gap_11.png", "f15_gap_11", 11, None),
+    ("title_elevator_f16_gap_19.png", "f16_gap_19", 19, None),
+    ("title_elevator_f17_gap_31.png", "f17_gap_31", 31, None),
+    ("title_elevator_f18_gap_48.png", "f18_gap_48", 48, None),
+    ("title_elevator_f19_gap_69.png", "f19_gap_69", 69, None),
+    ("title_elevator_f20_gap_93.png", "f20_gap_93", 93, None),
+    ("title_elevator_f20_ghost_1.png", "f20_ghost_1", 93, "ghost_1"),
+    ("title_elevator_f20_ghost_2.png", "f20_ghost_2", 93, "ghost_2"),
+]
+
+VOID_WARM_RAMP = np.array(
+    [
+        [10, 8, 6],
+        [16, 12, 7],
+        [23, 18, 8],
+        [33, 25, 12],
+        [46, 36, 20],
+        [58, 46, 26],
+    ],
+    dtype=np.float32,
+)
+
+
+def _paint_distant_half_ghost(
+    arr_np: np.ndarray,
+    x_open_r: int,
+    bayer: np.ndarray,
+    mode: str,
+) -> None:
+    """Paint distant faceless half-body female silhouette peeking strictly from right door edge."""
+    is_g2 = mode == "ghost_2"
+    x_shift = -1 if is_g2 else 0
+    cx = 379 + x_shift
+
+    c_body_hi = np.array([76, 82, 86] if not is_g2 else [46, 50, 53], dtype=np.uint8)
+    c_body_mid = np.array([62, 67, 70] if not is_g2 else [36, 39, 42], dtype=np.uint8)
+    c_body_lo = np.array([44, 48, 51] if not is_g2 else [26, 28, 30], dtype=np.uint8)
+    c_hair = np.array([34, 36, 39] if not is_g2 else [22, 23, 25], dtype=np.uint8)
+    c_rim_hi = np.array([174, 158, 124] if not is_g2 else [100, 91, 72], dtype=np.uint8)
+    c_rim_soft = np.array([124, 112, 88] if not is_g2 else [72, 66, 54], dtype=np.uint8)
+
+    sil_solid = np.zeros((H, W), dtype=bool)
+    sil_mask = np.zeros((H, W), dtype=bool)
+    hair_mask = np.zeros((H, W), dtype=bool)
+
+    for py in range(126, 260):
+        # Subtle non-periodic micro-shift bands for ghost_2 instead of Venetian stripes
+        row_dx = float(x_shift)
+        if is_g2:
+            if 176 <= py <= 181:
+                row_dx -= 1.0
+            elif 206 <= py <= 209:
+                row_dx += 1.0
+        cur_cx = 379.0 + row_dx
+
+        for px in range(344, x_open_r):
+            dx = float(px) - cur_cx
+            if dx >= 0.0:
+                continue
+
+            in_head = False
+            if 128 <= py <= 150:
+                ny = (py - 139.0) / 11.2
+                nx = (dx + 0.5) / 10.2
+                if nx * nx + ny * ny <= 1.0:
+                    in_head = True
+
+            in_hair = False
+            if 132 <= py <= 198:
+                if py <= 152:
+                    outer_x = -8.5 - 3.8 * np.sin((py - 132.0) / 20.0 * np.pi * 0.65)
+                elif py <= 176:
+                    outer_x = -12.3 - 3.5 * ((py - 152.0) / 24.0) ** 0.85
+                else:
+                    outer_x = -15.8 + 2.4 * ((py - 176.0) / 22.0) ** 1.3
+                inner_x = -6.0 if py >= 154 else -4.0
+                if outer_x <= dx <= inner_x:
+                    if py < 184 or ((px + py * 2) % 3 != 0 and dx > outer_x + 0.8):
+                        in_hair = True
+
+            in_torso = False
+            if 148 <= py <= 156:
+                if -5.0 <= dx <= 0.0:
+                    in_torso = True
+            elif 156 < py <= 174:
+                t_s = (py - 156.0) / 18.0
+                left_edge = -5.0 - 13.5 * (1.0 - (1.0 - t_s) ** 1.7)
+                if left_edge <= dx <= 0.0:
+                    in_torso = True
+            elif 174 < py <= 258:
+                t_t = (py - 174.0) / 84.0
+                # Taper gently back inward below y=220 so bottom edge never looks boxy
+                taper_in = 5.5 * max(0.0, (py - 220.0) / 38.0) ** 1.35
+                left_edge = -18.5 - 3.0 * (t_t ** 1.0) + taper_in + 0.6 * np.sin(t_t * np.pi * 2.0)
+                if left_edge <= dx <= 0.0:
+                    in_torso = True
+
+            if not (in_head or in_hair or in_torso):
+                continue
+
+            sil_solid[py, px] = True
+
+            # Progressive organic Bayer fade into darkness from y=216..258 (100% -> 50% -> 25% -> 12% -> 0)
+            if py >= 216:
+                fade_p = (py - 216.0) / 42.0
+                edge_bias = max(0.0, (-dx - 6.0) / 18.0) * 0.22
+                bayer_01 = float(bayer[py, px] + 0.5)  # [0..1)
+                if (fade_p + edge_bias) > bayer_01 * 0.92 + 0.04:
+                    continue
+
+            # Irregular partial signal breakup in ghost_2 (non-periodic)
+            if is_g2 and (
+                (142 <= py <= 144 and (px % 2 == 0))
+                or (191 <= py <= 192 and (px + py) % 3 != 0)
+                or (214 <= py <= 216 and (px % 2 == 1))
+            ):
+                continue
+
+            sil_mask[py, px] = True
+            if in_hair and not in_head:
+                hair_mask[py, px] = True
+
+    ys, xs = np.where(sil_mask)
+    for py, px in zip(ys, xs):
+        dist_from_door = float(x_open_r - px)
+        # Check outer contour strictly against UN-DITHERED solid silhouette so holes never spawn inner rim speckles
+        is_left_contour = (px == 0) or (not sil_solid[py, px - 1])
+        is_near_contour = (px > 1) and (not sil_solid[py, px - 2])
+
+        if hair_mask[py, px]:
+            if is_left_contour and py <= 190:
+                arr_np[py, px] = c_rim_soft
+            elif is_near_contour and py <= 178 and ((px + py) % 2 == 0):
+                arr_np[py, px] = c_rim_soft
+            else:
+                arr_np[py, px] = c_hair
+            continue
+
+        if is_left_contour and 130 <= py <= 214:
+            arr_np[py, px] = c_rim_hi
+        elif is_near_contour and 136 <= py <= 210 and ((px + py) % 2 == 0):
+            arr_np[py, px] = c_rim_soft
+        else:
+            depth_t = np.clip((dist_from_door - 2.0) / 18.0 + bayer[py, px] * 0.35, 0.0, 1.0)
+            if depth_t > 0.62:
+                arr_np[py, px] = c_body_hi
+            elif depth_t > 0.28:
+                arr_np[py, px] = c_body_mid
+            else:
+                arr_np[py, px] = c_body_lo
+
+
+def _apply_door_gap(
+    closed_arr: np.ndarray,
+    gap_w: int,
+    bayer: np.ndarray,
+    ghost_mode: str | None = None,
+) -> np.ndarray:
+    """Slide steel doors open by gap_w pixels at center CX=330, render warm-lit dark void & optional ghost."""
+    out = closed_arr.copy()
+    cx = 330
+    x_open_l = cx - (gap_w // 2)
+    x_open_r = x_open_l + gap_w
+    shift_l = 329 - x_open_l
+    shift_r = x_open_r - 331
+
+    left_src_end = 329 - shift_l
+    if shift_l > 0 and left_src_end > 144:
+        out[:, 144:x_open_l] = closed_arr[:, 144 + shift_l : 329]
+    elif shift_l == 0:
+        out[:, 144:x_open_l] = closed_arr[:, 144:x_open_l]
+
+    if shift_r > 0 and 512 - shift_r > 331:
+        out[:, x_open_r:512] = closed_arr[:, 331 : 512 - shift_r]
+    elif shift_r == 0:
+        out[:, x_open_r:512] = closed_arr[:, x_open_r:512]
+
+    out[:, 141:144] = closed_arr[:, 141:144]
+    out[:, 512:515] = closed_arr[:, 512:515]
+
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    in_gap = (xx >= x_open_l) & (xx < x_open_r)
+    if np.any(in_gap):
+        d_edge = np.maximum(0.0, np.minimum(xx - float(x_open_l), float(x_open_r - 1) - xx))
+        edge_spill = np.exp(-d_edge / max(2.2, min(9.5, gap_w * 0.20)))
+        top_falloff = 1.0 - 0.62 * (yy / float(H))
+
+        rel_x = np.abs(xx - (float(x_open_l + x_open_r - 1) * 0.5))
+        beam_half_w = np.maximum(1.5, float(gap_w) * (0.42 - 0.24 * (yy / float(H))))
+        in_beam = rel_x <= beam_half_w
+        beam_intensity = np.where(in_beam, 0.20 * (1.0 - 0.72 * (yy / float(H))) * (1.0 - rel_x / beam_half_w), 0.0)
+
+        void_lum = np.clip((0.76 * edge_spill + 0.14) * top_falloff + beam_intensity, 0.0, 0.94)
+        if gap_w <= 5:
+            void_lum *= 0.45
+        void_rgb = _quantize_to_ramp(void_lum, VOID_WARM_RAMP, bayer)
+        out[in_gap] = void_rgb[in_gap]
+
+    if ghost_mode is not None:
+        _paint_distant_half_ghost(out, x_open_r, bayer, ghost_mode)
+
+    if gap_w >= 5:
+        if x_open_l - 2 >= 144:
+            out[:, x_open_l - 2] = np.array([82, 80, 68], dtype=np.uint8)
+            out[:, x_open_l - 1] = np.array([198, 186, 152], dtype=np.uint8)
+        if x_open_r + 1 < 512:
+            out[:, x_open_r] = np.array([168, 158, 128], dtype=np.uint8)
+            out[:, x_open_r + 1] = np.array([72, 70, 58], dtype=np.uint8)
+    else:
+        if x_open_l - 1 >= 144:
+            out[:, x_open_l - 1] = np.array([148, 140, 116], dtype=np.uint8)
+        if x_open_r < 512:
+            out[:, x_open_r] = np.array([132, 125, 104], dtype=np.uint8)
+
+    return out
+
+
+def _save_frame_and_qa(
+    arr: np.ndarray,
+    filename: str,
+    qa_name: str,
+    qa_dir: str,
+    idx_label: str,
+) -> None:
+    img = Image.fromarray(arr, mode="RGB")
+    unique_colors = len(np.unique(arr.reshape(-1, 3), axis=0))
+    out_path = os.path.join(OUT_UI_DIR, filename)
+    img.save(out_path, format="PNG", optimize=True)
+    sz = os.path.getsize(out_path)
+    print(f"  {idx_label} {filename} -> {img.size[0]}x{img.size[1]}, {unique_colors} unique colors, {sz} bytes")
+    if qa_dir:
+        preview = img.resize((1920, 1080), Image.Resampling.NEAREST)
+        preview.save(os.path.join(qa_dir, qa_name), format="PNG")
+
+
 def main() -> None:
     os.makedirs(OUT_UI_DIR, exist_ok=True)
     qa_dir = os.environ.get("TITLE_QA_DIR", "")
@@ -745,23 +1078,24 @@ def main() -> None:
     bayer = _make_bayer_tile()
 
     print(f"Canvas source: {W}x{H} pixel art (1:1 viewport, integer 3x = 1920x1080)")
+    print("--- Baseline F01-F05 ---")
     for i, spec in enumerate(FRAME_SPECS, start=1):
         arr = _render_frame(spec, base_field, bayer)
-        img = Image.fromarray(arr, mode="RGB")
-        # Convert to minimal exact palette (quantize disabled; count exact unique RGB colors)
-        flat = arr.reshape(-1, 3)
-        unique_colors = len(np.unique(flat, axis=0))
-        out_path = os.path.join(OUT_UI_DIR, spec["filename"])
-        img.save(out_path, format="PNG", optimize=True)
-        sz = os.path.getsize(out_path)
-        print(
-            f"  [{i}/5] {spec['filename']} -> {img.size[0]}x{img.size[1]}, "
-            f"{unique_colors} unique colors, {sz} bytes"
-        )
-        if qa_dir:
-            preview = img.resize((1920, 1080), Image.Resampling.NEAREST)
-            preview_path = os.path.join(qa_dir, f"raw_f{i}_{spec['label']}.png")
-            preview.save(preview_path, format="PNG")
+        _save_frame_and_qa(arr, spec["filename"], f"raw_f{i}_{spec['label']}.png", qa_dir, f"[{i}/5]")
+
+    print("--- V3 Group A: Smooth 7-Step Flicker (F06-F12) ---")
+    f06_arr = None
+    for idx, spec in enumerate(V3_FLICKER_SPECS, start=6):
+        arr = _render_frame(spec, base_field, bayer)
+        if idx == 6:
+            f06_arr = arr.copy()
+        _save_frame_and_qa(arr, spec["filename"], f"raw_{spec['label']}.png", qa_dir, f"[F{idx:02d}]")
+
+    print("--- V3 Group B/C: 8-Step Door Crack (F13-F20) & 2 Ghost Flashes ---")
+    assert f06_arr is not None
+    for filename, qa_label, gap_w, ghost_mode in V3_GAP_SPECS:
+        arr = _apply_door_gap(f06_arr, gap_w, bayer, ghost_mode=ghost_mode)
+        _save_frame_and_qa(arr, filename, f"raw_{qa_label}.png", qa_dir, f"[{qa_label}]")
 
 
 if __name__ == "__main__":

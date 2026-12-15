@@ -1,7 +1,7 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/title_elevator_frame_1_on.png" id="2_keyart"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/title_elevator_f06_steady_100.png" id="2_keyart"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="3_settings"]
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="5_mono"]
 [ext_resource type="FontFile" path="res://assets/fonts/IBMPlexSans-Medium.ttf" id="6_sans_med"]

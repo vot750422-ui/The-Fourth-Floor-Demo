@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Title screen with close-up elevator POV backdrop, 5-frame flicker animation, compact menu & Continue.
+## Title screen with close-up elevator POV backdrop, V3 7-step flicker, 8-step door crack & 2-frame ghost flash.
 
 signal start_requested
 signal continue_requested
@@ -13,13 +13,44 @@ const TITLE_ELEVATOR_FRAMES: Array[Texture2D] = [
 	preload("res://assets/sprites/ui/title_elevator_frame_5_surge.png"),
 ]
 
+const TITLE_V3_FRAMES: Dictionary = {
+	&"f06": preload("res://assets/sprites/ui/title_elevator_f06_steady_100.png"),
+	&"f07": preload("res://assets/sprites/ui/title_elevator_f07_dip_93.png"),
+	&"f08": preload("res://assets/sprites/ui/title_elevator_f08_dip_84.png"),
+	&"f09": preload("res://assets/sprites/ui/title_elevator_f09_off_72.png"),
+	&"f10": preload("res://assets/sprites/ui/title_elevator_f10_recover_88.png"),
+	&"f11": preload("res://assets/sprites/ui/title_elevator_f11_surge_glitch_106.png"),
+	&"f12": preload("res://assets/sprites/ui/title_elevator_f12_settle_100.png"),
+	&"f13": preload("res://assets/sprites/ui/title_elevator_f13_gap_02.png"),
+	&"f14": preload("res://assets/sprites/ui/title_elevator_f14_gap_05.png"),
+	&"f15": preload("res://assets/sprites/ui/title_elevator_f15_gap_11.png"),
+	&"f16": preload("res://assets/sprites/ui/title_elevator_f16_gap_19.png"),
+	&"f17": preload("res://assets/sprites/ui/title_elevator_f17_gap_31.png"),
+	&"f18": preload("res://assets/sprites/ui/title_elevator_f18_gap_48.png"),
+	&"f19": preload("res://assets/sprites/ui/title_elevator_f19_gap_69.png"),
+	&"f20": preload("res://assets/sprites/ui/title_elevator_f20_gap_93.png"),
+	&"f20_ghost_1": preload("res://assets/sprites/ui/title_elevator_f20_ghost_1.png"),
+	&"f20_ghost_2": preload("res://assets/sprites/ui/title_elevator_f20_ghost_2.png"),
+}
+
+const FLICKER_SEQ: Array[StringName] = [&"f06", &"f07", &"f08", &"f09", &"f10", &"f11", &"f12"]
+const DOOR_OPEN_SEQ: Array[StringName] = [&"f13", &"f14", &"f15", &"f16", &"f17", &"f18", &"f19"]
+const DOOR_OPEN_DURS: Array[float] = [0.26, 0.24, 0.24, 0.26, 0.30, 0.34, 0.42]
+const DOOR_CLOSE_SEQ: Array[StringName] = [&"f19", &"f18", &"f17", &"f16", &"f15", &"f14", &"f13"]
+const DOOR_CLOSE_DURS: Array[float] = [0.22, 0.20, 0.18, 0.16, 0.14, 0.13, 0.14]
+
 @export var focus_style: StyleBox
 
 var _base_labels: Dictionary = {}
 var _last_menu_btn: Button = null
 var _flicker_frame_idx: int = 0
-var _flicker_timer: float = 2.75
+var _flicker_timer: float = 2.70
 var _flicker_paused: bool = false
+var _v3_stage: StringName = &"flicker"
+var _v3_substep: int = 0
+var _v3_frame_id: StringName = &"f06"
+var _flicker_cycles_remaining: int = 2
+var _ambience_ducked: bool = false
 
 @onready var _keyart_backdrop: TextureRect = $RootControl/KeyArtBackdrop
 @onready var _flicker_mask: ColorRect = $RootControl/LedFlickerMask
@@ -89,14 +120,19 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_flicker_mask):
 		_flicker_mask.color.a = 0.0
 	if _is_reduce_flicker_enabled():
-		if not _flicker_paused or _flicker_frame_idx != 0:
-			_apply_flicker_frame(0)
-			_flicker_paused = true
+		if not _flicker_paused or _v3_frame_id != &"f06":
+			_lock_reduce_flicker()
 		return
 	_flicker_paused = false
+	_step_title_anim(delta)
+
+
+func _step_title_anim(delta: float) -> void:
 	_flicker_timer -= delta
-	if _flicker_timer <= 0.0:
-		_advance_flicker_frame()
+	var guard: int = 0
+	while _flicker_timer <= 0.0 and guard < 16:
+		_advance_v3_state()
+		guard += 1
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -115,12 +151,13 @@ func _on_visibility_changed() -> void:
 		var sm: Node = get_node_or_null("/root/SoundManager")
 		if sm != null:
 			sm.call("start_title_ambience")
+	else:
+		_set_title_ambience_ducked(false, 0.2)
 
 
 func _on_settings_changed() -> void:
 	if _is_reduce_flicker_enabled():
-		_apply_flicker_frame(0)
-		_flicker_paused = true
+		_lock_reduce_flicker()
 	else:
 		_flicker_paused = false
 
@@ -130,41 +167,159 @@ func _is_reduce_flicker_enabled() -> bool:
 	return false if gs == null else bool(gs.get("reduce_flicker"))
 
 
+func _lock_reduce_flicker() -> void:
+	_v3_stage = &"flicker"
+	_v3_substep = 0
+	_flicker_cycles_remaining = 2
+	_apply_v3_frame(&"f06")
+	_flicker_paused = true
+	_set_title_ambience_ducked(false, 0.4)
+
+
 func _reset_flicker_cycle(is_initial: bool = false) -> void:
-	_apply_flicker_frame(0)
+	_v3_stage = &"flicker"
+	_v3_substep = 0
+	_flicker_cycles_remaining = 2 if is_initial else 1
+	_apply_v3_frame(&"f06")
 	_flicker_paused = _is_reduce_flicker_enabled()
-	_flicker_timer = 2.75 if is_initial else randf_range(2.60, 3.20)
+	_flicker_timer = 2.70 if is_initial else randf_range(2.60, 3.20)
+	_set_title_ambience_ducked(false, 0.4)
 
 
-func _advance_flicker_frame() -> void:
-	var next_idx: int = (_flicker_frame_idx + 1) % TITLE_ELEVATOR_FRAMES.size()
-	_apply_flicker_frame(next_idx)
-	match next_idx:
-		0:
-			_flicker_timer = randf_range(2.60, 3.20)
-		1:
-			_flicker_timer = randf_range(0.10, 0.14)
-			if not (is_instance_valid(_warning_overlay) and _warning_overlay.visible):
-				_play_title_flicker_buzz()
-		2:
-			_flicker_timer = randf_range(0.07, 0.10)
-		3:
-			_flicker_timer = randf_range(0.09, 0.13)
-		4:
-			_flicker_timer = randf_range(0.14, 0.18)
+func _advance_v3_state() -> void:
+	match _v3_stage:
+		&"flicker":
+			_v3_substep += 1
+			if _v3_substep < FLICKER_SEQ.size():
+				var fid: StringName = FLICKER_SEQ[_v3_substep]
+				_apply_v3_frame(fid)
+				match _v3_substep:
+					1:  # f07 dip 93%
+						_flicker_timer += 0.09
+						if not _is_warning_open():
+							_play_title_flicker_buzz()
+					2:  # f08 dip 84%
+						_flicker_timer += 0.08
+					3:  # f09 off 72%
+						_flicker_timer += 0.09
+					4:  # f10 recover 88%
+						_flicker_timer += 0.07
+					5:  # f11 surge+glitch 106%
+						_flicker_timer += 0.11
+					6:  # f12 settle 100%
+						_flicker_timer += randf_range(0.60, 0.90)
+			else:
+				_flicker_cycles_remaining -= 1
+				if _flicker_cycles_remaining > 0:
+					_v3_substep = 0
+					_apply_v3_frame(&"f06")
+					_flicker_timer += randf_range(2.60, 3.20)
+				else:
+					_v3_stage = &"door_open"
+					_v3_substep = 0
+					_apply_v3_frame(DOOR_OPEN_SEQ[0])
+					_flicker_timer += DOOR_OPEN_DURS[0]
+					if not _is_warning_open():
+						_play_title_door_slide(false)
+		&"door_open":
+			_v3_substep += 1
+			if _v3_substep < DOOR_OPEN_SEQ.size():
+				_apply_v3_frame(DOOR_OPEN_SEQ[_v3_substep])
+				_flicker_timer += DOOR_OPEN_DURS[_v3_substep]
+			else:
+				_v3_stage = &"void_hold"
+				_v3_substep = 0
+				_apply_v3_frame(&"f20")
+				_flicker_timer += randf_range(2.40, 3.00)
+				if not _is_warning_open():
+					_play_title_door_stop()
+				_set_title_ambience_ducked(true, 1.2)
+		&"void_hold":
+			_v3_stage = &"ghost_flash"
+			_v3_substep = 0
+			_apply_v3_frame(&"f20_ghost_1")
+			_flicker_timer += randf_range(0.08, 0.095)
+		&"ghost_flash":
+			_v3_substep += 1
+			if _v3_substep == 1:
+				_apply_v3_frame(&"f20")
+				_flicker_timer += randf_range(0.06, 0.075)
+			elif _v3_substep == 2:
+				_apply_v3_frame(&"f20_ghost_2")
+				_flicker_timer += randf_range(0.06, 0.075)
+			else:
+				_v3_stage = &"void_aftermath"
+				_v3_substep = 0
+				_apply_v3_frame(&"f20")
+				_flicker_timer += randf_range(1.20, 1.60)
+		&"void_aftermath":
+			_v3_stage = &"door_close"
+			_v3_substep = 0
+			_apply_v3_frame(DOOR_CLOSE_SEQ[0])
+			_flicker_timer += DOOR_CLOSE_DURS[0]
+			if not _is_warning_open():
+				_play_title_door_slide(true)
+		&"door_close":
+			_v3_substep += 1
+			if _v3_substep < DOOR_CLOSE_SEQ.size():
+				_apply_v3_frame(DOOR_CLOSE_SEQ[_v3_substep])
+				_flicker_timer += DOOR_CLOSE_DURS[_v3_substep]
+			else:
+				_v3_stage = &"flicker"
+				_v3_substep = 0
+				_flicker_cycles_remaining = 1
+				_apply_v3_frame(&"f06")
+				_flicker_timer += randf_range(2.60, 3.20)
+				_set_title_ambience_ducked(false, 1.4)
 
 
-func _apply_flicker_frame(idx: int) -> void:
-	var clamped_idx: int = clampi(idx, 0, TITLE_ELEVATOR_FRAMES.size() - 1)
-	_flicker_frame_idx = clamped_idx
-	if is_instance_valid(_keyart_backdrop):
-		_keyart_backdrop.texture = TITLE_ELEVATOR_FRAMES[clamped_idx]
+func _apply_v3_frame(frame_id: StringName) -> void:
+	_v3_frame_id = frame_id
+	match frame_id:
+		&"f06", &"f12":
+			_flicker_frame_idx = 0
+		&"f07", &"f08", &"f10":
+			_flicker_frame_idx = 1
+		&"f09":
+			_flicker_frame_idx = 2
+		&"f11":
+			_flicker_frame_idx = 3
+		_:
+			_flicker_frame_idx = 0
+	var tex: Texture2D = TITLE_V3_FRAMES.get(frame_id, null) as Texture2D
+	if tex != null and is_instance_valid(_keyart_backdrop):
+		_keyart_backdrop.texture = tex
+
+
+func _is_warning_open() -> bool:
+	return is_instance_valid(_warning_overlay) and _warning_overlay.visible
 
 
 func _play_title_flicker_buzz() -> void:
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null and sm.has_method("play_title_flicker_buzz"):
 		sm.call("play_title_flicker_buzz")
+
+
+func _play_title_door_slide(closing: bool) -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("play_title_door_slide"):
+		sm.call("play_title_door_slide", closing)
+
+
+func _play_title_door_stop() -> void:
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("play_title_door_stop"):
+		sm.call("play_title_door_stop")
+
+
+func _set_title_ambience_ducked(ducked: bool, fade_sec: float) -> void:
+	if _ambience_ducked == ducked:
+		return
+	_ambience_ducked = ducked
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null and sm.has_method("set_title_ambience_ducked"):
+		sm.call("set_title_ambience_ducked", ducked, fade_sec)
 
 
 func get_title_flicker_frame() -> int:
@@ -177,7 +332,32 @@ func is_title_flicker_paused() -> bool:
 
 func set_title_flicker_frame_for_test(frame_num: int) -> void:
 	var clamped: int = clampi(frame_num, 1, TITLE_ELEVATOR_FRAMES.size())
-	_apply_flicker_frame(clamped - 1)
+	_flicker_frame_idx = clamped - 1
+	if is_instance_valid(_keyart_backdrop):
+		_keyart_backdrop.texture = TITLE_ELEVATOR_FRAMES[_flicker_frame_idx]
+
+
+func get_title_v3_stage() -> StringName:
+	return _v3_stage
+
+
+func get_title_v3_frame_id() -> StringName:
+	return _v3_frame_id
+
+
+func set_title_v3_frame_for_test(frame_id: StringName) -> void:
+	_apply_v3_frame(frame_id)
+
+
+func advance_title_anim_for_test(delta_sec: float) -> void:
+	if _is_reduce_flicker_enabled():
+		_lock_reduce_flicker()
+		return
+	var rem: float = maxf(delta_sec, 0.0)
+	while rem > 0.0:
+		var dt: float = minf(rem, 0.02)
+		_step_title_anim(dt)
+		rem -= dt
 
 
 func refresh_menu_state() -> void:

@@ -63,7 +63,7 @@ Pack C — OpenGameArt "100 CC0 SFX"
 - Source URL: https://opengameart.org/content/100-cc0-sfx
 - License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
   * sfx/sfx_cup_pickup.wav    <- dishes_01.ogg
-  * sfx/sfx_door_slide.wav    <- door_open.ogg
+  * sfx/sfx_door_slide.wav    <- door_open.ogg (also pitched low for subtle title elevator door slide)
   * sfx/sfx_receipt_print.wav <- machine_01.ogg
 
 -------------------------------------------------------------------------------
