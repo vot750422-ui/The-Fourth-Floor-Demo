@@ -44,9 +44,11 @@ func _run() -> void:
 	_test_progress_ordering()
 	_test_dialogue_resources()
 	_test_no_early_lore_in_store_demo()
+	_test_npc_banter_database()
 	await _test_audio_license_and_speaker_bgm()
 	_test_settings_persistence()
 	await _test_replay_title_and_pause_safety()
+	await _test_live_npc_banter_all_four_twice()
 	await _test_full_e2e_demo_walkthrough()
 	print("=== SUMMARY checks=%d fails=%d ===" % [_checks, _fails])
 	quit(0 if _fails == 0 else 1)
@@ -145,6 +147,42 @@ func _test_no_early_lore_in_store_demo() -> void:
 					_chk(eff in [&"", &"receipt_printed"], "Examine %s has no supernatural world_effect (%s)" % [String(id_name), String(eff)])
 
 	_chk(not AnomalyController.STORE_ANOMALIES_ENABLED, "AnomalyController.STORE_ANOMALIES_ENABLED is false for ordinary store demo")
+
+
+func _test_npc_banter_database() -> void:
+	var db := NpcChatDatabase.new()
+	var lore_terms: Array[String] = [
+		"tầng 4", "tầng bốn", "thang máy", "bql", "số lạ", "ký túc xá", "ktx", "rờn rợn", "camera chậm"
+	]
+	var voices: Dictionary = {}
+	for npc_id: StringName in db.get_store_npc_ids():
+		var prof: NpcChatProfile = db.get_profile(npc_id)
+		_chk(prof != null and prof.scene_id == &"store", "NPC profile %s exists for scene store" % String(npc_id))
+		if prof == null:
+			continue
+		voices[prof.voice_id] = true
+		_chk(prof.entries.size() >= 3 and not prof.fallback_lines.is_empty(), "NPC %s has multi-state entries & fallbacks" % String(npc_id))
+		for entry: NpcChatEntry in prof.entries:
+			_chk(not entry.allow_silent_anomaly, "NPC %s entry %s disallows silent anomaly" % [String(npc_id), String(entry.entry_id)])
+			var all_lines: Array[DialogueLine] = []
+			all_lines.append_array(entry.lines)
+			all_lines.append_array(entry.choice_a_lines)
+			all_lines.append_array(entry.choice_b_lines)
+			for ln: DialogueLine in all_lines:
+				_chk(not ln.text.strip_edges().is_empty(), "NPC %s:%s line non-empty" % [String(npc_id), String(entry.entry_id)])
+				_chk(not ln.silent_typewriter, "NPC %s:%s line never mutes typewriter" % [String(npc_id), String(entry.entry_id)])
+				_chk(not ln.text.contains("!"), "NPC %s:%s avoids exclamation marks" % [String(npc_id), String(entry.entry_id)])
+				var low: String = ln.text.to_lower()
+				var hit: bool = false
+				for term: String in lore_terms:
+					if low.contains(term):
+						hit = true
+						break
+				_chk(not hit, "NPC %s:%s contains 0 dorm/4F lore" % [String(npc_id), String(entry.entry_id)])
+	_chk(voices.size() == 4, "All 4 store NPCs have distinct voice_ids (%d)" % voices.size())
+	for fut_id: StringName in db.get_future_scene_npc_ids():
+		var fprof: NpcChatProfile = db.get_profile(fut_id)
+		_chk(fprof != null and fprof.scene_id in [&"road_home", &"dorm_lobby"], "Future template NPC %s registered cleanly" % String(fut_id))
 
 
 func _test_audio_license_and_speaker_bgm() -> void:
@@ -265,6 +303,73 @@ func _test_replay_title_and_pause_safety() -> void:
 	_chk(sc.get_child_count() == 0 and main.get_node("MainMenu").visible, "Return to title frees session and shows MainMenu")
 	main.queue_free()
 	await _wait_sec(0.25)
+
+
+func _test_live_npc_banter_all_four_twice() -> void:
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.typewriter_enabled = false
+	gs.save_settings()
+
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.2)
+	main.get_node("MainMenu/RootControl/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.25)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var player := story.get_node("Player") as CharacterBody2D
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	var txt_lbl := dlg.get_node("Margin/Lines/Scroll/Text") as Label
+
+	var g0: int = 0
+	while not player.movement_enabled and g0 < 240:
+		if dlg.is_active():
+			dlg.finish_typing()
+			await _press_action("dialogue_advance")
+		await _wait_sec(0.05)
+		g0 += 1
+
+	var spots: Array = [
+		["staff", Vector2(1220, 329)],
+		["cooler_girl", Vector2(708, 329)],
+		["backpack_guy", Vector2(1068, 329)],
+		["bar_student", Vector2(552, 336)],
+	]
+	for item: Array in spots:
+		var npc_name: String = item[0]
+		var pos: Vector2 = item[1]
+		player.global_position = pos
+		await _wait_sec(0.1)
+		await _press_action("interact")
+		await _wait_sec(0.08)
+		_chk(dlg.is_active(), "Talk #1 opens dialogue for %s" % npc_name)
+		var t1: String = txt_lbl.text
+		var adv_g: int = 0
+		while dlg.is_active() and adv_g < 20:
+			if dlg.call("has_active_choices"):
+				_chk(npc_name in ["cooler_girl", "bar_student"], "2-choice reply visible cleanly for %s" % npc_name)
+				dlg.get_node("Margin/Lines/ChoiceBox/ChoiceA").emit_signal("pressed")
+			else:
+				dlg.finish_typing()
+				await _press_action("dialogue_advance")
+			await _wait_sec(0.06)
+			adv_g += 1
+		_chk(player.movement_enabled and not dlg.is_active(), "Talk #1 ends cleanly for %s" % npc_name)
+
+		await _press_action("interact")
+		await _wait_sec(0.08)
+		var t2: String = txt_lbl.text
+		_chk(dlg.is_active() and t2 != t1, "Talk #2 for %s differs from Talk #1" % npc_name)
+		# Verify Esc cancels optional flavor banter without triggering Pause Menu
+		await _press_action("pause")
+		await _wait_sec(0.08)
+		_chk(not self.paused and not dlg.is_active() and player.movement_enabled, "Esc cancels optional banter for %s without opening Pause" % npc_name)
+
+	main.queue_free()
+	await _wait_sec(0.15)
 
 
 func _test_full_e2e_demo_walkthrough() -> void:

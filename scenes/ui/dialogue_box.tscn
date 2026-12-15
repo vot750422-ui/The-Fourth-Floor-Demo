@@ -30,6 +30,34 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_norm"]
+bg_color = Color(0.06, 0.11, 0.16, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.48, 0.60, 0.75)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 6.0
+content_margin_right = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_focus"]
+bg_color = Color(0.12, 0.27, 0.38, 0.96)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.90, 1.0, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 6.0
+content_margin_right = 6.0
+
 [node name="DialogueBox" type="PanelContainer"]
 visible = false
 offset_right = 608.0
@@ -51,7 +79,7 @@ theme_override_constants/margin_bottom = 6
 [node name="Lines" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 3
 
 [node name="Heading" type="HBoxContainer" parent="Margin/Lines"]
 layout_mode = 2
@@ -91,6 +119,37 @@ theme_override_constants/outline_size = 2
 theme_override_fonts/font = ExtResource("2_font_reg")
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
+
+[node name="ChoiceBox" type="VBoxContainer" parent="Margin/Lines"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ChoiceA" type="Button" parent="Margin/Lines/ChoiceBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.97, 1, 1)
+theme_override_fonts/font = ExtResource("2_font_reg")
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_norm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_choice_focus")
+text = "Lựa chọn 1"
+alignment = 0
+
+[node name="ChoiceB" type="Button" parent="Margin/Lines/ChoiceBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.97, 1, 1)
+theme_override_fonts/font = ExtResource("2_font_reg")
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_norm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_choice_focus")
+text = "Lựa chọn 2"
+alignment = 0
 
 [node name="Hint" type="Label" parent="Margin/Lines"]
 visible = false

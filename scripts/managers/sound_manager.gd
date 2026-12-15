@@ -265,8 +265,25 @@ func play_slurp() -> void:
 
 
 func play_type_blip(speaker_id: StringName) -> void:
-	var key: StringName = &"type_staff" if speaker_id == &"staff" else &"type_minh"
-	play_sfx(key, -15.5, randf_range(0.95, 1.05))
+	var key: StringName = &"type_minh"
+	var pitch: float = 1.0
+	match speaker_id:
+		&"staff":
+			key = &"type_staff"
+			pitch = 0.98
+		&"cooler_girl":
+			key = &"type_staff"
+			pitch = 1.24
+		&"backpack_guy":
+			key = &"type_minh"
+			pitch = 0.78
+		&"bar_student":
+			key = &"type_minh"
+			pitch = 0.90
+		_:
+			key = &"type_minh"
+			pitch = 1.0
+	play_sfx(key, -15.5, pitch + randf_range(-0.03, 0.03))
 
 
 func play_ui_hover() -> void:

@@ -39,7 +39,10 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause") or event.is_echo():
 		return
-	if not _root.visible and get_tree().get_nodes_in_group("diegetic_phone_open").size() > 0:
+	if not _root.visible and (
+			get_tree().get_nodes_in_group("diegetic_phone_open").size() > 0
+			or get_tree().get_nodes_in_group("optional_npc_banter").size() > 0
+	):
 		return
 	get_viewport().set_input_as_handled()
 	if not _root.visible:

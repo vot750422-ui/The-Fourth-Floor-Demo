@@ -77,6 +77,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
 	if _router.is_dialogue():
+		if event.is_action_pressed("pause") and not event.is_echo() and get_tree().get_nodes_in_group("optional_npc_banter").size() > 0:
+			get_viewport().set_input_as_handled()
+			_ui.cancel_optional_dialogue()
+			return
+		if _ui.has_dialogue_choices():
+			if event.is_action_pressed("interact") and not event.is_echo():
+				get_viewport().set_input_as_handled()
+				_ui.advance_dialogue()
+			return
 		if event.is_action_pressed("dialogue_advance"):
 			get_viewport().set_input_as_handled()
 			_ui.advance_dialogue()
@@ -92,13 +101,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_sensor.request_interaction()
 
 
-func start_dialogue(sequence: DialogueSequence) -> bool:
+func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false) -> bool:
 	if _router.exiting or get_tree().paused or sequence == null:
 		return false
 	if not _router.is_explore():
 		return false
 	_begin_ui_context(SessionInputRouter.InputContext.DIALOGUE)
-	if _ui.show_dialogue(sequence):
+	if _ui.show_dialogue(sequence, npc_entry, optional_flavor):
 		return true
 	_restore_exploration()
 	return false

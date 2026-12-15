@@ -39,6 +39,7 @@ var _cooler_near_time: float = 0.0
 var _fresh_near_time: float = 0.0
 var _cooler_base_x: float = 708.0
 var _fresh_base_x: float = 1068.0
+var _talking_npc: StringName = &""
 
 
 func _ready() -> void:
@@ -343,6 +344,10 @@ func set_npc_scroll_frozen(frozen: bool) -> void:
 	_npc_scroll_muted = frozen
 
 
+func set_talking_npc(npc_id: StringName) -> void:
+	_talking_npc = npc_id
+
+
 func get_cctv_delayed_x() -> float:
 	return _cctv_delayed_world_x
 
@@ -356,21 +361,29 @@ func _update_npc_proximity_reactions(delta: float, px: float) -> void:
 		_bar_near_time = 0.0
 
 	if is_instance_valid(_cooler_npc_sprite) and _cooler_npc_sprite.visible:
-		if absf(px - _cooler_base_x) <= 40.0:
+		var dist_c: float = px - _cooler_base_x
+		if absf(dist_c) <= 44.0 or _talking_npc == &"cooler_girl":
 			_cooler_near_time += delta
-			var shift: float = 8.0 if px < _cooler_base_x else -8.0
-			_cooler_npc_sprite.position.x = lerpf(_cooler_npc_sprite.position.x, _cooler_base_x + (shift if _cooler_near_time >= 2.0 else 0.0), minf(1.0, delta * 5.0))
+			_cooler_npc_sprite.flip_h = (dist_c < -6.0)
+			if absf(dist_c) <= 40.0:
+				var shift: float = 8.0 if dist_c < 0.0 else -8.0
+				_cooler_npc_sprite.position.x = lerpf(_cooler_npc_sprite.position.x, _cooler_base_x + (shift if _cooler_near_time >= 2.0 else 0.0), minf(1.0, delta * 5.0))
 		else:
 			_cooler_near_time = 0.0
+			_cooler_npc_sprite.flip_h = false
 			_cooler_npc_sprite.position.x = lerpf(_cooler_npc_sprite.position.x, _cooler_base_x, minf(1.0, delta * 5.0))
 
 	if is_instance_valid(_freshfood_npc_sprite) and _freshfood_npc_sprite.visible:
-		if absf(px - _fresh_base_x) <= 40.0:
+		var dist_f: float = px - _fresh_base_x
+		if absf(dist_f) <= 44.0 or _talking_npc == &"backpack_guy":
 			_fresh_near_time += delta
-			var shift2: float = 8.0 if px < _fresh_base_x else -8.0
-			_freshfood_npc_sprite.position.x = lerpf(_freshfood_npc_sprite.position.x, _fresh_base_x + (shift2 if _fresh_near_time >= 2.0 else 0.0), minf(1.0, delta * 5.0))
+			_freshfood_npc_sprite.flip_h = (dist_f < -6.0)
+			if absf(dist_f) <= 40.0:
+				var shift2: float = 8.0 if dist_f < 0.0 else -8.0
+				_freshfood_npc_sprite.position.x = lerpf(_freshfood_npc_sprite.position.x, _fresh_base_x + (shift2 if _fresh_near_time >= 2.0 else 0.0), minf(1.0, delta * 5.0))
 		else:
 			_fresh_near_time = 0.0
+			_freshfood_npc_sprite.flip_h = false
 			_freshfood_npc_sprite.position.x = lerpf(_freshfood_npc_sprite.position.x, _fresh_base_x, minf(1.0, delta * 5.0))
 
 
@@ -417,7 +430,7 @@ func _process(delta: float) -> void:
 		_update_npc_proximity_reactions(delta, px)
 
 	# Subtle breathing/music body-bob + phone scroll + blink on NPC #1 bar student (4.2s loop)
-	if _npc_scroll_muted:
+	if _npc_scroll_muted or _talking_npc == &"bar_student":
 		for spr: Sprite2D in _bar_npc_sprites:
 			if is_instance_valid(spr):
 				spr.frame = 0

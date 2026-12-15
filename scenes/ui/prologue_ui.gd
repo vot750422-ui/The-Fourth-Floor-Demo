@@ -150,14 +150,23 @@ func _render_active_tab() -> void:
 			_content_text.text = _phone_photo_caption
 
 
-func show_dialogue(sequence: DialogueSequence) -> bool:
+func show_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false) -> bool:
 	if get_tree().paused or is_modal_open():
 		return false
 	hide_thought_bark()
-	if not _dialogue_box.start_dialogue(sequence):
+	if not _dialogue_box.start_dialogue(sequence, npc_entry, optional_flavor):
 		return false
 	_dialogue_layer.show()
 	return true
+
+
+func cancel_optional_dialogue() -> void:
+	if is_instance_valid(_dialogue_box):
+		_dialogue_box.cancel_optional_dialogue()
+
+
+func has_dialogue_choices() -> bool:
+	return is_instance_valid(_dialogue_box) and _dialogue_box.has_active_choices()
 
 
 func set_dialogue_anchor(anchor: Node2D) -> void:

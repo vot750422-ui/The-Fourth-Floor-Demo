@@ -27,6 +27,9 @@ var _total_chars: int = 0
 var _last_blip_char: int = -1
 var _current_speaker_id: StringName = &"minh"
 var _current_silent: bool = false
+var _npc_entry: NpcChatEntry = null
+var _choice_resolved: bool = false
+var _optional_flavor: bool = false
 
 var _blip_player: AudioStreamPlayer
 var _blip_minh: AudioStreamWAV
@@ -38,13 +41,19 @@ var _blip_staff: AudioStreamWAV
 @onready var _counter: Label = $Margin/Lines/Heading/Counter
 @onready var _scroll: ScrollContainer = $Margin/Lines/Scroll
 @onready var _text: Label = $Margin/Lines/Scroll/Text
+@onready var _choice_box: VBoxContainer = $Margin/Lines/ChoiceBox
+@onready var _choice_a: Button = $Margin/Lines/ChoiceBox/ChoiceA
+@onready var _choice_b: Button = $Margin/Lines/ChoiceBox/ChoiceB
 @onready var _hint: Label = $Margin/Lines/Hint
 
 
 func _ready() -> void:
 	hide()
 	_counter.hide()
+	_choice_box.hide()
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_choice_a.pressed.connect(_pick_choice.bind(0))
+	_choice_b.pressed.connect(_pick_choice.bind(1))
 	gui_input.connect(_on_gui_input)
 	_init_blip_audio()
 
@@ -70,6 +79,7 @@ func _process(delta: float) -> void:
 		if next_count >= _total_chars:
 			_typing = false
 			_text.visible_characters = -1
+			_maybe_show_choices()
 	_update_position()
 
 
@@ -100,19 +110,34 @@ func set_bottom_mode(enabled: bool) -> void:
 		_update_position()
 
 
-func start_dialogue(sequence: DialogueSequence) -> bool:
+func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false) -> bool:
 	if get_tree().paused or is_active() or sequence == null:
 		return false
 	var error: String = sequence.get_validation_error()
 	if not error.is_empty():
 		push_warning(error)
 		return false
-	_sequence = sequence
+	var cloned := DialogueSequence.new()
+	cloned.dialogue_id = sequence.dialogue_id
+	cloned.lines = sequence.lines.duplicate()
+	_sequence = cloned
 	_line_index = 0
+	_npc_entry = npc_entry
+	_choice_resolved = (npc_entry == null or npc_entry.choice_a_label.is_empty())
+	_optional_flavor = optional_flavor
+	if _optional_flavor:
+		add_to_group(&"optional_npc_banter")
+	else:
+		remove_from_group(&"optional_npc_banter")
+	_choice_box.hide()
 	_show_line()
 	show()
 	_update_position()
 	return true
+
+
+func has_active_choices() -> bool:
+	return is_instance_valid(_choice_box) and _choice_box.visible
 
 
 func is_active() -> bool:
@@ -128,6 +153,16 @@ func finish_typing() -> void:
 		return
 	_typing = false
 	_text.visible_characters = -1
+	_maybe_show_choices()
+
+
+func cancel_optional_dialogue() -> void:
+	if not is_active() or not _optional_flavor:
+		return
+	var finished_id: StringName = _sequence.dialogue_id
+	_clear_dialogue_state()
+	hide()
+	dialogue_finished.emit(finished_id)
 
 
 func advance() -> void:
@@ -136,16 +171,67 @@ func advance() -> void:
 	if _typing:
 		finish_typing()
 		return
+	if has_active_choices():
+		if _choice_b.has_focus():
+			_pick_choice(1)
+		else:
+			_pick_choice(0)
+		return
 	_line_index += 1
 	if _line_index < _sequence.lines.size():
 		_show_line()
 		return
 	var finished_id: StringName = _sequence.dialogue_id
+	_clear_dialogue_state()
+	hide()
+	dialogue_finished.emit(finished_id)
+
+
+func _clear_dialogue_state() -> void:
 	_sequence = null
 	_line_index = -1
 	_typing = false
-	hide()
-	dialogue_finished.emit(finished_id)
+	_npc_entry = null
+	_choice_resolved = false
+	_optional_flavor = false
+	if is_instance_valid(_choice_box):
+		_choice_box.hide()
+	if is_in_group(&"optional_npc_banter"):
+		remove_from_group(&"optional_npc_banter")
+
+
+func _maybe_show_choices() -> void:
+	if _npc_entry == null or _choice_resolved or _npc_entry.choice_a_label.is_empty():
+		return
+	if _line_index != _sequence.lines.size() - 1:
+		return
+	_choice_a.text = "1. " + _npc_entry.choice_a_label
+	_choice_b.text = "2. " + _npc_entry.choice_b_label
+	_choice_b.visible = not _npc_entry.choice_b_label.is_empty()
+	_choice_box.show()
+	_choice_a.grab_focus()
+	_update_position()
+
+
+func _pick_choice(idx: int) -> void:
+	if not is_active() or _npc_entry == null or _choice_resolved:
+		return
+	_choice_resolved = true
+	_choice_box.hide()
+	var sm: Node = get_node_or_null("/root/SoundManager")
+	if sm != null:
+		sm.call("play_ui_select")
+	var extra: Array[DialogueLine] = _npc_entry.choice_a_lines if idx == 0 else _npc_entry.choice_b_lines
+	for extra_line: DialogueLine in extra:
+		_sequence.lines.append(extra_line)
+	_line_index += 1
+	if _line_index < _sequence.lines.size():
+		_show_line()
+	else:
+		var finished_id: StringName = _sequence.dialogue_id
+		_clear_dialogue_state()
+		hide()
+		dialogue_finished.emit(finished_id)
 
 
 func _show_line() -> void:
@@ -158,7 +244,7 @@ func _show_line() -> void:
 
 	if _bottom_mode:
 		_mode = PresentationMode.POV_SUBTITLE
-	elif spk_id == &"staff":
+	elif spk_id != &"minh":
 		_mode = PresentationMode.STAFF_BUBBLE
 	elif line.line_type == DialogueLine.LineType.THOUGHT:
 		_mode = PresentationMode.THOUGHT_FLOAT
@@ -235,8 +321,10 @@ func _show_line() -> void:
 	else:
 		_typing = false
 		_text.visible_characters = -1
+		_maybe_show_choices()
 
 	line_changed.emit(line)
+	_update_position()
 	queue_redraw()
 
 
@@ -268,11 +356,15 @@ func _update_position() -> void:
 			position = Vector2(16.0, viewport_size.y - h - 8.0).round()
 		PresentationMode.STAFF_BUBBLE:
 			var one_line_w: float = font.get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
-			var w: float = clampf(one_line_w + 34.0, 156.0, 236.0)
+			var w: float = clampf(one_line_w + 34.0, 156.0, 240.0)
+			var choice_h: float = 0.0
+			if has_active_choices():
+				w = clampf(maxf(one_line_w + 36.0, 256.0), 256.0, 286.0)
+				choice_h = 44.0 if _choice_b.visible else 22.0
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 24.0)
-			_scroll.custom_minimum_size.y = text_h + 4.0
-			var hint_h: float = 14.0 if _hint.visible else 0.0
-			var h: float = clampf(text_h + 36.0 + hint_h, 44.0, 128.0)
+			_scroll.custom_minimum_size.y = text_h + 2.0
+			var hint_h: float = 12.0 if _hint.visible else 0.0
+			var h: float = clampf(text_h + 30.0 + hint_h + choice_h, 40.0, 170.0)
 			size = Vector2(w, h)
 			var anchor_pos := Vector2(viewport_size.x * 0.65, viewport_size.y * 0.45)
 			if is_instance_valid(_anchor) and _anchor.is_inside_tree():
@@ -280,12 +372,13 @@ func _update_position() -> void:
 			var ui_parent := get_parent() as CanvasItem
 			if ui_parent != null:
 				anchor_pos = ui_parent.get_global_transform_with_canvas().affine_inverse() * anchor_pos
-			var above_y: float = anchor_pos.y - size.y - 10.0
-			_bubble_below = above_y < 8.0
-			var desired_y: float = anchor_pos.y + 14.0 if _bubble_below else above_y
+			var above_y: float = anchor_pos.y - size.y - 8.0
+			# Keep bubble above characters in store rooms instead of flipping down across their faces.
+			_bubble_below = (above_y < 6.0 and anchor_pos.y < 120.0)
+			var desired_y: float = anchor_pos.y + 14.0 if _bubble_below else maxf(6.0, above_y)
 			position = Vector2(
 				clampf(anchor_pos.x - size.x * 0.5, 8.0, viewport_size.x - size.x - 8.0),
-				clampf(desired_y, 8.0, viewport_size.y - size.y - 68.0)
+				clampf(desired_y, 6.0, viewport_size.y - size.y - 68.0)
 			).round()
 			_tail_x = clampf(anchor_pos.x - position.x, 14.0, size.x - 14.0)
 	queue_redraw()

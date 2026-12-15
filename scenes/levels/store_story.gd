@@ -25,6 +25,7 @@ const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 var _pov_ctrl: PovController = PovController.new()
 var _props_ctrl: NoodleStatePresenter = NoodleStatePresenter.new()
 var _anomalies: AnomalyController = AnomalyController.new()
+var _npc_db: NpcChatDatabase = NpcChatDatabase.new()
 
 var _store_area: PrologueArea
 var _atmo: Node = null
@@ -38,6 +39,8 @@ var _study_writing: bool = false
 var _meal_dark_hold_left: float = 0.0
 var _phone_table_lit_timer: float = 0.0
 var _examine_counts: Dictionary[StringName, int] = {}
+var _npc_talk_counts: Dictionary = {}
+var _npc_used_entries: Dictionary = {}
 var _eat_active: bool = false
 var _eat_bites_done: int = 0
 var _silence_hold_left: float = 0.0
@@ -204,6 +207,16 @@ func get_measured_timings() -> Dictionary:
 	return _measured_timings.duplicate()
 
 
+func get_npc_chat_database() -> NpcChatDatabase:
+	return _npc_db
+
+
+func _on_dialogue_finished(dialogue_id: StringName) -> void:
+	super._on_dialogue_finished(dialogue_id)
+	if not _ui.is_dialogue_active() and _atmo != null and _atmo.has_method("set_talking_npc"):
+		_atmo.call("set_talking_npc", &"")
+
+
 func apply_checkpoint(data: Dictionary) -> void:
 	if data.is_empty():
 		return
@@ -288,10 +301,15 @@ func _refresh_store() -> void:
 	var state: PrologueProgress.NoodleState = _progress.get_noodle_state()
 	_refresh_noodle_cup()
 	var ready: bool = _progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	var cooler_npc_vis: bool = _is_world_npc_visible("Furnishings/NpcCoolerCustomer")
+	var fresh_npc_vis: bool = _is_world_npc_visible("Furnishings/NpcFreshFoodCustomer")
 	_set_action_label("Noodles", "Chọn mì" if state == PrologueProgress.NoodleState.NONE else "Đã chọn mì")
-	_set_action_label("Checkout", "Thanh toán" if state == PrologueProgress.NoodleState.UNPAID else "Quầy thu ngân")
+	_set_action_label("Checkout", "Thanh toán" if state == PrologueProgress.NoodleState.UNPAID else "Nói chuyện")
 	_set_action_label("HotWater", "Trụng mì" if state == PrologueProgress.NoodleState.PAID else "Trạm nước nóng")
 	_set_action_label("StudyDesk", "Ngồi ăn" if state == PrologueProgress.NoodleState.PREPARED else "Bàn học")
+	_set_action_label("ExamineBarNpc", "Nói chuyện")
+	_set_action_label("ExamineCooler", "Nói chuyện" if cooler_npc_vis else "Tủ nước lạnh")
+	_set_action_label("ExamineFreshFood", "Nói chuyện" if fresh_npc_vis else "Tủ đồ ăn nhanh")
 	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
 	if is_instance_valid(_ui) and _ui.has_method("update_phone_state"):
 		_ui.update_phone_state(int(state), _progress.get_flavor_title(), _progress.get_flavor_price_text(), _anomalies.receipt_printed)
@@ -383,7 +401,7 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 	if line.speaker_id == &"staff":
 		_staff_anchor.global_position = _marker(&"StaffPosition") + STAFF_ANCHOR_OFFSET
 		_ui.set_dialogue_anchor(_staff_anchor)
-	else:
+	elif line.speaker_id == &"minh":
 		_ui.set_dialogue_anchor(_player.get_node("DialogueAnchor"))
 	if _active_story_sequence == PrologueSequence.STORE_CHECKOUT:
 		if line.line_id == &"store_checkout_02":
@@ -535,6 +553,15 @@ func _on_interaction_requested(target: Interactable) -> void:
 		return
 	if String(target.interaction_id).begins_with("store_examine_"):
 		target.flash_prompt()
+		if target.interaction_id == &"store_examine_bar_npc":
+			_start_npc_banter(&"bar_student", target)
+			return
+		if target.interaction_id == &"store_examine_cooler" and _is_world_npc_visible("Furnishings/NpcCoolerCustomer"):
+			_start_npc_banter(&"cooler_girl", target)
+			return
+		if target.interaction_id == &"store_examine_freshfood" and _is_world_npc_visible("Furnishings/NpcFreshFoodCustomer"):
+			_start_npc_banter(&"backpack_guy", target)
+			return
 		_show_store_examine_bark(target.interaction_id)
 		return
 	var step_id: StringName = &""
@@ -547,6 +574,9 @@ func _on_interaction_requested(target: Interactable) -> void:
 	if not _progress.can_complete(step_id):
 		_feedback.text = ""
 		target.flash_prompt()
+		if target.interaction_id == &"store_checkout":
+			_start_npc_banter(&"staff", target)
+			return
 		_show_store_examine_bark(target.interaction_id)
 		return
 	if not target.interact():
@@ -576,6 +606,60 @@ func _on_interaction_requested(target: Interactable) -> void:
 func _on_progress_changed() -> void:
 	if is_instance_valid(_store_area) and _store_area.area_id == &"store" and not _router.exiting:
 		_refresh_store()
+
+
+func _is_world_npc_visible(rel_path: String) -> bool:
+	if not is_instance_valid(_store_area):
+		return false
+	var npc: Node = _store_area.get_node_or_null(rel_path)
+	return npc is CanvasItem and (npc as CanvasItem).visible
+
+
+func _start_npc_banter(npc_id: StringName, _target: Interactable) -> void:
+	var state: int = int(_progress.get_noodle_state())
+	var held_item: StringName = &"noodle_cup" if state in [
+		PrologueProgress.NoodleState.UNPAID,
+		PrologueProgress.NoodleState.PAID,
+		PrologueProgress.NoodleState.PREPARED,
+	] else &""
+	var talk_cnt: int = int(_npc_talk_counts.get(npc_id, 0))
+	var res: Dictionary = _npc_db.query_next_chat(
+		npc_id, state, held_item, _progress.selected_noodle_flavor, talk_cnt, _npc_used_entries
+	)
+	if res.is_empty():
+		return
+	_npc_talk_counts[npc_id] = talk_cnt + 1
+	if not bool(res.get("is_fallback", false)):
+		_npc_used_entries[res["entry_id"]] = true
+
+	var anchor_pos: Vector2 = _marker(&"StaffPosition") + STAFF_ANCHOR_OFFSET
+	match npc_id:
+		&"cooler_girl":
+			var c_node: Node2D = _store_area.get_node_or_null("Furnishings/NpcCoolerCustomer") as Node2D
+			if is_instance_valid(c_node):
+				anchor_pos = c_node.global_position + Vector2(0.0, -56.0)
+		&"backpack_guy":
+			var f_node: Node2D = _store_area.get_node_or_null("Furnishings/NpcFreshFoodCustomer") as Node2D
+			if is_instance_valid(f_node):
+				anchor_pos = f_node.global_position + Vector2(0.0, -56.0)
+		&"bar_student":
+			var b_node: Node2D = _store_area.get_node_or_null("Furnishings/WindowBarCounter/NpcBarStudentBody") as Node2D
+			if is_instance_valid(b_node):
+				anchor_pos = b_node.global_position + Vector2(0.0, -76.0)
+
+	var p_vis := _player.get_node_or_null("Visuals") as Node2D
+	if is_instance_valid(p_vis):
+		p_vis.scale.x = 1.0 if anchor_pos.x >= _player.global_position.x else -1.0
+
+	if _atmo != null and _atmo.has_method("set_talking_npc"):
+		_atmo.call("set_talking_npc", npc_id)
+	_staff_anchor.global_position = anchor_pos
+	_ui.set_dialogue_anchor(_staff_anchor)
+	var seq := res.get("sequence") as DialogueSequence
+	var entry := res.get("entry") as NpcChatEntry
+	if not start_dialogue(seq, entry, true):
+		if _atmo != null and _atmo.has_method("set_talking_npc"):
+			_atmo.call("set_talking_npc", &"")
 
 
 func _show_store_examine_bark(interaction_id: StringName) -> void:
@@ -753,6 +837,8 @@ func _restart_story() -> void:
 	_meal_dark_hold_left = 0.0
 	_phone_table_lit_timer = 0.0
 	_examine_counts.clear()
+	_npc_talk_counts.clear()
+	_npc_used_entries.clear()
 	_anomalies.reset()
 	_ui.hide_thought_bark()
 	_pov_ctrl.hide_pov()
