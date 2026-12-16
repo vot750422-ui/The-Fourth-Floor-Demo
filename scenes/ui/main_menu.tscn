@@ -349,7 +349,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.90, 0.94, 0.98, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
-text = "Trò chơi có ánh sáng đèn huỳnh quang ban đêm.\nBạn có thể bật Giảm chớp sáng bên dưới hoặc trong Cài đặt."
+text = "Trò chơi có ánh sáng đèn huỳnh quang ban đêm."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -368,15 +368,3 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_title_focus")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_title_focus")
 text = "Tiếp tục"
-
-[node name="AcceptReduceFlicker" type="Button" parent="RootControl/WarningOverlay/Panel/Margin/Col/Buttons"]
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 2
-theme_override_fonts/font = ExtResource("7_sans_reg")
-theme_override_font_sizes/font_size = 10
-theme_override_styles/normal = SubResource("StyleBoxFlat_title_btn_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_title_focus")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_title_focus")
-text = "Bật Giảm chớp sáng"

@@ -73,7 +73,6 @@ var _ambience_ducked: bool = false
 @onready var _info_back: Button = $RootControl/ModalBackdrop/InfoHost/Margin/Box/Back
 @onready var _warning_overlay: ColorRect = $RootControl/WarningOverlay
 @onready var _warn_normal_btn: Button = $RootControl/WarningOverlay/Panel/Margin/Col/Buttons/AcceptNormal
-@onready var _warn_reduce_btn: Button = $RootControl/WarningOverlay/Panel/Margin/Col/Buttons/AcceptReduceFlicker
 
 
 func _ready() -> void:
@@ -92,8 +91,7 @@ func _ready() -> void:
 	_quit_btn.pressed.connect(_on_quit_pressed)
 	_settings_panel.back_requested.connect(_close_modals)
 	_info_back.pressed.connect(_close_modals)
-	_warn_normal_btn.pressed.connect(_on_warning_accepted.bind(false))
-	_warn_reduce_btn.pressed.connect(_on_warning_accepted.bind(true))
+	_warn_normal_btn.pressed.connect(_on_warning_accepted)
 
 	for btn: Button in [_continue_btn, _start_btn, _settings_btn, _controls_btn, _credits_btn, _quit_btn]:
 		if focus_style != null:
@@ -102,7 +100,7 @@ func _ready() -> void:
 		btn.focus_entered.connect(_on_menu_btn_focused.bind(btn))
 		btn.focus_exited.connect(_update_menu_cursors)
 
-	for modal_btn: Button in [_info_back, _warn_normal_btn, _warn_reduce_btn]:
+	for modal_btn: Button in [_info_back, _warn_normal_btn]:
 		if focus_style != null:
 			modal_btn.add_theme_stylebox_override("focus", focus_style)
 		modal_btn.mouse_entered.connect(_play_hover)
@@ -415,13 +413,12 @@ func _update_menu_cursors() -> void:
 		_menu_panel.reset_size()
 
 
-func _on_warning_accepted(enable_reduce_flicker: bool) -> void:
+func _on_warning_accepted() -> void:
 	_play_select()
 	var gs: Node = get_node_or_null("/root/GameSettings")
 	if gs != null:
 		gs.set("seen_epilepsy_warning", true)
-		if enable_reduce_flicker:
-			gs.set("reduce_flicker", true)
+		gs.set("reduce_flicker", false)
 		gs.call("save_settings")
 		gs.emit_signal("settings_changed")
 	_warning_overlay.hide()

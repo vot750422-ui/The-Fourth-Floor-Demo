@@ -4,15 +4,16 @@ extends Node
 signal settings_changed
 
 const DEFAULT_CFG_PATH: String = "user://settings.cfg"
+const SETTINGS_SCHEMA_VERSION: int = 2
 
 var cfg_path: String = DEFAULT_CFG_PATH
-var master_volume: float = 85.0
-var music_volume: float = 75.0
-var sfx_volume: float = 85.0
+var master_volume: float = 100.0
+var music_volume: float = 100.0
+var sfx_volume: float = 100.0
 var fullscreen: bool = false
 var typewriter_enabled: bool = true
 var typewriter_sfx_enabled: bool = true
-var typewriter_sfx_volume: float = 80.0
+var typewriter_sfx_volume: float = 100.0
 var typewriter_speed: float = 34.0
 var auto_advance_dialogue: bool = false
 var reduce_flicker: bool = false
@@ -55,21 +56,29 @@ func load_settings(path_override: String = "") -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(cfg_path) != OK:
 		return
-	master_volume = float(cfg.get_value("audio", "master_volume", 85.0))
-	music_volume = float(cfg.get_value("audio", "music_volume", 75.0))
-	sfx_volume = float(cfg.get_value("audio", "sfx_volume", 85.0))
+	var ver: int = int(cfg.get_value("meta", "settings_version", 1))
+	if ver < SETTINGS_SCHEMA_VERSION:
+		master_volume = 100.0
+		music_volume = 100.0
+		sfx_volume = 100.0
+		typewriter_sfx_volume = 100.0
+		typewriter_sfx_enabled = true
+	else:
+		master_volume = float(cfg.get_value("audio", "master_volume", 100.0))
+		music_volume = float(cfg.get_value("audio", "music_volume", 100.0))
+		sfx_volume = float(cfg.get_value("audio", "sfx_volume", 100.0))
+		var has_sfx_vol: bool = cfg.has_section_key("dialogue", "typewriter_sfx_volume")
+		typewriter_sfx_volume = clampf(float(cfg.get_value("dialogue", "typewriter_sfx_volume", 100.0)), 0.0, 100.0)
+		var loaded_sfx_on: bool = bool(cfg.get_value("dialogue", "typewriter_sfx_enabled", true))
+		if not has_sfx_vol and not loaded_sfx_on:
+			typewriter_sfx_volume = 0.0
+		typewriter_sfx_enabled = loaded_sfx_on and typewriter_sfx_volume > 0.0
 	fullscreen = bool(cfg.get_value("display", "fullscreen", false))
 	typewriter_enabled = true
-	var has_sfx_vol: bool = cfg.has_section_key("dialogue", "typewriter_sfx_volume")
-	typewriter_sfx_volume = clampf(float(cfg.get_value("dialogue", "typewriter_sfx_volume", 80.0)), 0.0, 100.0)
-	var loaded_sfx_on: bool = bool(cfg.get_value("dialogue", "typewriter_sfx_enabled", true))
-	if not has_sfx_vol and not loaded_sfx_on:
-		typewriter_sfx_volume = 0.0
-	typewriter_sfx_enabled = loaded_sfx_on and typewriter_sfx_volume > 0.0
 	typewriter_speed = clampf(float(cfg.get_value("dialogue", "typewriter_speed", 34.0)), 20.0, 60.0)
 	auto_advance_dialogue = bool(cfg.get_value("dialogue", "auto_advance", false))
-	dialogue_font_scale = clampf(float(cfg.get_value("dialogue", "font_scale", 1.0)), 0.85, 1.55)
-	reduce_flicker = bool(cfg.get_value("accessibility", "reduce_flicker", false))
+	dialogue_font_scale = 1.0
+	reduce_flicker = false
 	seen_epilepsy_warning = bool(cfg.get_value("accessibility", "seen_epilepsy_warning", false))
 	seen_opening_intro = bool(cfg.get_value("accessibility", "seen_opening_intro", false))
 	keybinds.clear()
@@ -77,6 +86,7 @@ func load_settings(path_override: String = "") -> void:
 
 func save_settings() -> Error:
 	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "settings_version", SETTINGS_SCHEMA_VERSION)
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
@@ -86,8 +96,10 @@ func save_settings() -> Error:
 	cfg.set_value("dialogue", "typewriter_sfx_volume", typewriter_sfx_volume)
 	cfg.set_value("dialogue", "typewriter_speed", typewriter_speed)
 	cfg.set_value("dialogue", "auto_advance", auto_advance_dialogue)
-	cfg.set_value("dialogue", "font_scale", dialogue_font_scale)
-	cfg.set_value("accessibility", "reduce_flicker", reduce_flicker)
+	dialogue_font_scale = 1.0
+	reduce_flicker = false
+	cfg.set_value("dialogue", "font_scale", 1.0)
+	cfg.set_value("accessibility", "reduce_flicker", false)
 	cfg.set_value("accessibility", "seen_epilepsy_warning", seen_epilepsy_warning)
 	cfg.set_value("accessibility", "seen_opening_intro", seen_opening_intro)
 	cfg.set_value("controls", "keybinds", keybinds)

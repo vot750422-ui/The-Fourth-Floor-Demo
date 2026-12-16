@@ -345,7 +345,15 @@ func _test_audio_license_and_speaker_bgm() -> void:
 
 func _test_settings_persistence() -> void:
 	var gs := root.get_node("GameSettings")
-	var orig_master: float = gs.master_volume
+	var fresh_gs: Node = load("res://scripts/managers/game_settings.gd").new()
+	_chk(
+		is_equal_approx(float(fresh_gs.get("master_volume")), 100.0)
+		and is_equal_approx(float(fresh_gs.get("music_volume")), 100.0)
+		and is_equal_approx(float(fresh_gs.get("sfx_volume")), 100.0)
+		and is_equal_approx(float(fresh_gs.get("typewriter_sfx_volume")), 100.0),
+		"GameSettings defaults all 4 audio volumes (Master, Music, SFX, TypeSfx) to 100%"
+	)
+	fresh_gs.free()
 	var orig_auto_adv: bool = bool(gs.get("auto_advance_dialogue"))
 	_chk(not orig_auto_adv, "auto_advance_dialogue defaults to false")
 	gs.seen_epilepsy_warning = true
@@ -356,22 +364,31 @@ func _test_settings_persistence() -> void:
 	gs.set("typewriter_sfx_volume", 45.0)
 	gs.set("auto_advance_dialogue", true)
 	gs.set("dialogue_font_scale", 1.55)
+	gs.set("reduce_flicker", true)
 	gs.save_settings()
 	gs.master_volume = 10.0
-	gs.set("typewriter_sfx_volume", 80.0)
+	gs.set("typewriter_sfx_volume", 100.0)
 	gs.set("auto_advance_dialogue", false)
 	gs.load_settings()
 	_chk(absf(gs.master_volume - 62.0) < 0.5, "Settings round-trip restored master_volume=62")
 	_chk(gs.typewriter_enabled, "Mandatory typewriter remains enabled=true even after trying to save false")
 	_chk(absf(float(gs.get("typewriter_sfx_volume")) - 45.0) < 0.5, "Settings round-trip restored typewriter_sfx_volume=45")
 	_chk(bool(gs.get("auto_advance_dialogue")), "Settings round-trip restored auto_advance_dialogue=true")
-	_chk(absf(float(gs.get("dialogue_font_scale")) - 1.55) < 0.01, "Settings round-trip restored font_scale=1.55")
+	_chk(absf(float(gs.get("dialogue_font_scale")) - 1.0) < 0.01 and not bool(gs.get("reduce_flicker")), "Removed FontScale & ReduceFlicker remain locked cleanly (1.0 / false)")
 	_chk(gs.get_action_key_label("phone") == "Tab" and gs.get_action_key_label("interact") == "E", "Default fixed controls stay Tab & E cleanly")
 
 	var sp_scene := load("res://scenes/ui/settings_panel.tscn") as PackedScene
 	var sp := sp_scene.instantiate()
 	root.add_child(sp)
 	_chk(sp.get_node_or_null("Rows/Typewriter") == null and sp.get_node_or_null("Scroll") == null, "SettingsPanel removes ScrollContainer and typewriter off toggle")
+	_chk(sp.get_node_or_null("Rows/ReduceFlicker") == null and sp.get_node_or_null("Rows/FontScale") == null, "SettingsPanel removes ReduceFlicker and FontScale rows cleanly")
+	_chk(
+		is_equal_approx((sp.get_node("Rows/Master/Slider") as HSlider).value, 100.0)
+		and is_equal_approx((sp.get_node("Rows/Music/Slider") as HSlider).value, 100.0)
+		and is_equal_approx((sp.get_node("Rows/Sfx/Slider") as HSlider).value, 100.0)
+		and is_equal_approx((sp.get_node("Rows/TypeSfx/Slider") as HSlider).value, 100.0),
+		"SettingsPanel audio sliders default to 100%"
+	)
 	_chk(sp.get_node_or_null("Rows/TypeSpeed/Label").text == "Tốc độ thoại", "SettingsPanel renames speed row to Tốc độ thoại")
 	_chk(sp.get_node_or_null("Rows/TypeSfx/Slider") is HSlider, "SettingsPanel exposes typewriter blip volume slider")
 	_chk(sp.get_node_or_null("Rows/BindInteract") == null and sp.get_node_or_null("Rows/ResetKeys") == null and sp.get_node_or_null("Hint") == null, "SettingsPanel removes key rebind rows and auto-save hint")
@@ -381,13 +398,14 @@ func _test_settings_persistence() -> void:
 	gs.master_volume = 0.0
 	gs.apply_all()
 	_chk(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Master")), "Master slider=0 mutes Master bus cleanly")
-	gs.master_volume = orig_master
-	gs.music_volume = 75.0
-	gs.sfx_volume = 85.0
+	gs.master_volume = 100.0
+	gs.music_volume = 100.0
+	gs.sfx_volume = 100.0
 	gs.typewriter_enabled = true
 	gs.set("typewriter_sfx_enabled", true)
-	gs.set("typewriter_sfx_volume", 80.0)
+	gs.set("typewriter_sfx_volume", 100.0)
 	gs.set("auto_advance_dialogue", false)
+	gs.set("reduce_flicker", false)
 	gs.set("dialogue_font_scale", 1.0)
 	gs.reset_controls_to_default()
 	gs.apply_all()
@@ -703,17 +721,8 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 		var ft: Texture2D = menu.TITLE_V3_FRAMES[fid] as Texture2D
 		_chk(ft != null and ft.get_size() == Vector2(640, 360), "Elevator V3 frame %s is valid 640x360 texture" % String(fid))
 
-	# Verify reduce_flicker locks strictly to f06 even across 15s
-	var orig_flicker: bool = bool(gs.get("reduce_flicker"))
-	gs.set("reduce_flicker", true)
-	gs.emit_signal("settings_changed")
-	await _wait_sec(0.06)
-	menu.call("advance_title_anim_for_test", 15.0)
-	_chk(menu.call("get_title_v3_frame_id") == &"f06" and bool(menu.call("is_title_flicker_paused")), "reduce_flicker keeps title locked at closed f06 (no flicker, no door crack, no ghost)")
-
 	# Verify exact 3-flicker loop (2.45s apart -> door crack -> 3s void -> synced ghost+light flash -> 1.5s void -> close -> repeats 3 flickers)
-	gs.set("reduce_flicker", false)
-	gs.emit_signal("settings_changed")
+	_chk(menu.get_node_or_null("RootControl/WarningOverlay/Panel/Margin/Col/Buttons/AcceptReduceFlicker") == null, "WarningOverlay removed dead AcceptReduceFlicker button")
 	menu.call("_reset_flicker_cycle", true)
 	await _wait_sec(0.04)
 	var seen_stages: Dictionary = {}
@@ -765,9 +774,6 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	menu.call("advance_title_anim_for_test", 9.0)
 	_chk(menu.call("get_title_v3_stage") == &"door_open" or seen_stages.has(&"door_close"), "Subsequent loop repeats full multi-flicker cadence consistently")
 	_chk(not start_btn.disabled and start_btn.focus_mode == Control.FOCUS_ALL, "Title menu buttons remain interactive throughout V3 cycle")
-	gs.set("reduce_flicker", orig_flicker)
-	gs.save_settings()
-	gs.emit_signal("settings_changed")
 
 	_chk(menu.get_node_or_null("RootControl/MenuPillBg") == null and menu.get_node_or_null("RootControl/MenuPanel") != null, "Title uses compact MenuPanel without oversized gray MenuPillBg")
 	menu.call("_open_controls")
@@ -1173,7 +1179,7 @@ func _test_ui_layering_and_text_fit() -> void:
 		"Cơm hộp cuối ngày mới dán tem vàng xong đó em, mua ăn tối là vừa.",
 		"Nhờ vậy chứ ngày mai còn tiết sớm, tuyệt đối không đụng vào cà phê đâu.",
 	]
-	for fscale: float in [1.0, 1.55]:
+	for fscale: float in [1.0]:
 		gs.set("dialogue_font_scale", fscale)
 		for sample: String in test_texts:
 			var seq := DialogueSequence.new()
