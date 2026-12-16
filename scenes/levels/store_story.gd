@@ -1472,7 +1472,7 @@ func _on_eat_dialogue_finished(dialogue_id: StringName) -> void:
 			_show_eat_v9_line(&"eat_v9_07", "Chị ơi, tính giúp em chai này.", "Cô gái tóc nâu", &"cooler_girl", DialogueLine.LineType.SPOKEN, 0.16, 0.90, 0.35)
 		&"eat_v9_07_seq":
 			var cl_fade: float = _dt_time(&"eat_cl_depart_fade", 1.00)
-			_anomalies.depart_cooler(_store_area, _pov_ctrl, cl_fade, false)
+			_anomalies.depart_cooler(_store_area, _pov_ctrl, cl_fade, true)
 			_enter_eat_stage(EatStage.CL_DEPART_FADE)
 
 
