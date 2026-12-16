@@ -53,6 +53,7 @@ var dev_hold_dialogue: bool = false
 
 var _active_story: WeakRef = weakref(null)
 var _active_dialogue_box: WeakRef = weakref(null)
+var _active_thought_bark: WeakRef = weakref(null)
 var _current_line_info: Dictionary = {}
 var _panel: CanvasLayer = null
 
@@ -133,12 +134,20 @@ func register_dialogue_box(box: Node) -> void:
 	_active_dialogue_box = weakref(box)
 
 
+func register_thought_bark(bark: Node) -> void:
+	_active_thought_bark = weakref(bark)
+
+
 func get_active_story() -> Node:
 	return _active_story.get_ref()
 
 
 func get_active_dialogue_box() -> Node:
 	return _active_dialogue_box.get_ref()
+
+
+func get_active_thought_bark() -> Node:
+	return _active_thought_bark.get_ref()
 
 
 func is_frozen() -> bool:
@@ -273,9 +282,7 @@ func set_dialogue_override(line_id: StringName, speaker: String, original_text: 
 		_current_line_info["applied"] = new_text
 		active_line_changed.emit(_current_line_info.duplicate())
 	if apply_live:
-		var box: Node = get_active_dialogue_box()
-		if is_instance_valid(box) and box.has_method("apply_live_text_override"):
-			box.call("apply_live_text_override", new_text)
+		_apply_live_text_to_active_presenter(key, new_text)
 	state_changed.emit()
 
 
@@ -290,10 +297,21 @@ func clear_dialogue_override(line_id: StringName, apply_live: bool = true) -> vo
 		_current_line_info["applied"] = orig
 		active_line_changed.emit(_current_line_info.duplicate())
 		if apply_live:
-			var box: Node = get_active_dialogue_box()
-			if is_instance_valid(box) and box.has_method("apply_live_text_override"):
-				box.call("apply_live_text_override", orig)
+			_apply_live_text_to_active_presenter(key, orig)
 	state_changed.emit()
+
+
+func _apply_live_text_to_active_presenter(key: String, text_val: String) -> void:
+	var box: Node = get_active_dialogue_box()
+	if is_instance_valid(box) and bool(box.call("is_active")) and box.has_method("get_current_line_info"):
+		var binfo: Dictionary = box.call("get_current_line_info") as Dictionary
+		if str(binfo.get("line_id", "")) == key and box.has_method("apply_live_text_override"):
+			box.call("apply_live_text_override", text_val)
+			return
+	var bark: Node = get_active_thought_bark()
+	if is_instance_valid(bark) and bark.has_method("get_current_line_id") and String(bark.call("get_current_line_id")) == key:
+		if bark.has_method("apply_live_text_override"):
+			bark.call("apply_live_text_override", text_val)
 
 
 func clear_all_dialogue_overrides() -> void:
@@ -408,6 +426,11 @@ func advance_held_dialogue() -> void:
 		if box.has_method("dev_skip_current_line"):
 			box.call("dev_skip_current_line")
 			return
+	var bark: Node = get_active_thought_bark()
+	if is_instance_valid(bark) and bool(bark.call("is_bark_active")):
+		if bark.has_method("hide_bark"):
+			bark.call("hide_bark")
+			return
 	skip_current_beat()
 
 
@@ -436,8 +459,12 @@ func toggle_disable_typewriter() -> bool:
 
 func replay_active_line() -> void:
 	var box: Node = get_active_dialogue_box()
-	if is_instance_valid(box) and box.has_method("replay_current_line"):
+	if is_instance_valid(box) and bool(box.call("is_active")) and box.has_method("replay_current_line"):
 		box.call("replay_current_line")
+		return
+	var bark: Node = get_active_thought_bark()
+	if is_instance_valid(bark) and bark.has_method("replay_current_bark"):
+		bark.call("replay_current_bark")
 
 
 func skip_current_beat() -> void:

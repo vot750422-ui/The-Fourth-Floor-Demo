@@ -1129,7 +1129,7 @@ func _on_interaction_requested(target: Interactable) -> void:
 	if String(target.interaction_id).begins_with("store_examine_"):
 		target.flash_prompt()
 		if _progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED:
-			_ui.show_thought_bark("Đang cầm mì nóng. Về bàn đã.", _player.get_node("DialogueAnchor"))
+			_ui.show_thought_bark("Đang cầm mì nóng. Về bàn đã.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_hot_noodle", "Minh (vật thể)")
 			return
 		if target.interaction_id == &"store_examine_bar_npc":
 			_start_npc_banter(&"bar_student", target)
@@ -1153,7 +1153,7 @@ func _on_interaction_requested(target: Interactable) -> void:
 		_feedback.text = ""
 		target.flash_prompt()
 		if target.interaction_id == &"store_exit" and _progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID:
-			_ui.show_thought_bark("Chưa trả tiền ly mì.", _player.get_node("DialogueAnchor"))
+			_ui.show_thought_bark("Chưa trả tiền ly mì.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_unpaid_exit", "Minh (vật thể)")
 			return
 		if target.interaction_id == &"store_checkout":
 			_start_npc_banter(&"staff", target)
@@ -1257,7 +1257,10 @@ func _show_store_examine_bark(interaction_id: StringName) -> void:
 	var lines_var: Variant = entry.get("lines", [])
 	if lines_var is Array and not (lines_var as Array).is_empty():
 		var lines: Array = lines_var as Array
-		_ui.show_thought_bark(str(lines[prev % lines.size()]), _player.get_node("DialogueAnchor"))
+		var line_idx: int = prev % lines.size()
+		var entry_id: String = str(entry.get("id", String(interaction_id)))
+		var bark_line_id := StringName("%s_%02d" % [entry_id, line_idx + 1])
+		_ui.show_thought_bark(str(lines[line_idx]), _player.get_node("DialogueAnchor"), -1.0, bark_line_id, "Minh (vật thể)")
 
 
 func _start_interactive_eat() -> void:
@@ -1651,7 +1654,7 @@ func _cancel_incomplete_pour() -> void:
 		sm.call("stop_water_pour")
 	_play_sfx(&"interact_fail", -5.0)
 	_release_story()
-	_ui.show_thought_bark("Chưa đầy vạch. Giữ E thêm chút nữa.", _player.get_node("DialogueAnchor"))
+	_ui.show_thought_bark("Chưa đầy vạch. Giữ E thêm chút nữa.", _player.get_node("DialogueAnchor"), -1.0, &"bark_pour_incomplete", "Minh (vật thể)")
 
 
 func _restart_story() -> void:
@@ -1786,7 +1789,7 @@ func dev_get_live_state() -> Dictionary:
 	var dt_n: Node = get_node_or_null("/root/DevTools")
 	if dt_n != null:
 		var info: Dictionary = dt_n.call("get_current_line_info") as Dictionary
-		if is_instance_valid(_ui) and _ui.is_dialogue_active():
+		if is_instance_valid(_ui) and (_ui.is_dialogue_active() or _ui.is_thought_bark_active()):
 			line_id_str = str(info.get("line_id", "-"))
 	var npc_rows: Array[String] = []
 	if is_instance_valid(_store_area):

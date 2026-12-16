@@ -160,6 +160,12 @@ func _input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 						dt.call("advance_held_dialogue")
 						_flash_status("Sang câu tiếp")
+					else:
+						var bark_sp: Node = dt.call("get_active_thought_bark")
+						if is_instance_valid(bark_sp) and bool(bark_sp.call("is_bark_active")):
+							get_viewport().set_input_as_handled()
+							dt.call("advance_held_dialogue")
+							_flash_status("Đã đóng thoại vật thể")
 			KEY_BACKSPACE:
 				if not in_text:
 					var ok_bs: bool = bool(dt.call("rewind_dialogue"))

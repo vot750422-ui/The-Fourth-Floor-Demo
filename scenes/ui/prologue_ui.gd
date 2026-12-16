@@ -274,11 +274,15 @@ func open_phone() -> bool:
 	return true
 
 
-func show_thought_bark(text: String, anchor: Node2D, duration: float = -1.0) -> void:
+func show_thought_bark(text: String, anchor: Node2D, duration: float = -1.0, line_id: StringName = &"", speaker_label: String = "Minh (vật thể)") -> void:
 	if get_tree().paused or is_modal_open() or _dialogue_box.is_active():
 		return
 	if is_instance_valid(_thought_bark):
-		_thought_bark.show_bark(text, anchor, duration)
+		_thought_bark.show_bark(text, anchor, duration, line_id, speaker_label)
+
+
+func is_thought_bark_active() -> bool:
+	return is_instance_valid(_thought_bark) and _thought_bark.visible
 
 
 func hide_thought_bark() -> void:

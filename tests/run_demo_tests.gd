@@ -1631,6 +1631,64 @@ func _test_v9_dev_tools_and_gate() -> void:
 	var live_2217: Dictionary = story.call("dev_get_live_state") as Dictionary
 	_chk(ok_rev_2217 and bool(story.call("is_eating_active")) and int(story.call("get_eat_stage")) == StoreStoryDirector.EatStage.DLG_07 and str(live_2217.get("line_id", "")) == "eat_v9_07" and progress_dev != null and not progress_dev.has_completed(PrologueProgress.STORE_EATEN), "rewind_dialogue from 22:17 restores DLG_07 & clears STORE_EATEN cleanly")
 
+	# 4. Examine bark (ThoughtBark) IDs, live edit, hold-dialogue, replay, diff export & revert
+	var examine_ids_seen: Dictionary = {}
+	var examine_ids_unique: bool = true
+	var examine_keys: Array[StringName] = [
+		&"store_hot_water", &"store_noodles", &"store_checkout", &"store_desk", &"store_exit",
+		&"store_examine_wc", &"store_examine_trash", &"store_examine_snack_shelf",
+		&"store_examine_cooler", &"store_examine_drink_shelf", &"store_examine_freshfood",
+		&"store_examine_bun_warmer", &"store_examine_extinguisher",
+	]
+	for ex_k: StringName in examine_keys:
+		var entries_k: Array[Dictionary] = ExamineBarkDatabase._get_entries_for_id(ex_k)
+		_chk(not entries_k.is_empty(), "ExamineBarkDatabase has entries for %s" % String(ex_k))
+		for entry_k: Dictionary in entries_k:
+			var eid: String = str(entry_k.get("id", ""))
+			if eid.is_empty() or examine_ids_seen.has(eid):
+				examine_ids_unique = false
+			else:
+				examine_ids_seen[eid] = true
+	_chk(examine_ids_unique and examine_ids_seen.size() == 27, "All 27 ExamineBarkDatabase entries have unique non-empty ids (got %d)" % examine_ids_seen.size())
+
+	story.call("dev_jump_to", &"explore")
+	await _wait_sec(0.06)
+	var bark_node: Control = story.get_node("UI/RootControl/ThoughtBark") as Control
+	var bark_lbl: Label = bark_node.get_node("Text") as Label
+	story.set("_examine_counts", {})
+	story.call("_show_store_examine_bark", &"store_examine_wc")
+	await _wait_sec(0.03)
+	_chk(str(bark_node.call("get_current_line_id")) == "examine_wc_pre_01" and bark_lbl.text == "Cửa khóa rồi. Chắc đang lau dọn.", "1st WC examine shows examine_wc_pre_01 cleanly")
+	story.call("_show_store_examine_bark", &"store_examine_wc")
+	await _wait_sec(0.03)
+	var cur_bark_info: Dictionary = dt.call("get_current_line_info") as Dictionary
+	_chk(str(bark_node.call("get_current_line_id")) == "examine_wc_pre_02" and str(cur_bark_info.get("line_id", "")) == "examine_wc_pre_02" and str(cur_bark_info.get("original", "")) == "Trong đó tối om.", "2nd WC examine notifies DevTools with examine_wc_pre_02")
+
+	dt.call("set_dialogue_override", &"examine_wc_pre_02", "Minh (vật thể)", "Trong đó tối om.", "Bên trong tối thui.", true)
+	await _wait_sec(0.03)
+	_chk(bark_lbl.text == "Bên trong tối thui.", "Live dialogue override updates ThoughtBark immediately ('%s')" % bark_lbl.text)
+
+	Engine.time_scale = 8.0
+	await _wait_sec(0.65) # >5s game-time; normally auto-fades out in ~3s
+	Engine.time_scale = 1.0
+	_chk(bark_node.visible and bark_node.modulate.a >= 0.99, "Hold-dialogue keeps ThoughtBark visible cleanly (vis=%s a=%.2f)" % [str(bark_node.visible), bark_node.modulate.a])
+	dt.call("advance_held_dialogue")
+	await _wait_sec(0.03)
+	_chk(not bark_node.visible, "advance_held_dialogue dismisses active ThoughtBark cleanly")
+
+	dt.call("replay_active_line")
+	await _wait_sec(0.03)
+	_chk(bark_node.visible and bark_lbl.text == "Bên trong tối thui.", "replay_active_line re-displays ThoughtBark with active override")
+
+	var bark_md_path: String = str(dt.call("export_diff", "md"))
+	var bark_md_body: String = FileAccess.get_file_as_string(bark_md_path)
+	_chk(bark_md_body.contains("examine_wc_pre_02") and bark_md_body.contains("Bên trong tối thui."), "Exported .md diff includes edited ThoughtBark override")
+
+	dt.call("clear_dialogue_override", &"examine_wc_pre_02", true)
+	await _wait_sec(0.03)
+	_chk(bark_lbl.text == "Trong đó tối om.", "clear_dialogue_override restores original ThoughtBark text live")
+	dt.call("advance_held_dialogue")
+
 	dt.call("toggle_hold_dialogue")
 
 	dt.call("reset_all_timings")
