@@ -127,7 +127,7 @@ func _process(delta: float) -> void:
 					elif next_count < _total_chars:
 						_punct_pause_left = 0.24
 						_char_accum = 0.0
-				elif glyph in [",", ";", ":"]:
+				elif glyph in [",", ";", ":"] and next_count < _total_chars:
 					_punct_pause_left = 0.14
 					_char_accum = 0.0
 				elif glyph not in [" ", "\n", "\t", "\r"] and not _current_silent:
@@ -247,6 +247,10 @@ func is_cinematic_mode() -> bool:
 
 func get_playback_mode() -> DialogueSequence.PlaybackMode:
 	return _playback_mode
+
+
+func get_punct_pause_left() -> float:
+	return _punct_pause_left
 
 
 func force_close_dialogue() -> void:
@@ -419,7 +423,10 @@ func _show_line() -> void:
 			_text.add_theme_constant_override("outline_size", 0)
 		PresentationMode.POV_SUBTITLE:
 			add_theme_stylebox_override("panel", pov_sub_style)
-			_heading.hide()
+			var show_pov_spk: bool = line.line_type == DialogueLine.LineType.SPOKEN and not line.speaker.is_empty()
+			_heading.visible = show_pov_spk
+			if show_pov_spk:
+				_speaker.text = line.speaker
 			_margin.add_theme_constant_override("margin_left", 14)
 			_margin.add_theme_constant_override("margin_right", 14)
 			_margin.add_theme_constant_override("margin_top", 4)
@@ -497,7 +504,8 @@ func _update_position() -> void:
 			var w: float = minf(528.0, viewport_size.x - 40.0)
 			var text_h: float = _measure_text_height(font, font_sz, _text.text, w - 28.0)
 			_text.custom_minimum_size = Vector2(w - 28.0, text_h)
-			var h: float = clampf(text_h + 10.0, 24.0, 128.0)
+			var heading_h: float = (_heading.get_combined_minimum_size().y + 3.0) if _heading.visible else 0.0
+			var h: float = clampf(text_h + heading_h + 10.0, 24.0, 140.0)
 			custom_minimum_size = Vector2(w, h)
 			size = Vector2(w, h)
 			position = Vector2((viewport_size.x - w) * 0.5, viewport_size.y - h - 6.0).round()

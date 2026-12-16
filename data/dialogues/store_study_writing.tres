@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DialogueSequence" format=3]
+
+[ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
+[ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Write1"]
+script = ExtResource("2_line")
+line_id = &"store_study_writing_01"
+speaker = "Minh"
+speaker_id = &"minh"
+text = "Chỗ này mình đổi dấu sai rồi."
+line_type = 1
+pause_before = 0.25
+speed_mult = 0.98
+hold_extra = 0.0
+
+[sub_resource type="Resource" id="Write2"]
+script = ExtResource("2_line")
+line_id = &"store_study_writing_02"
+speaker = "Minh"
+speaker_id = &"minh"
+text = "Thay số vào vẫn chưa khớp."
+line_type = 1
+pause_before = 0.3
+speed_mult = 0.98
+hold_extra = 0.05
+
+[sub_resource type="Resource" id="Write3"]
+script = ExtResource("2_line")
+line_id = &"store_study_writing_03"
+speaker = "Minh"
+speaker_id = &"minh"
+text = "Khoanh lại đã, mai hỏi bạn."
+line_type = 1
+pause_before = 0.25
+speed_mult = 0.98
+hold_extra = 0.05
+
+[sub_resource type="Resource" id="Write4"]
+script = ExtResource("2_line")
+line_id = &"store_study_writing_04"
+speaker = "Minh"
+speaker_id = &"minh"
+text = "Phần sau làm được rồi. Làm nốt dòng này đã."
+line_type = 1
+pause_before = 0.3
+speed_mult = 0.98
+hold_extra = 0.0
+
+[resource]
+script = ExtResource("1_sequence")
+dialogue_id = &"store_study_writing"
+playback_mode = 1
+lines = Array[ExtResource("2_line")]([SubResource("Write1"), SubResource("Write2"), SubResource("Write3"), SubResource("Write4")])

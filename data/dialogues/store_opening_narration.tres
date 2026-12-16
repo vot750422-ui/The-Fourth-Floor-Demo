@@ -10,8 +10,8 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Hồi mười tuổi, bạn nghe thấy một giọng nói."
 line_type = 3
-pause_before = 0.55
-speed_mult = 0.78
+pause_before = 0.75
+speed_mult = 0.68
 hold_extra = 0.35
 
 [sub_resource type="Resource" id="Narr2"]
@@ -21,8 +21,8 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Nó gọi. Rồi nó chờ."
 line_type = 3
-pause_before = 0.3
-speed_mult = 0.76
+pause_before = 0.45
+speed_mult = 0.66
 hold_extra = 0.35
 
 [sub_resource type="Resource" id="Narr3"]
@@ -32,8 +32,8 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Không ai đáp lại."
 line_type = 3
-pause_before = 0.3
-speed_mult = 0.76
+pause_before = 0.45
+speed_mult = 0.66
 hold_extra = 0.45
 
 [sub_resource type="Resource" id="Narr4"]
@@ -43,8 +43,8 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Bạn tự bảo mình nghe nhầm."
 line_type = 3
-pause_before = 0.35
-speed_mult = 0.78
+pause_before = 0.5
+speed_mult = 0.68
 hold_extra = 0.35
 
 [sub_resource type="Resource" id="Narr5"]
@@ -54,8 +54,8 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Tám năm, đủ lâu để bạn tin rằng mình đã nghe nhầm."
 line_type = 3
-pause_before = 0.3
-speed_mult = 0.78
+pause_before = 0.45
+speed_mult = 0.68
 hold_extra = 0.5
 
 [sub_resource type="Resource" id="Narr6"]
@@ -65,9 +65,9 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Có những tiếng gọi không biến mất."
 line_type = 3
-pause_before = 1.25
-speed_mult = 0.72
-hold_extra = 0.55
+pause_before = 1.5
+speed_mult = 0.64
+hold_extra = 0.7
 
 [sub_resource type="Resource" id="Narr7"]
 script = ExtResource("2_line")
@@ -76,8 +76,8 @@ speaker = ""
 speaker_id = &"narrator"
 text = "Chúng chỉ chờ đến ngày bạn quay lại."
 line_type = 3
-pause_before = 0.4
-speed_mult = 0.72
+pause_before = 0.55
+speed_mult = 0.64
 hold_extra = 0.75
 
 [resource]

@@ -19,9 +19,10 @@ const STORE_EAT: StringName = &"store_eat"
 const STORE_DEPARTURE: StringName = &"store_departure"
 const STORE_SILENCE_HOLD: StringName = &"store_silence_hold"
 const STORE_PACK: StringName = &"store_pack"
+const STORE_EXIT: StringName = &"store_exit"
 const STORE_SEQUENCES: Array[StringName] = [
 	STORE_STUDY, STORE_STUDY_POV, STORE_HUNGER, STORE_STAND, STORE_PICKUP, STORE_CHECKOUT,
-	STORE_POUR, STORE_EAT, STORE_DEPARTURE, STORE_SILENCE_HOLD, STORE_PACK,
+	STORE_POUR, STORE_EAT, STORE_DEPARTURE, STORE_SILENCE_HOLD, STORE_PACK, STORE_EXIT,
 ]
 
 @export_range(0.1, 5.0, 0.1) var cue_duration: float = 0.75

@@ -64,7 +64,7 @@ func _build_staff_repeat_dialogue() -> void:
 	line.line_id = &"store_checkout_repeat"
 	line.speaker = "Nhân viên"
 	line.speaker_id = &"staff"
-	line.text = "Cảm ơn em. Nước nóng ở gần bàn nhé."
+	line.text = "Đũa với giấy ăn chị để ngay hũ cạnh quầy nhé."
 	line.line_type = DialogueLine.LineType.SPOKEN
 	line.silent_typewriter = true
 	var seq := DialogueSequence.new()
@@ -103,6 +103,88 @@ func handle_eat_bite_departure(
 		_schedule_freshfood_pos2_and_depart(store_area, pov)
 	elif bite_idx == 3:
 		_step_cooler_to_pos2_and_depart(store_area, pov)
+
+
+func step_freshfood_to_pos1(store_area: Node2D, pov: PovController) -> void:
+	if is_instance_valid(store_area) and pov != null:
+		_step_freshfood_to_pos1(store_area, pov)
+
+
+func step_freshfood_to_pos2(store_area: Node2D, pov: PovController) -> void:
+	if _freshfood_stage >= 2 or not is_instance_valid(store_area) or pov == null:
+		return
+	var spr: Sprite2D = pov.get_customer_sprite(&"freshfood")
+	if not is_instance_valid(spr) or not spr.visible:
+		return
+	_freshfood_stage = 2
+	if _freshfood_tween != null and _freshfood_tween.is_valid():
+		_freshfood_tween.kill()
+	_freshfood_tween = store_area.create_tween()
+	_freshfood_tween.tween_property(spr, "modulate:a", 0.0, CROSSFADE_HALF_SEC)
+	_freshfood_tween.tween_callback(func() -> void:
+		pov.set_customer_pose(&"freshfood", TEX_FRESHFOOD_POS2, POS_FRESHFOOD_2, 3)
+	)
+	_freshfood_tween.tween_property(spr, "modulate:a", 1.0, CROSSFADE_HALF_SEC)
+
+
+func depart_freshfood(store_area: Node2D, pov: PovController) -> void:
+	if _freshfood_stage >= 3 or not is_instance_valid(store_area) or pov == null:
+		return
+	var spr: Sprite2D = pov.get_customer_sprite(&"freshfood")
+	if not is_instance_valid(spr):
+		return
+	if _freshfood_tween != null and _freshfood_tween.is_valid():
+		_freshfood_tween.kill()
+	if _freshfood_stage < 2:
+		pov.set_customer_pose(&"freshfood", TEX_FRESHFOOD_POS2, POS_FRESHFOOD_2, 3)
+		spr.modulate.a = 1.0
+	_freshfood_stage = 3
+	_play_door_exit_sfx(store_area, -18.0)
+	_fade_world_customer(store_area, "Furnishings/NpcFreshFoodCustomer", DEPART_FADE_SEC)
+	_freshfood_tween = store_area.create_tween()
+	_freshfood_tween.tween_property(spr, "modulate:a", 0.0, DEPART_FADE_SEC)
+	_freshfood_tween.tween_callback(spr.hide)
+
+
+func step_cooler_to_pos1(store_area: Node2D, pov: PovController) -> void:
+	if is_instance_valid(store_area) and pov != null:
+		_step_cooler_to_pos1(store_area, pov)
+
+
+func step_cooler_to_pos2(store_area: Node2D, pov: PovController) -> void:
+	if _cooler_stage >= 2 or not is_instance_valid(store_area) or pov == null:
+		return
+	var spr: Sprite2D = pov.get_customer_sprite(&"cooler")
+	if not is_instance_valid(spr) or not spr.visible:
+		return
+	_cooler_stage = 2
+	if _cooler_tween != null and _cooler_tween.is_valid():
+		_cooler_tween.kill()
+	_cooler_tween = store_area.create_tween()
+	_cooler_tween.tween_property(spr, "modulate:a", 0.0, CROSSFADE_HALF_SEC)
+	_cooler_tween.tween_callback(func() -> void:
+		pov.set_customer_pose(&"cooler", TEX_COOLER_POS2, POS_COOLER_2, 3)
+	)
+	_cooler_tween.tween_property(spr, "modulate:a", 1.0, CROSSFADE_HALF_SEC)
+
+
+func depart_cooler(store_area: Node2D, pov: PovController) -> void:
+	if _cooler_stage >= 3 or not is_instance_valid(store_area) or pov == null:
+		return
+	var spr: Sprite2D = pov.get_customer_sprite(&"cooler")
+	if not is_instance_valid(spr):
+		return
+	if _cooler_tween != null and _cooler_tween.is_valid():
+		_cooler_tween.kill()
+	if _cooler_stage < 2:
+		pov.set_customer_pose(&"cooler", TEX_COOLER_POS2, POS_COOLER_2, 3)
+		spr.modulate.a = 1.0
+	_cooler_stage = 3
+	_play_door_exit_sfx(store_area, -16.5)
+	_fade_world_customer(store_area, "Furnishings/NpcCoolerCustomer", DEPART_FADE_SEC)
+	_cooler_tween = store_area.create_tween()
+	_cooler_tween.tween_property(spr, "modulate:a", 0.0, DEPART_FADE_SEC)
+	_cooler_tween.tween_callback(spr.hide)
 
 
 func apply_world_effect(effect: StringName, atmo: Node) -> void:

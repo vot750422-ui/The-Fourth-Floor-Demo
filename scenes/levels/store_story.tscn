@@ -8,6 +8,7 @@
 [ext_resource type="Resource" uid="uid://bspjh7pgy8a57" path="res://data/dialogues/store_departure.tres" id="6_departure"]
 [ext_resource type="Resource" uid="uid://cyph2hhg23y1n" path="res://data/dialogues/store_study_pov.tres" id="7_study_pov"]
 [ext_resource type="Resource" path="res://data/dialogues/store_opening_narration.tres" id="8_open_narr"]
+[ext_resource type="Resource" path="res://data/dialogues/store_study_writing.tres" id="9_study_writing"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_study.png" id="17_sit_study"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/minh_sit_frustrated.png" id="18_sit_frustrated"]
@@ -69,6 +70,7 @@ shadow_offset = Vector2(0, 2)
 [node name="StoreStory" unique_id=864778013 instance=ExtResource("1_base")]
 script = ExtResource("2_story")
 opening_narration_dialogue = ExtResource("8_open_narr")
+study_writing_dialogue = ExtResource("9_study_writing")
 study_dialogue = ExtResource("3_study")
 study_pov_dialogue = ExtResource("7_study_pov")
 hunger_dialogue = ExtResource("4_hunger")

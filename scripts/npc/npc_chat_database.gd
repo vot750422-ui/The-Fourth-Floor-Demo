@@ -162,8 +162,7 @@ func _build_store_profiles() -> void:
 			_mk_line("st_pc", "Nhân viên", &"staff", "Chế nước vừa vạch rồi đó em, đậy nắp tầm hai phút là mì chín đều."),
 		], &"pour_clean"),
 		_mk_entry("staff_cup_1", &"staff", &"store", s_paid, s_prep, &"noodle_cup", &"", 0, [
-			_mk_line("st_3a", "Nhân viên", &"staff", "Cây nước nóng ngay cạnh bàn tròn đó em, nhấn vòi vừa tay thôi kẻo bắn."),
-			_mk_line("st_3b", "Nhân viên", &"staff", "Giấy ăn với đũa thêm chị để sẵn trong hũ nhỏ trên quầy bar."),
+			_mk_line("st_3a", "Nhân viên", &"staff", "Đũa với giấy ăn chị để ngay hũ cạnh quầy nhé."),
 		]),
 		_mk_entry("staff_cup_2", &"staff", &"store", s_paid, s_prep, &"noodle_cup", &"", 1, [
 			_mk_line("st_4a", "Nhân viên", &"staff", "Vị đó tối nay mấy bạn sinh viên mua nhiều nhất luôn đấy."),

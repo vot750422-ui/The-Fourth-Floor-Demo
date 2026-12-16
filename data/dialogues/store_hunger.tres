@@ -8,19 +8,14 @@ script = ExtResource("2_line")
 line_id = &"store_hunger_01"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Đói quá... nãy giờ mải làm bài."
+text = "Đói rồi. Làm ly mì đã."
 line_type = 1
-
-[sub_resource type="Resource" id="Hunger2"]
-script = ExtResource("2_line")
-line_id = &"store_hunger_02"
-speaker = "Minh"
-speaker_id = &"minh"
-text = "Mua một ly mì ăn rồi làm tiếp vậy."
-line_type = 1
+pause_before = 0.4
+speed_mult = 0.8
+hold_extra = 1.05
 
 [resource]
 script = ExtResource("1_sequence")
 dialogue_id = &"store_hunger"
 playback_mode = 1
-lines = Array[ExtResource("2_line")]([SubResource("Hunger1"), SubResource("Hunger2")])
+lines = Array[ExtResource("2_line")]([SubResource("Hunger1")])

@@ -255,6 +255,19 @@ func fade_out_title_music(fade_sec: float = 1.6) -> void:
 		_fade_player(_title_music_player, -60.0, maxf(fade_sec, 0.08), false)
 
 
+func start_opening_quiet_ambience(fade_sec: float = 1.4) -> void:
+	var quiet_targets := {
+		&"ac": -33.0,
+		&"fluorescent": -35.0,
+	}
+	for key: StringName in quiet_targets.keys():
+		var p: AudioStreamPlayer = _amb_players.get(key, null) as AudioStreamPlayer
+		if is_instance_valid(p) and p.stream != null:
+			if not p.playing:
+				p.volume_db = -60.0
+			_fade_player(p, float(quiet_targets[key]), maxf(fade_sec, 0.2), true)
+
+
 func start_store_ambience(fade_sec: float = 0.9) -> void:
 	_exiting_store = false
 	_dialogue_duck_db = 0.0

@@ -18,6 +18,7 @@ var auto_advance_dialogue: bool = false
 var reduce_flicker: bool = false
 var dialogue_font_scale: float = 1.0
 var seen_epilepsy_warning: bool = false
+var seen_opening_intro: bool = false
 var keybinds: Dictionary = {}
 
 const REBINDABLE_ACTIONS: Array[String] = [
@@ -70,6 +71,7 @@ func load_settings(path_override: String = "") -> void:
 	dialogue_font_scale = clampf(float(cfg.get_value("dialogue", "font_scale", 1.0)), 0.85, 1.55)
 	reduce_flicker = bool(cfg.get_value("accessibility", "reduce_flicker", false))
 	seen_epilepsy_warning = bool(cfg.get_value("accessibility", "seen_epilepsy_warning", false))
+	seen_opening_intro = bool(cfg.get_value("accessibility", "seen_opening_intro", false))
 	keybinds.clear()
 
 
@@ -87,6 +89,7 @@ func save_settings() -> Error:
 	cfg.set_value("dialogue", "font_scale", dialogue_font_scale)
 	cfg.set_value("accessibility", "reduce_flicker", reduce_flicker)
 	cfg.set_value("accessibility", "seen_epilepsy_warning", seen_epilepsy_warning)
+	cfg.set_value("accessibility", "seen_opening_intro", seen_opening_intro)
 	cfg.set_value("controls", "keybinds", keybinds)
 	return cfg.save(cfg_path)
 

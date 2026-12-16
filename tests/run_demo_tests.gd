@@ -118,6 +118,7 @@ func _test_progress_ordering() -> void:
 func _test_dialogue_resources() -> void:
 	var paths: Array[String] = [
 		"res://data/dialogues/store_opening_narration.tres",
+		"res://data/dialogues/store_study_writing.tres",
 		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
@@ -142,6 +143,7 @@ func _test_no_early_lore_in_store_demo() -> void:
 	]
 	for path: String in [
 		"res://data/dialogues/store_opening_narration.tres",
+		"res://data/dialogues/store_study_writing.tres",
 		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
@@ -380,6 +382,7 @@ func _test_replay_title_and_pause_safety() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
+	gs.set("seen_opening_intro", true)
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -401,7 +404,13 @@ func _test_replay_title_and_pause_safety() -> void:
 	var curtain := story.get_node("OpeningCurtainLayer/OpeningCurtain") as ColorRect
 	_chk(curtain.visible and curtain.color.a >= 0.99, "Opening starts on black screen curtain before Study POV")
 	_chk(not story.get_node("UI/RootControl/PhoneButton").visible, "PhoneButton stays hidden during opening")
-	_chk(dlg.is_active() and bool(dlg.call("is_cinematic_mode")), "Opening narration starts immediately in CINEMATIC mode")
+	Engine.time_scale = 8.0
+	var wait_narr: int = 0
+	while not dlg.is_active() and wait_narr < 120:
+		await _wait_sec(0.05)
+		wait_narr += 1
+	Engine.time_scale = 1.0
+	_chk(dlg.is_active() and bool(dlg.call("is_cinematic_mode")), "Opening narration runs cleanly in CINEMATIC mode after 3s black screen")
 	await _press_action("pause")
 	await _wait_sec(0.08)
 	_chk(self.paused and story.get_node("PauseLayer/RootControl").visible, "Pause opens cleanly during opening narration")
@@ -409,12 +418,14 @@ func _test_replay_title_and_pause_safety() -> void:
 	await _wait_sec(0.08)
 	_chk(not self.paused and dlg.is_active(), "Unpausing preserves opening narration cleanly without lock")
 
-	# Hold-to-skip entire opening cinematic cleanly reaches free exploration
-	await _press_action("dialogue_advance", 0.72)
+	# Hold-to-skip entire opening cinematic cleanly reaches free exploration (on replay)
+	Engine.time_scale = 6.0
+	await _press_action("dialogue_advance", 0.85)
 	var pw: int = 0
-	while not story.get_node("Player").movement_enabled and pw < 40:
+	while not story.get_node("Player").movement_enabled and pw < 80:
 		await _wait_sec(0.05)
 		pw += 1
+	Engine.time_scale = 1.0
 	_chk(story.get_node("Player").movement_enabled, "Hold-to-skip opening transitions cleanly into free exploration")
 
 	# Replay -> must keep child_count == 1 and clean progress
@@ -435,10 +446,61 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
+	gs.set("seen_opening_intro", false)
 	gs.set("typewriter_speed", 34.0)
 	gs.set("typewriter_sfx_enabled", true)
 	gs.set("typewriter_sfx_volume", 80.0)
 	gs.save_settings()
+
+	# Priority 1 & 2 resource invariants: playback_mode CINEMATIC + hunger split out of store_study_pov
+	for cin_path: String in [
+		"res://data/dialogues/store_opening_narration.tres",
+		"res://data/dialogues/store_study_writing.tres",
+		"res://data/dialogues/store_study.tres",
+		"res://data/dialogues/store_study_pov.tres",
+		"res://data/dialogues/store_hunger.tres",
+		"res://data/dialogues/store_checkout.tres",
+		"res://data/dialogues/store_departure.tres",
+	]:
+		var seq_c := load(cin_path) as DialogueSequence
+		_chk(seq_c != null and seq_c.playback_mode == DialogueSequence.PlaybackMode.CINEMATIC, "%s uses explicit CINEMATIC playback_mode" % cin_path.get_file())
+
+	var pov_only := load("res://data/dialogues/store_study_pov.tres") as DialogueSequence
+	_chk(pov_only != null and pov_only.lines.size() == 3, "store_study_pov.tres contains ONLY the 3 thoughts (hunger line split out)")
+	var hung_seq := load("res://data/dialogues/store_hunger.tres") as DialogueSequence
+	_chk(hung_seq != null and hung_seq.lines.size() == 1 and hung_seq.lines[0].text == "Đói rồi. Làm ly mì đã.", "store_hunger.tres owns standalone line 'Đói rồi. Làm ly mì đã.'")
+
+	# Comma pause verification on DialogueBox
+	var comma_test_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var m_comma := comma_test_scene.instantiate()
+	root.add_child(m_comma)
+	await _wait_sec(0.15)
+	m_comma.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+	var st_c := m_comma.get_node("SessionContainer").get_child(0)
+	var dlg_c := st_c.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	var txt_c := dlg_c.get_node("Margin/Lines/Text") as Label
+	var saw_comma_pause: bool = false
+	Engine.time_scale = 2.5
+	for _ci: int in range(1800):
+		await process_frame
+		if dlg_c.is_active() and txt_c.visible_characters > 0 and txt_c.visible_characters < txt_c.text.length():
+			var revealed_last: String = txt_c.text.substr(txt_c.visible_characters - 1, 1)
+			if revealed_last == "," and float(dlg_c.call("get_punct_pause_left")) > 0.08:
+				saw_comma_pause = true
+				break
+	Engine.time_scale = 1.0
+	_chk(saw_comma_pause, "DialogueBox comma pause genuinely pauses typewriter on ',' (fixed bug)")
+
+	# Replay-only skip guard: first-time playthrough must NOT skip when holding interact
+	_chk(not bool(st_c.call("can_skip_opening")), "First-time playthrough disallows hold-to-skip opening")
+	Input.action_press("interact")
+	Engine.time_scale = 5.0
+	await _wait_sec(0.25)
+	Engine.time_scale = 1.0
+	Input.action_release("interact")
+	_chk(bool(st_c.call("is_opening_timeline_active")), "Holding interact on first playthrough does NOT skip opening")
+	await _cleanup_node(m_comma)
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
 	var main := main_scene.instantiate()
@@ -455,13 +517,6 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	var curtain := story.get_node("OpeningCurtainLayer/OpeningCurtain") as ColorRect
 
 	var seen_lines: Array[Dictionary] = []
-	var prev_line_txt: String = txt_lbl.text
-	seen_lines.append({
-		"id": &"opening_narr_01",
-		"text": prev_line_txt,
-		"t": float(story.call("get_opening_elapsed")),
-		"curtain_a": curtain.color.a,
-	})
 	dlg.line_changed.connect(func(ln: DialogueLine) -> void:
 		seen_lines.append({
 			"id": ln.line_id,
@@ -471,10 +526,17 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 		})
 	)
 
-	# Let line 1 advance past pre_pause (0.55s) into mandatory typewriter typing
-	Engine.time_scale = 5.0
-	await _wait_sec(0.18)
-	_chk(bool(dlg.call("is_typing")) and txt_lbl.visible_characters >= 0 and txt_lbl.visible_characters < txt_lbl.text.length(), "Mandatory typewriter actively reveals opening narration (%d/%d)" % [txt_lbl.visible_characters, txt_lbl.text.length()])
+	# Hold black screen for 3.0s BEFORE line 1 starts (PRE_BLACK stage == 1)
+	Engine.time_scale = 6.0
+	await _wait_sec(0.8)
+	_chk(int(story.call("get_opening_stage")) == 1 and curtain.visible and curtain.color.a > 0.99 and not dlg.is_active(), "Opening holds 3.0s pure black curtain before first narration line")
+
+	# Advance past 3.0s + 0.75s pre_pause into line 1 mandatory typewriter
+	var nw: int = 0
+	while (not dlg.is_active() or not bool(dlg.call("is_typing")) or txt_lbl.visible_characters < 2) and nw < 140:
+		await _wait_sec(0.05)
+		nw += 1
+	_chk(bool(dlg.call("is_typing")) and txt_lbl.visible_characters >= 1 and txt_lbl.visible_characters < txt_lbl.text.length(), "Mandatory typewriter actively reveals opening narration (%d/%d)" % [txt_lbl.visible_characters, txt_lbl.text.length()])
 	_chk(not hint_lbl.visible, "No E/Enter prompt hint shown during cinematic narration")
 
 	# Pressing E/Enter once in cinematic mode must NOT skip or finish the line prematurely
@@ -494,19 +556,41 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	var saw_curtain_fade_mid: bool = false
 	var saw_study_pov_visible: bool = false
 	var saw_line6_silent_black_beat: bool = false
+	var saw_writing_pause_off: bool = false
 	var loops: int = 0
-	while not player.movement_enabled and loops < 800:
+	Engine.time_scale = 8.0
+	while not player.movement_enabled and loops < 2400:
 		if curtain.visible and curtain.color.a > 0.05 and curtain.color.a < 0.95:
 			saw_curtain_fade_mid = true
-		if story.get_node("PovLayer/RootControl").visible and int(story.call("get_opening_stage")) >= 3:
+		if story.get_node("PovLayer/RootControl").visible and int(story.call("get_opening_stage")) >= 5:
 			saw_study_pov_visible = true
+		if int(story.call("get_opening_stage")) == 5 and not bool(story.get("_study_writing")):
+			saw_writing_pause_off = true
 		if txt_lbl.text == "Có những tiếng gọi không biến mất." and txt_lbl.visible_characters == 0:
 			saw_line6_silent_black_beat = true
 		await _wait_sec(0.05)
 		loops += 1
 	Engine.time_scale = 1.0
 
+	var timings: Dictionary = story.call("get_measured_timings")
+	var pre_blk: float = float(timings.get("pre_black_end_sec", 0.0)) - float(timings.get("start_sec", 0.0))
+	var narr_dur: float = float(timings.get("narr_end_sec", 0.0)) - float(timings.get("pre_black_end_sec", 0.0))
+	var write_dur: float = float(timings.get("writing_end_sec", 0.0)) - float(timings.get("fade_in_end_sec", 0.0))
+	var stop_dur: float = float(timings.get("pen_stop_end_sec", 0.0)) - float(timings.get("writing_end_sec", 0.0))
+	var th3_dur: float = float(timings.get("thoughts_end_sec", 0.0)) - float(timings.get("pen_stop_end_sec", 0.0))
+	var hung_stand_dur: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("thoughts_end_sec", 0.0))
+	var open_total: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("start_sec", 0.0))
+	print("V8_OPEN_MEASURED pre_black=%.2fs narr=%.2fs write=%.2fs pen_stop=%.2fs 3th=%.2fs hung_stand=%.2fs total=%.2fs" % [
+		pre_blk, narr_dur, write_dur, stop_dur, th3_dur, hung_stand_dur, open_total
+	])
+
 	_chk(player.movement_enabled, "Opening cinematic reaches free exploration automatically without any E press")
+	_chk(pre_blk >= 2.85 and pre_blk <= 3.35, "Opening pre-black lasts ~3.0s (got %.2fs)" % pre_blk)
+	_chk(write_dur >= 12.0 and write_dur <= 15.0 and saw_writing_pause_off, "Writing beat lasts 12-15s with hand pauses (got %.2fs)" % write_dur)
+	_chk(stop_dur >= 0.78 and stop_dur <= 1.10, "Pen-stop hold lasts 0.8-1.0s before 3 thoughts (got %.2fs)" % stop_dur)
+	_chk(th3_dur >= 10.0 and th3_dur <= 13.0, "3 Study thoughts last 10-13s (got %.2fs)" % th3_dur)
+	_chk(hung_stand_dur >= 8.0 and hung_stand_dur <= 12.0, "Separate hunger beat + stand lasts 8-12s (got %.2fs)" % hung_stand_dur)
+	_chk(open_total >= 70.0 and open_total <= 85.0, "Full opening budget Start->explore is 70-85s (got %.2fs)" % open_total)
 	_chk(saw_curtain_fade_mid and not curtain.visible and saw_study_pov_visible, "Black screen fades cleanly into Study POV after narration and pen beat")
 
 	var expected_narr: Array[String] = [
@@ -518,11 +602,16 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 		"Có những tiếng gọi không biến mất.",
 		"Chúng chỉ chờ đến ngày bạn quay lại.",
 	]
-	var expected_minh: Array[String] = [
+	var expected_writing: Array[String] = [
+		"Chỗ này mình đổi dấu sai rồi.",
+		"Thay số vào vẫn chưa khớp.",
+		"Khoanh lại đã, mai hỏi bạn.",
+		"Phần sau làm được rồi. Làm nốt dòng này đã.",
+	]
+	var expected_minh3: Array[String] = [
 		"....",
 		"Sai nữa rồi.",
 		"Rốt cuộc mình đang thiếu chỗ nào?",
-		"Đói rồi. Làm ly mì đã.",
 	]
 	var got_texts: Array[String] = []
 	var has_removed_line: bool = false
@@ -536,11 +625,30 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	var pre_call_pause: float = 0.0 if (narr_res == null or narr_res.lines.size() < 6) else narr_res.lines[5].pause_before
 	_chk(not has_removed_line, "Removed v4 line '...lại sai ở đoạn này.' never plays")
 	_chk(got_texts.slice(0, 7) == expected_narr, "All 7 opening narration lines played verbatim in order (%d total lines)" % got_texts.size())
-	_chk(pre_call_pause >= 1.0 and saw_line6_silent_black_beat, "Distinct silent pause (%.2fs) holds black screen before 'Có những tiếng gọi không biến mất.'" % pre_call_pause)
-	_chk(got_texts.size() >= 11 and got_texts.slice(got_texts.size() - 4, got_texts.size()) == expected_minh, "Study POV plays exact 4 Minh lines ending on 'Đói rồi. Làm ly mì đã.'")
+	_chk(pre_call_pause >= 1.45 and saw_line6_silent_black_beat, "Distinct silent pause (%.2fs) holds black screen before 'Có những tiếng gọi không biến mất.'" % pre_call_pause)
+	_chk(got_texts.slice(7, 11) == expected_writing, "All 4 writing thoughts played verbatim during desk writing")
+	_chk(got_texts.slice(11, 14) == expected_minh3, "Study POV plays exact 3 Minh thoughts verbatim")
+	_chk(got_texts.size() >= 15 and got_texts[14] == "Đói rồi. Làm ly mì đã.", "Separate hunger beat plays 'Đói rồi. Làm ly mì đã.' after 3 thoughts")
 
 	var backlog: Array = story.get_node("UI").call("get_backlog_entries")
-	_chk(backlog.size() >= 11, "Backlog captured narration + Study POV lines (%d entries)" % backlog.size())
+	_chk(backlog.size() >= 15, "Backlog captured narration + writing + 3 thoughts + hunger (%d entries)" % backlog.size())
+
+	# Replay skip test: now seen_opening_intro == true, holding interact must skip opening
+	_chk(bool(gs.get("seen_opening_intro")), "seen_opening_intro persisted true after opening completed")
+	story.call("_restart_story")
+	await _wait_sec(0.25)
+	var story_replay := main.get_node("SessionContainer").get_child(0)
+	_chk(bool(story_replay.call("can_skip_opening")), "Replay session allows hold-to-skip opening")
+	Engine.time_scale = 6.0
+	await _wait_sec(0.35)
+	await _press_action("interact", 0.85)
+	var player_rep := story_replay.get_node("Player") as CharacterBody2D
+	var rw: int = 0
+	while not player_rep.movement_enabled and rw < 80:
+		await _wait_sec(0.05)
+		rw += 1
+	Engine.time_scale = 1.0
+	_chk(not bool(story_replay.call("is_opening_timeline_active")) and player_rep.movement_enabled, "Holding interact on replay skips entire opening cleanly")
 
 	await _cleanup_node(main)
 	CheckpointManager.clear_checkpoint()
@@ -550,6 +658,7 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
+	gs.set("seen_opening_intro", true)
 	gs.save_settings()
 
 	# 1. Verify no joypad bindings are registered on core gameplay actions
@@ -725,7 +834,12 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	var chicken_btn := np_host.get_node("ChoiceCenter/ChickenBtn") as Button
 	_chk(spicy_btn.text.begins_with("▸ ") and not chicken_btn.text.contains("Esc"), "NoodlePicker shows focused ▸ cursor without Esc hint")
 	spicy_btn.emit_signal("pressed")
-	await _wait_sec(0.70)
+	Engine.time_scale = 6.0
+	var pw_pick: int = 0
+	while not player.movement_enabled and pw_pick < 120:
+		await _wait_sec(0.05)
+		pw_pick += 1
+	Engine.time_scale = 1.0
 	_chk(obj_panel.visible and obj_lbl.text == "Thanh toán ở quầy", "Objective updates cleanly to 'Thanh toán ở quầy' (got '%s')" % obj_lbl.text)
 
 	# 9. Verify 4-frame stand_up SpriteFrames & sit-stand non-glide in STORE_STAND & STORE_PACK
@@ -803,7 +917,12 @@ func _test_backlog_auto_advance_and_checkpoint() -> void:
 	await _press_action("interact")
 	await _wait_sec(0.1)
 	story.get_node("InteractionHudLayer/NoodlePickerHost/ChoiceCenter/ChickenBtn").emit_signal("pressed")
-	await _wait_sec(0.75)
+	Engine.time_scale = 6.0
+	var g_pick: int = 0
+	while not player.movement_enabled and g_pick < 120:
+		await _wait_sec(0.05)
+		g_pick += 1
+	Engine.time_scale = 1.0
 
 	# Talk once to cooler_girl so talk count=1 persists across checkpoint
 	player.global_position = Vector2(708, 329)
@@ -962,16 +1081,21 @@ func _test_phase4_actions_npc_layers_wallet_clock() -> void:
 	await _press_action("interact")
 	await _wait_sec(0.08)
 	story.get_node("InteractionHudLayer/NoodlePickerHost/ChoiceCenter/SpicyBtn").emit_signal("pressed")
-	await _wait_sec(0.75)
+	Engine.time_scale = 6.0
+	var g_sp: int = 0
+	while not player.movement_enabled and g_sp < 120:
+		await _wait_sec(0.05)
+		g_sp += 1
+	Engine.time_scale = 1.0
 	player.global_position = Vector2(1176, 329)
 	await _wait_sec(0.06)
 	await _press_action("interact")
-	await _wait_sec(0.75)
-	while dlg.is_active() or not player.movement_enabled:
-		if dlg.is_active():
-			dlg.finish_typing()
-			await _press_action("dialogue_advance")
-		await _wait_sec(0.04)
+	Engine.time_scale = 8.0
+	var g_co: int = 0
+	while not player.movement_enabled and g_co < 240:
+		await _wait_sec(0.05)
+		g_co += 1
+	Engine.time_scale = 1.0
 	_chk(progress.wallet_vnd == 27000, "Spicy checkout deducts 18.000đ -> wallet 27.000đ (got %d)" % progress.wallet_vnd)
 	ui.call("open_phone")
 	ui.call("_select_tab", 2)
@@ -1076,6 +1200,7 @@ func _test_live_npc_banter_all_four_twice() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
+	gs.set("seen_opening_intro", true)
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -1143,6 +1268,7 @@ func _test_directional_collisions_no_stuck() -> void:
 	CheckpointManager.clear_checkpoint()
 	var gs := root.get_node("GameSettings")
 	gs.seen_epilepsy_warning = true
+	gs.set("seen_opening_intro", true)
 	gs.save_settings()
 
 	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -1232,42 +1358,58 @@ func _test_full_e2e_demo_walkthrough() -> void:
 		push_error("E2E_STEP1 timeout")
 	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_INTRO_DONE), "E2E Step 1: Opening reached exploration")
 
-	# 2. Pick chicken noodle flavor (15.000d)
+	# 2. Pick chicken noodle flavor (15.000d) -> auto-plays thought
 	player.global_position = Vector2(800, 329)
 	await _wait_sec(0.1)
 	await _press_action("interact")
 	await _wait_sec(0.12)
 	story.get_node("InteractionHudLayer/NoodlePickerHost/ChoiceCenter/ChickenBtn").emit_signal("pressed")
-	await _wait_sec(0.7)
-	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID, "E2E Step 2: Chicken cup picked up (UNPAID)")
+	Engine.time_scale = 8.0
+	var g_p2: int = 0
+	while not player.movement_enabled and g_p2 < 160:
+		await _wait_sec(0.05)
+		g_p2 += 1
+	Engine.time_scale = 1.0
+	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID, "E2E Step 2: Chicken cup picked up automatically (UNPAID)")
 
-	# 3. Checkout at counter
+	# 3. Checkout at counter -> runs continuously with zero E presses
 	player.global_position = Vector2(1176, 329)
 	await _wait_sec(0.1)
 	await _press_action("interact")
-	await _wait_sec(0.85)
-	while dlg.is_active() or not player.movement_enabled:
-		if dlg.is_active():
-			dlg.finish_typing()
-			await _press_action("dialogue_advance")
+	Engine.time_scale = 8.0
+	var g_p3: int = 0
+	while not player.movement_enabled and g_p3 < 300:
 		await _wait_sec(0.05)
-	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PAID, "E2E Step 3: POS checkout completed (PAID)")
+		g_p3 += 1
+	Engine.time_scale = 1.0
+	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PAID, "E2E Step 3: POS checkout completed automatically (PAID)")
 
-	# 4. Pour hot water (hold E 1.9s)
+	# 4. Pour hot water (hold E 1.9s) -> auto-plays "Đến vạch rồi."
 	player.global_position = Vector2(344, 329)
 	await _wait_sec(0.1)
 	story.call("set_pour_test_hold", true)
 	await _press_action("interact")
 	await _wait_sec(2.3)
 	story.call("set_pour_test_hold", false)
-	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED, "E2E Step 4: Hot water poured (PREPARED)")
+	Engine.time_scale = 8.0
+	var g_p4: int = 0
+	while not player.movement_enabled and g_p4 < 160:
+		await _wait_sec(0.05)
+		g_p4 += 1
+	Engine.time_scale = 1.0
+	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED, "E2E Step 4: Hot water poured + auto thought (PREPARED)")
 
-	# 5. Interactive Eat (5 bites) + Pause safety mid-eat
+	# 5. Auto-play Eat (90-110s including 22:17 departure) + Pause safety mid-eat
 	player.global_position = Vector2(484, 329)
 	await _wait_sec(0.1)
 	await _press_action("interact")
 	await _wait_sec(0.2)
-	_chk(story.call("is_eating_active"), "E2E Step 5a: Eating POV started")
+	_chk(story.call("is_eating_active"), "E2E Step 5a: Eating POV started automatically")
+	var eat_seen_texts: Array[String] = []
+	var eat_conn := func(ln: DialogueLine) -> void:
+		eat_seen_texts.append(ln.text)
+	dlg.line_changed.connect(eat_conn)
+
 	await _press_action("pause")
 	await _wait_sec(0.06)
 	_chk(self.paused, "Pause works mid-eat POV")
@@ -1279,44 +1421,45 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	var cl_pov := story.get_node("PovLayer/RootControl/NpcCoolerCustomerPov") as Sprite2D
 	_chk(ff_pov.visible and cl_pov.visible, "E2E Eat starts with both POV customers visible at coolers")
 
-	await _press_action("interact", 0.08)
-	await _wait_sec(0.28)
-	_chk(ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS1 and ff_pov.visible, "Bite #1 moves FreshFood male to Blue #1 aisle spot")
-	await _wait_sec(1.62)
-
-	await _press_action("interact", 0.08)
-	await _wait_sec(0.28)
-	_chk(cl_pov.texture == AnomalyController.TEX_COOLER_POS1 and cl_pov.visible, "Bite #2 moves Cooler girl to Red #1 right-shelf spot")
-	await _wait_sec(1.62)
-	_chk(ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS2 and ff_pov.visible and ff_pov.modulate.a > 0.9, "Delay after Bite #2 moves FreshFood male to Blue #2 center aisle")
-
-	await _press_action("interact", 0.08)
-	await _wait_sec(0.28)
-	_chk(cl_pov.texture == AnomalyController.TEX_COOLER_POS2 and cl_pov.visible and cl_pov.modulate.a > 0.9, "Bite #3 moves Cooler girl to Red #2 center aisle")
-	await _wait_sec(1.62)
-
-	for _b: int in range(2):
-		await _press_action("interact", 0.08)
-		await _wait_sec(1.9)
-	_chk(not ff_pov.visible and not cl_pov.visible, "Both POV customers faded out before 5-bite meal finishes")
 	var pw: int = 0
-	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 360:
+	var saw_ff_move: bool = false
+	var saw_cl_move: bool = false
+	Engine.time_scale = 12.0
+	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 600:
+		if ff_pov.visible and ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS1:
+			saw_ff_move = true
+		if cl_pov.visible and cl_pov.texture == AnomalyController.TEX_COOLER_POS2:
+			saw_cl_move = true
 		await _wait_sec(0.05)
 		pw += 1
-	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished 5-bite eat (EATEN)")
+	Engine.time_scale = 1.0
+	if dlg.line_changed.is_connected(eat_conn):
+		dlg.line_changed.disconnect(eat_conn)
+	_chk(saw_ff_move and saw_cl_move, "Customers visibly pack & walk toward aisle/exit during auto-eat")
+	_chk(not ff_pov.visible and not cl_pov.visible, "Both POV customers faded out before meal finishes")
+	_chk("Mùi cũng ổn." in eat_seen_texts and "Nóng thật. Để nguội chút." in eat_seen_texts, "Auto-eat played smell & hot thoughts")
+	_chk("Ấm bụng rồi." in eat_seen_texts and "Đã 22:17 rồi à..." in eat_seen_texts and "Thu đồ về thôi." in eat_seen_texts, "22:17 store_departure.tres played after meal")
+	_chk("Vở, bút, điện thoại… đủ rồi." in eat_seen_texts, "Auto-pack played 'Vở, bút, điện thoại… đủ rồi.'")
+	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished auto-eat + 22:17 (EATEN)")
 	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE), "E2E Step 6: Pack finished cleanly with free exploration (READY_TO_LEAVE)")
 	var timings: Dictionary = story.call("get_measured_timings")
 	var open_dur: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("start_sec", 0.0))
 	var eat_dur: float = float(timings.get("eat_end_sec", 0.0)) - float(timings.get("eat_start_sec", 0.0))
 	var pack_wait: float = float(timings.get("ready_to_leave_sec", 0.0)) - float(timings.get("pack_start_sec", 0.0))
 	print("TIMINGS_MEASURED open=%.2fs eat=%.2fs pack=%.2fs" % [open_dur, eat_dur, pack_wait])
-	_chk(pack_wait > 0.5 and pack_wait < 2.5, "No rigid 6s post-eat lock (pack=%.2fs)" % pack_wait)
+	_chk(eat_dur >= 90.0 and eat_dur <= 110.0, "Auto-eat + 22:17 lasts 90-110s (got %.2fs)" % eat_dur)
+	_chk(pack_wait > 1.0 and pack_wait < 8.5, "Pack + thought completes cleanly (pack=%.2fs)" % pack_wait)
 
-	# 7. Walk past counter & exit door -> minimalist ordinary store exit card
+	# 7. Walk past counter & exit door -> auto thought "Thôi, về ngủ. Mai còn tiết sáng." -> minimalist ordinary store exit card
 	player.global_position = Vector2(1490, 329)
 	await _wait_sec(0.12)
 	await _press_action("interact")
-	await _wait_sec(1.2)
+	Engine.time_scale = 8.0
+	var g_ex: int = 0
+	while not story.get_node("CompletionLayer/RootControl/Center").visible and g_ex < 200:
+		await _wait_sec(0.05)
+		g_ex += 1
+	Engine.time_scale = 1.0
 	var end_title: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Title").text
 	var end_sub: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Text").text
 	_chk(progress.has_completed(PrologueProgress.STORE_EXITED), "E2E Step 7a: STORE_EXITED recorded")

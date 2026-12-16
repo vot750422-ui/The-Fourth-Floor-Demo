@@ -31,6 +31,10 @@ var _ui: PrologueUI
 
 var _eat_anim_playing: bool = false
 var _eat_anim_timer: float = 0.0
+var _steam_overlay: Control
+var _steam_wisps: Array[ColorRect] = []
+var steam_strength: float = 0.0
+var _glance_t: float = 0.0
 
 
 func bind(pov_root: Control, ui_layer: PrologueUI) -> void:
@@ -53,6 +57,28 @@ func bind(pov_root: Control, ui_layer: PrologueUI) -> void:
 		_freshfood_default_tex = _npc_freshfood.texture
 	_flicker = pov_root.get_node("CoolerFlicker")
 	_eat_hint = pov_root.get_node("EatBiteHint")
+	_init_steam_wisps()
+
+
+func _init_steam_wisps() -> void:
+	if not is_instance_valid(_root) or is_instance_valid(_steam_overlay):
+		return
+	_steam_overlay = Control.new()
+	_steam_overlay.name = "EatSteamWisps"
+	_steam_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_steam_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_steam_overlay.hide()
+	_root.add_child(_steam_overlay)
+	if is_instance_valid(_chicken_overlay):
+		_root.move_child(_steam_overlay, _chicken_overlay.get_index() + 1)
+	_steam_wisps.clear()
+	for i: int in range(5):
+		var cr := ColorRect.new()
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cr.color = Color(0.95, 0.97, 0.99, 0.0)
+		cr.size = Vector2(3.0 if i % 2 == 0 else 4.0, 3.0)
+		_steam_overlay.add_child(cr)
+		_steam_wisps.append(cr)
 
 
 func set_mode(new_mode: StringName, flavor: StringName) -> void:
@@ -78,6 +104,11 @@ func set_mode(new_mode: StringName, flavor: StringName) -> void:
 	if is_instance_valid(_phone_2217_hand):
 		_phone_2217_hand.visible = new_mode == &"phone_2217"
 		_phone_2217_hand.frame = 0
+	if is_instance_valid(_steam_overlay):
+		_steam_overlay.visible = (new_mode == &"eat" and steam_strength > 0.01)
+	if new_mode != &"eat":
+		steam_strength = 0.0
+		set_eat_glance_offset(0.0)
 
 
 func show_pov(new_mode: StringName, flavor: StringName, bottom_subtitle: bool) -> void:
@@ -96,6 +127,22 @@ func hide_pov() -> void:
 		_eat_hint.hide()
 	if is_instance_valid(_ui):
 		_ui.set_dialogue_bottom_mode(false)
+
+
+func set_steam_strength(strength: float) -> void:
+	steam_strength = clampf(strength, 0.0, 1.0)
+	if is_instance_valid(_steam_overlay):
+		_steam_overlay.visible = (mode == &"eat" and steam_strength > 0.01)
+
+
+func set_eat_glance_offset(amount: float) -> void:
+	_glance_t = clampf(amount, 0.0, 1.0)
+	if is_instance_valid(_eat_bg):
+		_eat_bg.pivot_offset = Vector2(320.0, 220.0)
+		var sc: float = 1.0 + 0.025 * _glance_t
+		_eat_bg.scale = Vector2(sc, sc)
+		_eat_bg.offset_top = 4.0 * _glance_t
+		_eat_bg.offset_bottom = 4.0 * _glance_t
 
 
 func start_eat_bite(bite_idx: int = -1) -> void:
@@ -185,6 +232,17 @@ func process_ambient(pose_elapsed: float, study_writing: bool) -> void:
 		if not red_f and cycle > 4.35 and cycle < 4.48:
 			flicker_alpha = 0.075
 		_flicker.color.a = flicker_alpha
+	if is_instance_valid(_steam_overlay):
+		_steam_overlay.visible = (mode == &"eat" and steam_strength > 0.01)
+		if _steam_overlay.visible:
+			for i: int in range(_steam_wisps.size()):
+				var wisp: ColorRect = _steam_wisps[i]
+				var phase: float = fposmod(pose_elapsed * 0.42 + float(i) * 0.21, 1.0)
+				var base_x: float = 282.0 + float(i) * 9.5 + sin(pose_elapsed * 2.1 + float(i) * 1.4) * 3.5
+				var base_y: float = 214.0 - phase * 36.0
+				wisp.position = Vector2(base_x, base_y).round()
+				var arch: float = sin(phase * PI)
+				wisp.color.a = arch * 0.28 * steam_strength
 
 
 func step_eat_bite(delta: float) -> bool:

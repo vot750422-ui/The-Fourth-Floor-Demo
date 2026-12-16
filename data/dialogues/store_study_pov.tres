@@ -10,9 +10,9 @@ speaker = "Minh"
 speaker_id = &"minh"
 text = "...."
 line_type = 1
-pause_before = 0.15
-speed_mult = 0.55
-hold_extra = 0.45
+pause_before = 0.3
+speed_mult = 0.5
+hold_extra = 0.75
 
 [sub_resource type="Resource" id="Pov2"]
 script = ExtResource("2_line")
@@ -21,9 +21,9 @@ speaker = "Minh"
 speaker_id = &"minh"
 text = "Sai nữa rồi."
 line_type = 1
-pause_before = 0.2
-speed_mult = 0.85
-hold_extra = 0.35
+pause_before = 0.35
+speed_mult = 0.78
+hold_extra = 0.75
 
 [sub_resource type="Resource" id="Pov3"]
 script = ExtResource("2_line")
@@ -32,23 +32,12 @@ speaker = "Minh"
 speaker_id = &"minh"
 text = "Rốt cuộc mình đang thiếu chỗ nào?"
 line_type = 1
-pause_before = 0.2
-speed_mult = 0.85
-hold_extra = 0.55
-
-[sub_resource type="Resource" id="Pov4"]
-script = ExtResource("2_line")
-line_id = &"store_study_pov_04"
-speaker = "Minh"
-speaker_id = &"minh"
-text = "Đói rồi. Làm ly mì đã."
-line_type = 1
-pause_before = 0.85
-speed_mult = 0.88
-hold_extra = 0.35
+pause_before = 0.4
+speed_mult = 0.76
+hold_extra = 1.0
 
 [resource]
 script = ExtResource("1_sequence")
 dialogue_id = &"store_study_pov"
 playback_mode = 1
-lines = Array[ExtResource("2_line")]([SubResource("Pov1"), SubResource("Pov2"), SubResource("Pov3"), SubResource("Pov4")])
+lines = Array[ExtResource("2_line")]([SubResource("Pov1"), SubResource("Pov2"), SubResource("Pov3")])

@@ -9,28 +9,33 @@ const POUR_LID_DELAY: float = 0.42
 const POUR_HOLD_TIME: float = 1.75
 const POUR_GRACE_TIME: float = 0.14
 const REQUIRED_EAT_BITES: int = 5
-const MEAL_DARK_HOLD_TIME: float = 1.15
+const MEAL_DARK_HOLD_TIME: float = 1.40
 const PHONE_TABLE_LIT_DELAY: float = 0.50
 const POS_SCAN_DURATION: float = 0.50
-const PICKUP_CUE_DURATION: float = 0.50
 const STAND_UP_TARGET_OFFSET: Vector2 = Vector2(-46.0, 14.0)
 const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 
-enum OpeningStage { NONE, NARRATION, BLACK_PEN, FADE_IN_POV, WRITING_HOLD, PEN_STOP_PAUSE, MINH_DIALOGUE }
+enum OpeningStage {
+	NONE, PRE_BLACK, NARRATION, BLACK_PEN, FADE_IN_POV, WRITING_HOLD,
+	PEN_STOP_PAUSE, MINH_DIALOGUE, HUNGER_PAUSE, HUNGER_DIALOGUE,
+}
 
 @export var opening_narration_dialogue: DialogueSequence
+@export var study_writing_dialogue: DialogueSequence
 @export var study_dialogue: DialogueSequence
 @export var study_pov_dialogue: DialogueSequence
 @export var hunger_dialogue: DialogueSequence
 @export var checkout_dialogue: DialogueSequence
 @export var departure_dialogue: DialogueSequence
 
+const OPEN_PRE_BLACK: float = 3.00
+const OPEN_QUIET_AMB_START: float = 1.60
 const OPEN_POST_NARR_BLACK: float = 0.55
 const OPEN_PEN_BEFORE_FADE: float = 1.35
-const OPEN_FADE_IN_DUR: float = 1.90
-const OPEN_WRITING_HOLD: float = 2.40
-const OPEN_PAGE_TURN_IN_HOLD: float = 1.25
-const OPEN_PEN_STOP_PAUSE: float = 0.25
+const OPEN_FADE_IN_DUR: float = 2.00
+const OPEN_PEN_STOP_PAUSE: float = 0.90
+const OPEN_HUNGER_RUMBLE_AT: float = 1.80
+const OPEN_HUNGER_WAIT_TOTAL: float = 3.10
 const OPEN_SKIP_HOLD_TIME: float = 0.65
 
 var _pov_ctrl: PovController = PovController.new()
@@ -55,8 +60,12 @@ var _intro_stage_t: float = 0.0
 var _intro_pen_started: bool = false
 var _intro_page_played: bool = false
 var _intro_rumble_played: bool = false
+var _intro_quiet_amb_started: bool = false
 var _intro_ambience_started: bool = false
+var _intro_writing_phase: int = 0
 var _intro_skip_hold: float = 0.0
+var _eat_elapsed: float = 0.0
+var _eat_flags: Dictionary = {}
 var _examined_session_total: int = 0
 var _clock_minutes: int = 21 * 60 + 34
 var _clock_idle_accum: float = 0.0
@@ -128,8 +137,10 @@ func _ready() -> void:
 	if _store_area == null or _store_area.area_id != &"store":
 		_fail_story("Không tìm thấy khu vực cửa hàng.")
 		return
+	if study_writing_dialogue == null:
+		study_writing_dialogue = load("res://data/dialogues/store_study_writing.tres") as DialogueSequence
 	for dialogue: DialogueSequence in [
-			opening_narration_dialogue, study_dialogue, study_pov_dialogue, hunger_dialogue, checkout_dialogue, departure_dialogue]:
+			opening_narration_dialogue, study_writing_dialogue, study_dialogue, study_pov_dialogue, hunger_dialogue, checkout_dialogue, departure_dialogue]:
 		if dialogue == null or not dialogue.get_validation_error().is_empty():
 			_fail_story("Dữ liệu hội thoại bị thiếu hoặc không hợp lệ.")
 			return
@@ -170,15 +181,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_on_flavor_chosen(&"spicy")
 				return
 	if _eat_active and not _router.exiting and not get_tree().paused:
-		var bite_pressed: bool = (
-			event.is_action_pressed("interact")
-			or event.is_action_pressed("dialogue_advance")
-			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
-		)
-		if bite_pressed and not event.is_echo():
+		if (event.is_action_pressed("interact") or event.is_action_pressed("dialogue_advance")) and not event.is_echo():
 			get_viewport().set_input_as_handled()
-			_try_start_eat_bite()
-			return
+		return
 	super._unhandled_input(event)
 
 
@@ -208,15 +213,7 @@ func _process(delta: float) -> void:
 		_props_ctrl.update_writing_pose(_study_writing, _pose_elapsed)
 	_pov_ctrl.process_ambient(_pose_elapsed, _study_writing)
 	if _eat_active:
-		if _pov_ctrl.is_bite_playing():
-			_props_ctrl.update_eat_bob(_pov_ctrl.get_eat_anim_timer())
-			if _pov_ctrl.step_eat_bite(delta):
-				if _eat_bites_done >= REQUIRED_EAT_BITES:
-					_finish_interactive_eat()
-				elif _eat_bites_done < 2:
-					_pov_ctrl.set_bite_hint_visible(true)
-		elif Input.is_action_pressed("interact") or Input.is_action_pressed("dialogue_advance"):
-			_try_start_eat_bite()
+		_process_eat_timeline(delta)
 	if _pos_scan_left > 0.0:
 		_pos_scan_left = maxf(0.0, _pos_scan_left - delta)
 		if _pos_scan_left <= 0.0:
@@ -254,14 +251,16 @@ func _process(delta: float) -> void:
 
 
 func _begin_opening_timeline() -> void:
-	_opening_stage = OpeningStage.NARRATION
+	_opening_stage = OpeningStage.PRE_BLACK
 	_intro_active = true
 	_intro_elapsed = 0.0
 	_intro_stage_t = 0.0
 	_intro_pen_started = false
 	_intro_page_played = false
 	_intro_rumble_played = false
+	_intro_quiet_amb_started = false
 	_intro_ambience_started = false
+	_intro_writing_phase = 0
 	_intro_skip_hold = 0.0
 	_study_writing = false
 	_presentation = &"study"
@@ -274,9 +273,19 @@ func _begin_opening_timeline() -> void:
 		_opening_curtain.color.a = 1.0
 		_opening_curtain.show()
 	_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
-	_router.context = SessionInputRouter.InputContext.DIALOGUE
-	if not _ui.show_dialogue(opening_narration_dialogue):
-		_fail_story("Không thể phát lời dẫn mở đầu.")
+	_router.context = SessionInputRouter.InputContext.SCRIPTED
+
+
+func can_skip_opening() -> bool:
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	return gs != null and bool(gs.get("seen_opening_intro"))
+
+
+func _mark_opening_seen() -> void:
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null and not bool(gs.get("seen_opening_intro")):
+		gs.set("seen_opening_intro", true)
+		gs.call("save_settings")
 
 
 func _process_opening_timeline(delta: float) -> void:
@@ -284,20 +293,39 @@ func _process_opening_timeline(delta: float) -> void:
 		return
 	_intro_elapsed += delta
 	_intro_stage_t += delta
-	var hold_skip: bool = (
-		Input.is_action_pressed("interact")
-		or Input.is_action_pressed("dialogue_advance")
-		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	)
-	if hold_skip and _intro_elapsed >= 0.25:
-		_intro_skip_hold += delta
-		if _intro_skip_hold >= OPEN_SKIP_HOLD_TIME:
-			skip_opening_intro()
-			return
+	if can_skip_opening():
+		var hold_skip: bool = (
+			Input.is_action_pressed("interact")
+			or Input.is_action_pressed("dialogue_advance")
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		)
+		if hold_skip and _intro_elapsed >= 0.25:
+			_intro_skip_hold += delta
+			if _intro_skip_hold >= OPEN_SKIP_HOLD_TIME:
+				skip_opening_intro()
+				return
+		else:
+			_intro_skip_hold = 0.0
 	else:
 		_intro_skip_hold = 0.0
 
 	match _opening_stage:
+		OpeningStage.PRE_BLACK:
+			if is_instance_valid(_opening_curtain):
+				_opening_curtain.color.a = 1.0
+				_opening_curtain.show()
+			if not _intro_quiet_amb_started and _intro_stage_t >= OPEN_QUIET_AMB_START:
+				_intro_quiet_amb_started = true
+				var sm_q: Node = get_node_or_null("/root/SoundManager")
+				if sm_q != null and sm_q.has_method("start_opening_quiet_ambience"):
+					sm_q.call("start_opening_quiet_ambience", 1.4)
+			if _intro_stage_t >= OPEN_PRE_BLACK:
+				_measured_timings["pre_black_end_sec"] = _game_clock
+				_opening_stage = OpeningStage.NARRATION
+				_intro_stage_t = 0.0
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				if not _ui.show_dialogue(opening_narration_dialogue):
+					_fail_story("Không thể phát lời dẫn mở đầu.")
 		OpeningStage.BLACK_PEN:
 			if is_instance_valid(_opening_curtain):
 				_opening_curtain.color.a = 1.0
@@ -326,31 +354,65 @@ func _process_opening_timeline(delta: float) -> void:
 				if is_instance_valid(_opening_curtain):
 					_opening_curtain.color.a = 0.0
 					_opening_curtain.hide()
+				_measured_timings["fade_in_end_sec"] = _game_clock
 				_opening_stage = OpeningStage.WRITING_HOLD
 				_intro_stage_t = 0.0
+				_intro_writing_phase = 0
+				_intro_page_played = false
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				if not _ui.show_dialogue(study_writing_dialogue):
+					_fail_story("Không thể phát thoại viết bài.")
 		OpeningStage.WRITING_HOLD:
-			if not _intro_page_played and _intro_stage_t >= OPEN_PAGE_TURN_IN_HOLD:
+			var sm_w: Node = get_node_or_null("/root/SoundManager")
+			if _intro_writing_phase == 0 and _intro_stage_t >= 3.50:
+				_intro_writing_phase = 1
+				_study_writing = false
+				if sm_w != null:
+					sm_w.call("stop_pen_write", 0.20)
+			elif _intro_writing_phase == 1 and _intro_stage_t >= 5.50:
+				_intro_writing_phase = 2
+				_study_writing = true
+				if sm_w != null:
+					sm_w.call("start_pen_write", -18.5, 0.25)
+			elif _intro_writing_phase == 2 and _intro_stage_t >= 8.00:
+				_intro_writing_phase = 3
+				_study_writing = false
+				if sm_w != null:
+					sm_w.call("stop_pen_write", 0.18)
+			if not _intro_page_played and _intro_stage_t >= 8.15:
 				_intro_page_played = true
 				_play_sfx(&"page_turn", -13.0)
-			if _intro_stage_t >= OPEN_WRITING_HOLD:
-				_study_writing = false
-				var sm_pen_stop: Node = get_node_or_null("/root/SoundManager")
-				if sm_pen_stop != null:
-					sm_pen_stop.call("stop_pen_write", 0.30)
-				_opening_stage = OpeningStage.PEN_STOP_PAUSE
-				_intro_stage_t = 0.0
+			if _intro_writing_phase == 3 and _intro_stage_t >= 9.60:
+				_intro_writing_phase = 4
+				_study_writing = true
+				if sm_w != null:
+					sm_w.call("start_pen_write", -18.0, 0.25)
 		OpeningStage.PEN_STOP_PAUSE:
 			if _intro_stage_t >= OPEN_PEN_STOP_PAUSE:
+				_measured_timings["pen_stop_end_sec"] = _game_clock
 				_opening_stage = OpeningStage.MINH_DIALOGUE
 				_intro_stage_t = 0.0
-				_play_dialogue(PrologueSequence.STORE_STUDY_POV, study_pov_dialogue)
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				if not _ui.show_dialogue(study_pov_dialogue):
+					_fail_story("Không thể phát suy nghĩ bàn học.")
+		OpeningStage.HUNGER_PAUSE:
+			if not _intro_rumble_played and _intro_stage_t >= OPEN_HUNGER_RUMBLE_AT:
+				_intro_rumble_played = true
+				_measured_timings["hunger_rumble_sec"] = _game_clock
+				_play_sfx(&"stomach_rumble", -13.0, 0.98)
+			if _intro_stage_t >= OPEN_HUNGER_WAIT_TOTAL:
+				_opening_stage = OpeningStage.HUNGER_DIALOGUE
+				_intro_stage_t = 0.0
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				if not _ui.show_dialogue(hunger_dialogue):
+					_fail_story("Không thể phát nhịp đói.")
 
 
 func skip_opening_intro() -> void:
 	if not _intro_active and _opening_stage == OpeningStage.NONE:
 		return
 	if is_instance_valid(_ui) and _ui.has_method("record_backlog_entry"):
-		for seq: DialogueSequence in [opening_narration_dialogue, study_pov_dialogue]:
+		for seq: DialogueSequence in [opening_narration_dialogue, study_writing_dialogue, study_pov_dialogue, hunger_dialogue]:
 			if seq == null:
 				continue
 			for ln: DialogueLine in seq.lines:
@@ -359,6 +421,7 @@ func skip_opening_intro() -> void:
 	_opening_stage = OpeningStage.NONE
 	_intro_active = false
 	_study_writing = false
+	_mark_opening_seen()
 	var sm_skip: Node = get_node_or_null("/root/SoundManager")
 	if sm_skip != null:
 		sm_skip.call("stop_pen_write", 0.18)
@@ -446,9 +509,56 @@ func _build_stage_label() -> String:
 
 func _on_dialogue_finished(dialogue_id: StringName) -> void:
 	if _opening_stage == OpeningStage.NARRATION and dialogue_id == &"store_opening_narration":
+		_measured_timings["narr_end_sec"] = _game_clock
 		_opening_stage = OpeningStage.BLACK_PEN
 		_intro_stage_t = 0.0
 		_router.context = SessionInputRouter.InputContext.SCRIPTED
+		return
+	if _opening_stage == OpeningStage.WRITING_HOLD and dialogue_id == &"store_study_writing":
+		_measured_timings["writing_end_sec"] = _game_clock
+		_study_writing = false
+		var sm_pen_stop: Node = get_node_or_null("/root/SoundManager")
+		if sm_pen_stop != null:
+			sm_pen_stop.call("stop_pen_write", 0.30)
+		_opening_stage = OpeningStage.PEN_STOP_PAUSE
+		_intro_stage_t = 0.0
+		_router.context = SessionInputRouter.InputContext.SCRIPTED
+		return
+	if _opening_stage == OpeningStage.MINH_DIALOGUE and dialogue_id == &"store_study_pov":
+		_measured_timings["thoughts_end_sec"] = _game_clock
+		_opening_stage = OpeningStage.HUNGER_PAUSE
+		_intro_stage_t = 0.0
+		_intro_rumble_played = false
+		_router.context = SessionInputRouter.InputContext.SCRIPTED
+		return
+	if _opening_stage == OpeningStage.HUNGER_DIALOGUE and dialogue_id == &"store_hunger":
+		_measured_timings["hunger_dialogue_end_sec"] = _game_clock
+		_opening_stage = OpeningStage.NONE
+		_intro_active = false
+		_mark_opening_seen()
+		_start_fade(&"pov_exit_out", true)
+		return
+	if _eat_active:
+		_router.context = SessionInputRouter.InputContext.SCRIPTED
+		return
+	if _active_story_sequence == PrologueSequence.STORE_PICKUP and dialogue_id == &"store_noodle_pick":
+		_active_story_sequence = &""
+		_clock_minutes = maxi(_clock_minutes + 3, 21 * 60 + 40)
+		_commit_and_release(PrologueProgress.STORE_NOODLES_TAKEN)
+		return
+	if _active_story_sequence == &"store_pour_done" and dialogue_id == &"store_pour_done":
+		_active_story_sequence = &""
+		_clock_minutes = maxi(_clock_minutes + (4 if _progress.pour_outcome == &"stopped_once" else 3), 21 * 60 + 52)
+		_commit_and_release(PrologueProgress.STORE_PREPARED)
+		return
+	if _active_story_sequence == &"store_pack_thought" and dialogue_id == &"store_pack_thought":
+		_active_story_sequence = &""
+		_measured_timings["ready_to_leave_sec"] = _game_clock
+		_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
+		return
+	if _active_story_sequence == &"store_exit_thought" and dialogue_id == &"store_exit_thought":
+		_active_story_sequence = &""
+		_finish_store_exit_fade()
 		return
 	super._on_dialogue_finished(dialogue_id)
 	if not _ui.is_dialogue_active() and _atmo != null and _atmo.has_method("set_talking_npc"):
@@ -461,6 +571,11 @@ func apply_checkpoint(data: Dictionary) -> void:
 	_opening_stage = OpeningStage.NONE
 	_intro_active = false
 	_intro_pen_started = false
+	_intro_quiet_amb_started = false
+	_intro_writing_phase = 0
+	_mark_opening_seen()
+	_eat_elapsed = 0.0
+	_eat_flags.clear()
 	_intro_ambience_started = true
 	_transition.set_manual_blackout(0.0)
 	if is_instance_valid(_opening_curtain):
@@ -723,9 +838,6 @@ func _on_story_line_changed(line: DialogueLine) -> void:
 	if is_instance_valid(_ui) and _ui.has_method("record_backlog_entry"):
 		var spk_label: String = "Lời dẫn" if line.line_type == DialogueLine.LineType.NARRATION else line.speaker
 		_ui.record_backlog_entry(_get_current_clock_str(), spk_label, line.text)
-	if _active_story_sequence == PrologueSequence.STORE_STUDY_POV and line.line_id == &"store_study_pov_04" and not _intro_rumble_played:
-		_intro_rumble_played = true
-		_play_sfx(&"stomach_rumble", -13.0, 0.98)
 	if _active_story_sequence == PrologueSequence.STORE_STUDY:
 		if line.line_id == &"store_study_01":
 			_study_writing = false
@@ -791,13 +903,15 @@ func _on_sequence_finished(sequence_id: StringName) -> void:
 			_clock_minutes = maxi(_clock_minutes + (4 if _progress.pour_outcome == &"stopped_once" else 3), 21 * 60 + 52)
 			_commit_and_release(PrologueProgress.STORE_PREPARED)
 		PrologueSequence.STORE_DEPARTURE:
+			_measured_timings["eat_end_sec"] = _game_clock
 			_start_fade(&"silence_enter_out", true)
 		PrologueSequence.STORE_PACK:
 			_player.global_position = _stand_to
 			_standing_sprite.position = NoodleStatePresenter.STANDING_SPRITE_POSITION
 			_standing_sprite.play(&"idle_right")
-			_measured_timings["ready_to_leave_sec"] = _game_clock
-			_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
+			_play_auto_dialogue_now(&"store_pack_thought", _build_single_thought_seq(
+				&"store_pack_thought", &"store_pack_01", "Vở, bút, điện thoại… đủ rồi.", 0.12, 0.92, 0.25
+			))
 
 
 func _commit_and_release(step_id: StringName) -> void:
@@ -952,16 +1066,9 @@ func _on_interaction_requested(target: Interactable) -> void:
 		PrologueProgress.STORE_EATEN:
 			_start_interactive_eat()
 		PrologueProgress.STORE_EXITED:
-			if not _progress.complete_step(PrologueProgress.STORE_EXITED):
-				_fail_story("Không thể ghi nhận việc rời cửa hàng.")
-				return
-			var sm_exit_door: Node = get_node_or_null("/root/SoundManager")
-			if sm_exit_door != null:
-				sm_exit_door.call("play_door_chime", -10.0, -14.0, 0.05)
-			var sm_exit_fade: Node = get_node_or_null("/root/SoundManager")
-			if sm_exit_fade != null:
-				sm_exit_fade.call("fade_out_store_exit")
-			_start_fade(&"demo_end_out", true)
+			_play_auto_dialogue_now(&"store_exit_thought", _build_single_thought_seq(
+				&"store_exit_thought", &"store_exit_01", "Thôi, về ngủ. Mai còn tiết sáng.", 0.10, 0.90, 0.30
+			))
 
 
 func _on_progress_changed() -> void:
@@ -1051,8 +1158,12 @@ func _start_interactive_eat() -> void:
 	_presentation = &"eat"
 	_pose_elapsed = 0.0
 	_eat_active = true
+	_eat_elapsed = 0.0
 	_eat_bites_done = 0
+	_eat_flags.clear()
 	_pov_ctrl.reset_eat_anim()
+	_pov_ctrl.set_steam_strength(1.0)
+	_pov_ctrl.set_eat_glance_offset(0.0)
 	_eat_start_sec = _game_clock
 	_measured_timings["eat_start_sec"] = _game_clock
 	_player.global_position = _marker(&"EatSeat")
@@ -1060,28 +1171,120 @@ func _start_interactive_eat() -> void:
 	_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, true)
 	_pov_ctrl.show_pov(&"eat", _progress.selected_noodle_flavor, true)
 	_refresh_noodle_cup()
-	_pov_ctrl.set_bite_hint_visible(true)
+	_pov_ctrl.set_bite_hint_visible(false)
+	_play_sfx(&"cup_set_down", -7.0, 0.98)
 	if _atmo != null and _atmo.has_method("set_night_stage"):
 		_atmo.call("set_night_stage", &"eating")
 
 
-func _try_start_eat_bite() -> void:
-	if not _eat_active or _pov_ctrl.is_bite_playing() or _eat_bites_done >= REQUIRED_EAT_BITES:
+func _process_eat_timeline(delta: float) -> void:
+	_eat_elapsed += delta
+	if _pov_ctrl.is_bite_playing():
+		_props_ctrl.update_eat_bob(_pov_ctrl.get_eat_anim_timer())
+		_pov_ctrl.step_eat_bite(delta)
+
+	if _eat_elapsed < 24.0:
+		_pov_ctrl.set_steam_strength(1.0)
+	elif _eat_elapsed < 45.0:
+		_pov_ctrl.set_steam_strength(lerpf(1.0, 0.55, (_eat_elapsed - 24.0) / 21.0))
+	elif _eat_elapsed < 85.0:
+		_pov_ctrl.set_steam_strength(lerpf(0.55, 0.20, (_eat_elapsed - 45.0) / 40.0))
+	elif _eat_elapsed < 93.0:
+		_pov_ctrl.set_steam_strength(lerpf(0.20, 0.0, (_eat_elapsed - 85.0) / 8.0))
+	else:
+		_pov_ctrl.set_steam_strength(0.0)
+
+	if _eat_elapsed >= 2.6 and not _eat_flags.get("lid", false):
+		_eat_flags["lid"] = true
+		_play_sfx(&"cup_lid_open", -13.5, 1.06)
+	if _eat_elapsed >= 14.0 and not _eat_flags.get("thought_smell", false):
+		_eat_flags["thought_smell"] = true
+		_show_eat_inline_dialogue(_build_single_thought_seq(
+			&"eat_smell", &"eat_smell_01", "Mùi cũng ổn.", 0.25, 0.85, 0.70
+		))
+	if _eat_elapsed >= 24.5 and not _eat_flags.get("bite_1", false):
+		_eat_flags["bite_1"] = true
+		_trigger_auto_eat_bite(1)
+	if _eat_elapsed >= 31.0 and not _eat_flags.get("bite_2", false):
+		_eat_flags["bite_2"] = true
+		_trigger_auto_eat_bite(2)
+	if _eat_elapsed >= 34.5 and not _eat_flags.get("thought_hot", false):
+		_eat_flags["thought_hot"] = true
+		_show_eat_inline_dialogue(_build_single_thought_seq(
+			&"eat_hot", &"eat_hot_01", "Nóng thật. Để nguội chút.", 0.20, 0.85, 0.75
+		))
+	if _eat_elapsed >= 43.5 and not _eat_flags.get("ff_pos1", false):
+		_eat_flags["ff_pos1"] = true
+		_anomalies.step_freshfood_to_pos1(_store_area, _pov_ctrl)
+	if _eat_elapsed >= 48.0 and not _eat_flags.get("bite_3", false):
+		_eat_flags["bite_3"] = true
+		_trigger_auto_eat_bite(3)
+	if _eat_elapsed >= 52.0 and not _eat_flags.get("cl_pos1", false):
+		_eat_flags["cl_pos1"] = true
+		_anomalies.step_cooler_to_pos1(_store_area, _pov_ctrl)
+	if _eat_elapsed >= 57.5 and not _eat_flags.get("ff_pos2", false):
+		_eat_flags["ff_pos2"] = true
+		_anomalies.step_freshfood_to_pos2(_store_area, _pov_ctrl)
+	if _eat_elapsed >= 62.0 and not _eat_flags.get("cl_pos2", false):
+		_eat_flags["cl_pos2"] = true
+		_anomalies.step_cooler_to_pos2(_store_area, _pov_ctrl)
+	if _eat_elapsed >= 65.5 and not _eat_flags.get("cust_bye", false):
+		_eat_flags["cust_bye"] = true
+		_show_eat_inline_dialogue(_build_customer_farewell_seq())
+	if _eat_elapsed >= 67.0 and not _eat_flags.get("ff_depart", false):
+		_eat_flags["ff_depart"] = true
+		_anomalies.depart_freshfood(_store_area, _pov_ctrl)
+	if _eat_elapsed >= 71.0 and not _eat_flags.get("cl_depart", false):
+		_eat_flags["cl_depart"] = true
+		_anomalies.depart_cooler(_store_area, _pov_ctrl)
+	if _eat_elapsed >= 72.2 and _eat_elapsed <= 74.8:
+		var g_phase: float = (_eat_elapsed - 72.2) / 2.6
+		_pov_ctrl.set_eat_glance_offset(sin(g_phase * PI))
+	elif _eat_elapsed > 74.8 and not _eat_flags.get("glance_reset", false):
+		_eat_flags["glance_reset"] = true
+		_pov_ctrl.set_eat_glance_offset(0.0)
+	if _eat_elapsed >= 77.0 and not _eat_flags.get("bite_4", false):
+		_eat_flags["bite_4"] = true
+		_trigger_auto_eat_bite(4)
+	if _eat_elapsed >= 86.5 and not _eat_flags.get("bite_5", false):
+		_eat_flags["bite_5"] = true
+		_trigger_auto_eat_bite(5)
+	if _eat_elapsed >= 93.0 and not _eat_flags.get("cup_down", false):
+		_eat_flags["cup_down"] = true
+		_measured_timings["eat_cup_down_sec"] = _game_clock
+		_pov_ctrl.set_steam_strength(0.0)
+		_play_sfx(&"cup_set_down", -4.0)
+	if _eat_elapsed >= 94.5:
+		_finish_interactive_eat()
+
+
+func _trigger_auto_eat_bite(bite_idx: int) -> void:
+	_eat_bites_done = maxi(_eat_bites_done, bite_idx)
+	_pov_ctrl.start_eat_bite(bite_idx)
+
+
+func _show_eat_inline_dialogue(seq: DialogueSequence) -> void:
+	if seq == null or not _eat_active:
 		return
-	_eat_bites_done += 1
-	_pov_ctrl.start_eat_bite(_eat_bites_done)
-	_anomalies.handle_eat_bite_departure(_eat_bites_done, _store_area, _pov_ctrl, _atmo)
+	if is_instance_valid(_ui):
+		if _ui.has_method("force_close_dialogue"):
+			_ui.force_close_dialogue()
+		_ui.show_dialogue(seq)
 
 
 func _finish_interactive_eat() -> void:
 	_eat_active = false
 	_pov_ctrl.reset_eat_anim()
+	_pov_ctrl.set_steam_strength(0.0)
+	_pov_ctrl.set_eat_glance_offset(0.0)
 	_presentation = &""
-	_measured_timings["eat_end_sec"] = _game_clock
+	_measured_timings["eat_fade_out_sec"] = _game_clock
 	var eat_dur: float = _game_clock - _eat_start_sec
 	_progress.eat_pace = &"fast" if eat_dur < 12.0 else &"slow"
 	_pov_ctrl.set_bite_hint_visible(false)
-	_play_sfx(&"cup_set_down", -4.0)
+	if not _eat_flags.get("cup_down", false):
+		_eat_flags["cup_down"] = true
+		_play_sfx(&"cup_set_down", -4.0)
 	_start_fade(&"meal_out", true)
 
 
@@ -1128,8 +1331,87 @@ func _on_flavor_chosen(flavor: StringName) -> void:
 	_progress.selected_noodle_flavor = flavor
 	_play_sfx(&"ui_select", -11.5, 0.97)
 	_noodle_picker.hide()
-	_restore_exploration()
-	_play_cue(PrologueSequence.STORE_PICKUP, PICKUP_CUE_DURATION)
+	_presentation = &"pickup"
+	_play_sfx(&"cup_pickup", -5.0)
+	_refresh_noodle_cup()
+	_play_auto_dialogue_now(PrologueSequence.STORE_PICKUP, _build_noodle_pick_dialogue(flavor))
+
+
+func _build_single_thought_seq(
+		dlg_id: StringName,
+		ln_id: StringName,
+		txt: String,
+		pre_pause: float = 0.15,
+		spd_mult: float = 0.92,
+		hold_ex: float = 0.25
+) -> DialogueSequence:
+	var ln := DialogueLine.new()
+	ln.line_id = ln_id
+	ln.speaker = "Minh"
+	ln.speaker_id = &"minh"
+	ln.text = txt
+	ln.line_type = DialogueLine.LineType.THOUGHT
+	ln.pause_before = pre_pause
+	ln.speed_mult = spd_mult
+	ln.hold_extra = hold_ex
+	var seq := DialogueSequence.new()
+	seq.dialogue_id = dlg_id
+	seq.playback_mode = DialogueSequence.PlaybackMode.CINEMATIC
+	seq.lines = Array([ln], TYPE_OBJECT, &"Resource", DialogueLine)
+	return seq
+
+
+func _build_noodle_pick_dialogue(flavor: StringName) -> DialogueSequence:
+	var txt: String = "Gà nấm vậy. Ăn cái này cho đỡ cay." if flavor == &"chicken" else "Cay hải sản vậy. Trời khuya ăn cho tỉnh."
+	return _build_single_thought_seq(&"store_noodle_pick", &"store_noodle_pick_01", txt, 0.12, 0.92, 0.20)
+
+
+func _build_customer_farewell_seq() -> DialogueSequence:
+	var l1 := DialogueLine.new()
+	l1.line_id = &"eat_cust_bye_01"
+	l1.speaker = "Khách"
+	l1.speaker_id = &"cooler_girl"
+	l1.text = "Em về trước nha chị."
+	l1.line_type = DialogueLine.LineType.SPOKEN
+	l1.pause_before = 0.15
+	l1.speed_mult = 0.90
+	l1.hold_extra = 0.25
+	var l2 := DialogueLine.new()
+	l2.line_id = &"eat_cust_bye_02"
+	l2.speaker = "Nhân viên"
+	l2.speaker_id = &"staff"
+	l2.text = "Ừ, về cẩn thận em."
+	l2.line_type = DialogueLine.LineType.SPOKEN
+	l2.pause_before = 0.25
+	l2.speed_mult = 0.90
+	l2.hold_extra = 0.30
+	var seq := DialogueSequence.new()
+	seq.dialogue_id = &"eat_customer_farewell"
+	seq.playback_mode = DialogueSequence.PlaybackMode.CINEMATIC
+	seq.lines = Array([l1, l2], TYPE_OBJECT, &"Resource", DialogueLine)
+	return seq
+
+
+func _play_auto_dialogue_now(seq_tag: StringName, seq: DialogueSequence) -> void:
+	_lock_story()
+	_active_story_sequence = seq_tag
+	_router.context = SessionInputRouter.InputContext.SCRIPTED
+	if not _ui.show_dialogue(seq):
+		_active_story_sequence = &""
+		_fail_story("Không mở được thoại tự động.")
+
+
+func _finish_store_exit_fade() -> void:
+	if not _progress.complete_step(PrologueProgress.STORE_EXITED):
+		_fail_story("Không thể ghi nhận việc rời cửa hàng.")
+		return
+	var sm_exit_door: Node = get_node_or_null("/root/SoundManager")
+	if sm_exit_door != null:
+		sm_exit_door.call("play_door_chime", -10.0, -14.0, 0.05)
+	var sm_exit_fade: Node = get_node_or_null("/root/SoundManager")
+	if sm_exit_fade != null:
+		sm_exit_fade.call("fade_out_store_exit")
+	_start_fade(&"demo_end_out", true)
 
 
 func _start_checkout_scan() -> void:
@@ -1145,6 +1427,7 @@ func _build_dynamic_checkout_dialogue() -> DialogueSequence:
 	var base: DialogueSequence = checkout_dialogue
 	var cloned := DialogueSequence.new()
 	cloned.dialogue_id = base.dialogue_id
+	cloned.playback_mode = base.playback_mode
 	var new_lines: Array[DialogueLine] = []
 	for line: DialogueLine in base.lines:
 		var nl := line.duplicate() as DialogueLine
@@ -1216,8 +1499,9 @@ func _process_interactive_pour(delta: float) -> void:
 		var sm_done: Node = get_node_or_null("/root/SoundManager")
 		if sm_done != null:
 			sm_done.call("stop_water_pour")
-		_clock_minutes = maxi(_clock_minutes + (4 if _progress.pour_outcome == &"stopped_once" else 3), 21 * 60 + 52)
-		_commit_and_release(PrologueProgress.STORE_PREPARED)
+		_play_auto_dialogue_now(&"store_pour_done", _build_single_thought_seq(
+			&"store_pour_done", &"store_pour_done_01", "Đến vạch rồi.", 0.12, 0.92, 0.25
+		))
 
 
 func _cancel_incomplete_pour() -> void:
@@ -1242,6 +1526,11 @@ func _restart_story() -> void:
 	_opening_stage = OpeningStage.NONE
 	_intro_active = false
 	_intro_pen_started = false
+	_intro_quiet_amb_started = false
+	_intro_writing_phase = 0
+	_mark_opening_seen()
+	_eat_elapsed = 0.0
+	_eat_flags.clear()
 	_transition.set_manual_blackout(0.0)
 	if is_instance_valid(_opening_curtain):
 		_opening_curtain.color.a = 0.0
