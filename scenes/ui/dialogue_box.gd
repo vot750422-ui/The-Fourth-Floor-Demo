@@ -157,12 +157,16 @@ func _process(delta: float) -> void:
 			_maybe_show_choices()
 			queue_redraw()
 	elif not has_active_choices() and (_playback_mode != DialogueSequence.PlaybackMode.INTERACTIVE or _is_auto_advance_enabled()):
-		_auto_advance_timer += delta
-		var hold_dur: float = _compute_hold_duration()
-		if _auto_advance_timer >= hold_dur:
-			_auto_advance_timer = 0.0
-			_advance_internal()
-			return
+		var dt_hold: Node = get_node_or_null("/root/DevTools")
+		if dt_hold != null and dt_hold.has_method("should_hold_dialogue_advance") and bool(dt_hold.call("should_hold_dialogue_advance")):
+			pass
+		else:
+			_auto_advance_timer += delta
+			var hold_dur: float = _compute_hold_duration()
+			if _auto_advance_timer >= hold_dur:
+				_auto_advance_timer = 0.0
+				_advance_internal()
+				return
 	if not _typing and not has_active_choices() and not is_cinematic_mode():
 		_blink_t += delta
 		queue_redraw()

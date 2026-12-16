@@ -49,6 +49,7 @@ var dev_time_scale: float = 1.0
 var dev_disable_typewriter: bool = false
 var dev_show_debug_overlay: bool = false
 var dev_freeze_active: bool = false
+var dev_hold_dialogue: bool = false
 
 var _active_story: WeakRef = weakref(null)
 var _active_dialogue_box: WeakRef = weakref(null)
@@ -87,6 +88,7 @@ func set_test_enabled(enabled: bool, dir_override: String = "") -> void:
 		dev_disable_typewriter = false
 		dev_show_debug_overlay = false
 		dev_freeze_active = false
+		dev_hold_dialogue = false
 		Engine.time_scale = 1.0
 
 
@@ -390,6 +392,25 @@ func toggle_freeze() -> bool:
 	return dev_freeze_active
 
 
+func toggle_hold_dialogue() -> bool:
+	dev_hold_dialogue = not dev_hold_dialogue
+	state_changed.emit()
+	return dev_hold_dialogue
+
+
+func should_hold_dialogue_advance() -> bool:
+	return is_dev_enabled() and (dev_hold_dialogue or is_capturing_keyboard() or dev_freeze_active)
+
+
+func advance_held_dialogue() -> void:
+	var box: Node = get_active_dialogue_box()
+	if is_instance_valid(box) and bool(box.call("is_active")):
+		if box.has_method("dev_skip_current_line"):
+			box.call("dev_skip_current_line")
+			return
+	skip_current_beat()
+
+
 func toggle_debug_overlay() -> bool:
 	dev_show_debug_overlay = not dev_show_debug_overlay
 	state_changed.emit()
@@ -436,6 +457,7 @@ func get_live_telemetry() -> Dictionary:
 		"fps": Engine.get_frames_per_second(),
 		"time_scale": dev_time_scale,
 		"frozen": dev_freeze_active,
+		"hold_dialogue": dev_hold_dialogue,
 		"beat": "Menu",
 		"beat_timer": 0.0,
 		"line_id": str(_current_line_info.get("line_id", "-")),

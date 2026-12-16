@@ -53,6 +53,9 @@ var _syncing_spins: bool = false
 # Tab 2: Jump & Playback
 var _speed_buttons: Array[Button] = []
 var _freeze_btn: Button
+var _quick_hold_btn: Button
+var _quick_freeze_btn: Button
+var _compact_hold_btn: Button
 
 # Tab 3: Inspect & Audio Mix
 var _chk_overlay: CheckBox
@@ -142,13 +145,24 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				var shot: String = str(dt.call("capture_dev_screenshot"))
 				_flash_status("Ảnh: " + shot.get_file() if not shot.is_empty() else "Không chụp được ảnh")
+			KEY_F10:
+				get_viewport().set_input_as_handled()
+				var hd10: bool = bool(dt.call("toggle_hold_dialogue"))
+				_flash_status("Giữ thoại: %s (Space/F6 để sang câu)" % ("BẬT" if hd10 else "TẮT"))
+			KEY_SPACE:
+				if not in_text and bool(dt.get("dev_hold_dialogue")):
+					var box_sp: Node = dt.call("get_active_dialogue_box")
+					if is_instance_valid(box_sp) and bool(box_sp.call("is_active")) and not bool(box_sp.call("has_active_choices")):
+						get_viewport().set_input_as_handled()
+						dt.call("advance_held_dialogue")
+						_flash_status("Sang câu tiếp")
 
 
 func _process(delta: float) -> void:
 	if _status_flash_t > 0.0:
 		_status_flash_t = maxf(0.0, _status_flash_t - delta)
 		if _status_flash_t <= 0.0 and is_instance_valid(_status_lbl):
-			_status_lbl.text = "F1/` mở · F2/F3 tốc độ · F4 col · F5 TW · F6 skip · F7 dừng · F8 lặp · F9 ảnh"
+			_status_lbl.text = "F1/` mở · F10 giữ thoại · Space/F6 tiếp · F7 dừng · F8 lặp · F9 ảnh"
 	_telemetry_accum += delta
 	if _telemetry_accum >= 0.12:
 		_telemetry_accum = 0.0
@@ -242,7 +256,19 @@ func _build_ui() -> void:
 	_compact_lbl.add_theme_color_override("font_color", Color(0.90, 0.96, 1.0))
 	crow.add_child(_compact_lbl)
 	var expand_btn := _mk_btn("Mở [F1]", func() -> void: _apply_view_mode(PanelViewMode.EXPANDED))
+	_compact_hold_btn = _mk_btn("Giữ [F10]", func() -> void:
+		var dt_c: Node = _dt()
+		if dt_c != null:
+			dt_c.call("toggle_hold_dialogue")
+	)
+	var compact_next_btn := _mk_btn("Tiếp", func() -> void:
+		var dt_n: Node = _dt()
+		if dt_n != null:
+			dt_n.call("advance_held_dialogue")
+	)
 	var hide_btn := _mk_btn("Ẩn", func() -> void: _apply_view_mode(PanelViewMode.BADGE))
+	crow.add_child(_compact_hold_btn)
+	crow.add_child(compact_next_btn)
 	crow.add_child(expand_btn)
 	crow.add_child(hide_btn)
 	_root.add_child(_compact_panel)
@@ -277,6 +303,34 @@ func _build_ui() -> void:
 	hdr.add_child(min_btn)
 	hdr.add_child(close_btn)
 
+	# Persistent quick-pause bar (Hold dialogue / Next / Freeze)
+	var qrow := HBoxContainer.new()
+	qrow.add_theme_constant_override("separation", 3)
+	vbox.add_child(qrow)
+	_quick_hold_btn = _mk_btn("Giữ thoại [F10]", func() -> void:
+		var dt_qh: Node = _dt()
+		if dt_qh != null:
+			var on_qh: bool = bool(dt_qh.call("toggle_hold_dialogue"))
+			_flash_status("Giữ thoại: %s" % ("BẬT" if on_qh else "TẮT"))
+	)
+	_quick_hold_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var qnext := _mk_btn("▶ Tiếp [F6]", func() -> void:
+		var dt_qn: Node = _dt()
+		if dt_qn != null:
+			dt_qn.call("advance_held_dialogue")
+	)
+	qnext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quick_freeze_btn = _mk_btn("Đóng băng [F7]", func() -> void:
+		var dt_qf: Node = _dt()
+		if dt_qf != null:
+			var on_qf: bool = bool(dt_qf.call("toggle_freeze"))
+			_flash_status("Đóng băng: %s" % ("BẬT" if on_qf else "TẮT"))
+	)
+	_quick_freeze_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qrow.add_child(_quick_hold_btn)
+	qrow.add_child(qnext)
+	qrow.add_child(_quick_freeze_btn)
+
 	# Tabs row
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 2)
@@ -305,7 +359,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.add_theme_font_size_override("font_size", 8)
 	_status_lbl.add_theme_color_override("font_color", Color(0.62, 0.80, 0.86, 0.95))
-	_status_lbl.text = "F1/` mở · F2/F3 tốc độ · F4 col · F5 TW · F6 skip · F7 dừng · F8 lặp · F9 ảnh"
+	_status_lbl.text = "F1/` mở · F10 giữ thoại · Space/F6 tiếp · F7 dừng · F8 lặp · F9 ảnh"
 	vbox.add_child(_status_lbl)
 
 	_select_tab(0)
@@ -348,12 +402,17 @@ func _build_tab_dialogue() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	row.add_child(_mk_btn("Áp dụng ngay", _on_apply_dialogue_pressed))
-	row.add_child(_mk_btn("Phát lại (F8)", func() -> void:
+	row.add_child(_mk_btn("Lặp (F8)", func() -> void:
 		var dt: Node = _dt()
 		if dt != null:
 			dt.call("replay_active_line")
 	))
-	row.add_child(_mk_btn("Hoàn tác gốc", _on_revert_dialogue_pressed))
+	row.add_child(_mk_btn("▶ Câu tiếp", func() -> void:
+		var dt: Node = _dt()
+		if dt != null:
+			dt.call("advance_held_dialogue")
+	))
+	row.add_child(_mk_btn("Gốc", _on_revert_dialogue_pressed))
 	v.add_child(row)
 
 	var note_row := HBoxContainer.new()
@@ -811,10 +870,22 @@ func _refresh_controls_from_state() -> void:
 		var act: bool = absf(scales[i] - cur_scale) < 0.05
 		_speed_buttons[i].add_theme_color_override("font_color", Color(0.45, 0.95, 1.0) if act else Color(0.85, 0.88, 0.92))
 
+	var fr: bool = bool(dt.get("dev_freeze_active"))
+	var hd: bool = bool(dt.get("dev_hold_dialogue"))
 	if is_instance_valid(_freeze_btn):
-		var fr: bool = bool(dt.get("dev_freeze_active"))
 		_freeze_btn.text = "Tiếp tục (F7)" if fr else "Đóng băng (F7)"
 		_freeze_btn.add_theme_color_override("font_color", Color(1.0, 0.48, 0.42) if fr else Color(0.88, 0.90, 0.94))
+	if is_instance_valid(_quick_freeze_btn):
+		_quick_freeze_btn.text = "ĐÓNG BĂNG [F7]" if fr else "Đóng băng [F7]"
+		_quick_freeze_btn.add_theme_color_override("font_color", Color(1.0, 0.48, 0.42) if fr else Color(0.88, 0.90, 0.94))
+	if is_instance_valid(_quick_hold_btn):
+		_quick_hold_btn.text = "ĐANG GIỮ [F10]" if hd else "Giữ thoại [F10]"
+		_quick_hold_btn.add_theme_color_override("font_color", Color(0.98, 0.84, 0.35) if hd else Color(0.88, 0.90, 0.94))
+	if is_instance_valid(_compact_hold_btn):
+		_compact_hold_btn.text = "GIỮ [F10]" if hd else "Giữ [F10]"
+		_compact_hold_btn.add_theme_color_override("font_color", Color(0.98, 0.84, 0.35) if hd else Color(0.88, 0.90, 0.94))
+	if is_instance_valid(_badge_btn):
+		_badge_btn.text = "DEV·DỪNG" if fr else ("DEV·GIỮ" if hd else "DEV [F1]")
 
 	if is_instance_valid(_chk_overlay):
 		_chk_overlay.button_pressed = bool(dt.get("dev_show_debug_overlay"))

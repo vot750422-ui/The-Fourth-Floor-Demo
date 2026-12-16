@@ -1552,6 +1552,9 @@ func _test_v9_dev_tools_and_gate() -> void:
 
 	var story := main.get_node("SessionContainer").get_child(0)
 	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	_chk(not bool(dt.call("should_hold_dialogue_advance")), "Hold-dialogue mode is OFF by default")
+	dt.call("toggle_hold_dialogue")
+	_chk(bool(dt.call("should_hold_dialogue_advance")), "toggle_hold_dialogue turns Hold-dialogue ON")
 	story.call("dev_jump_to", &"eat_2217")
 	await _wait_sec(0.10)
 	_chk(dlg.is_active(), "Checkpoint jump eat_2217 launches 22:17 dialogue cleanly")
@@ -1559,6 +1562,11 @@ func _test_v9_dev_tools_and_gate() -> void:
 	await _wait_sec(0.05)
 	var txt_live: String = dlg.get_node("Margin/Lines/Text").text
 	_chk(txt_live == "No căng bụng rồi.", "Live dialogue override updates active DialogueBox immediately ('%s')" % txt_live)
+
+	Engine.time_scale = 8.0
+	await _wait_sec(0.55) # >4.4s game-time; normally auto-advances in ~1.8s
+	Engine.time_scale = 1.0
+	_chk(dlg.is_active(), "Hold-dialogue keeps cinematic line on screen indefinitely until manually advanced")
 
 	dt.call("add_director_note", "Test note V9")
 	var md_path: String = str(dt.call("export_diff", "md"))
@@ -1571,6 +1579,11 @@ func _test_v9_dev_tools_and_gate() -> void:
 	dt.call("clear_dialogue_override", &"eat_v9_08", true)
 	await _wait_sec(0.04)
 	_chk(dlg.get_node("Margin/Lines/Text").text == "No quá.", "Reverting dialogue override restores original text live")
+
+	dt.call("advance_held_dialogue")
+	await _wait_sec(0.05)
+	_chk(not dlg.is_active(), "advance_held_dialogue cleanly steps past held line")
+	dt.call("toggle_hold_dialogue")
 
 	dt.call("reset_all_timings")
 	dt.call("clear_all_dialogue_overrides")
