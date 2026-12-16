@@ -45,6 +45,9 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var dt_node: Node = get_node_or_null("/root/DevTools")
+	if dt_node != null and bool(dt_node.call("is_capturing_keyboard")):
+		return
 	if not event.is_action_pressed("pause") or event.is_echo():
 		return
 	if not _root.visible and (

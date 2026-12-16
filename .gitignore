@@ -26,6 +26,7 @@ scratch/
 .tmp_*
 *.tmp_capture.gd
 *.tmp_capture.gd.uid
+dev_data/
 
 # Asset iteration backups (keep source art, drop .bak snapshots)
 *.bak_*

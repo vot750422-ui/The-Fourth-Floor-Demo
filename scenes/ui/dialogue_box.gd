@@ -41,6 +41,9 @@ var _window_focused: bool = true
 var _empty_style := StyleBoxEmpty.new()
 var _choice_a_raw: String = ""
 var _choice_b_raw: String = ""
+var _current_line_id: StringName = &""
+var _current_speaker_name: String = ""
+var _current_original_text: String = ""
 
 var _blip_player: AudioStreamPlayer
 var _blip_fallback: AudioStream
@@ -74,6 +77,9 @@ func _ready() -> void:
 			_choice_panel.hide()
 	)
 	_init_blip_audio()
+	var dt_node: Node = get_node_or_null("/root/DevTools")
+	if dt_node != null and dt_node.has_method("register_dialogue_box"):
+		dt_node.call("register_dialogue_box", self)
 
 
 static func reset_session_hints() -> void:
@@ -88,6 +94,9 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var dt_in: Node = get_node_or_null("/root/DevTools")
+	if dt_in != null and bool(dt_in.call("is_capturing_keyboard")):
+		return
 	if not is_active() or not has_active_choices() or get_tree().paused:
 		return
 	if event.is_echo():
@@ -103,6 +112,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	var dt_proc: Node = get_node_or_null("/root/DevTools")
+	if dt_proc != null and bool(dt_proc.call("is_frozen")):
+		return
 	if not is_active() or get_tree().paused or not _window_focused:
 		return
 	_blip_cooldown = maxf(0.0, _blip_cooldown - delta)
@@ -456,12 +468,20 @@ func _show_line() -> void:
 			_text.add_theme_color_override("font_color", Color(0.95, 0.97, 0.99, 1.0))
 			_text.add_theme_constant_override("outline_size", 1)
 
-	_text.text = line.text
+	_current_line_id = line.line_id
+	_current_speaker_name = line.speaker
+	_current_original_text = line.text
+	var display_text: String = line.text
+	var dt_txt: Node = get_node_or_null("/root/DevTools")
+	if dt_txt != null and dt_txt.has_method("get_dialogue_text"):
+		display_text = str(dt_txt.call("get_dialogue_text", line.line_id, line.text))
+
+	_text.text = display_text
 	_counter.hide()
 	_hint.hide()
 	_choice_panel.hide()
 
-	_total_chars = line.text.length()
+	_total_chars = display_text.length()
 	_char_accum = 0.0
 	_last_blip_char = -1
 	_non_space_since_blip = 0
@@ -473,6 +493,8 @@ func _show_line() -> void:
 	_shake_intensity = maxf(0.0, float(line.shake_intensity))
 	_shake_clock = 0.0
 	_blink_t = 0.0
+	if dt_txt != null and dt_txt.has_method("notify_active_line"):
+		dt_txt.call("notify_active_line", _current_line_id, _current_speaker_name, _current_original_text, display_text)
 	if _is_typewriter_enabled() and _total_chars > 0:
 		_typing = true
 		_text.visible_characters = 0
@@ -560,7 +582,49 @@ func _get_settings() -> Node:
 
 
 func _is_typewriter_enabled() -> bool:
+	var dt_tw: Node = get_node_or_null("/root/DevTools")
+	if dt_tw != null and bool(dt_tw.call("is_dev_enabled")) and bool(dt_tw.get("dev_disable_typewriter")):
+		return false
 	return true
+
+
+func apply_live_text_override(new_text: String) -> void:
+	if not is_active():
+		return
+	_text.text = new_text
+	_total_chars = new_text.length()
+	_typing = false
+	_text.visible_characters = -1
+	_auto_advance_timer = 0.0
+	_punct_pause_left = 0.0
+	_pre_pause_left = 0.0
+	_maybe_show_choices()
+	_update_position()
+	queue_redraw()
+
+
+func replay_current_line() -> void:
+	if not is_active() or _line_index < 0 or _line_index >= _sequence.lines.size():
+		return
+	_show_line()
+
+
+func get_current_line_info() -> Dictionary:
+	return {
+		"active": is_active(),
+		"line_id": String(_current_line_id),
+		"speaker": _current_speaker_name,
+		"original": _current_original_text,
+		"applied": _text.text if is_instance_valid(_text) else "",
+	}
+
+
+func dev_skip_current_line() -> void:
+	if not is_active():
+		return
+	if _typing:
+		finish_typing()
+	_advance_internal()
 
 
 func _is_auto_advance_enabled() -> bool:

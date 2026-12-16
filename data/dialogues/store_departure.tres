@@ -3,20 +3,12 @@
 [ext_resource type="Script" uid="uid://c2sm4ndhjdyon" path="res://data/dialogues/dialogue_sequence.gd" id="1_sequence"]
 [ext_resource type="Script" uid="uid://d4f6wynpryhat" path="res://data/dialogues/dialogue_line.gd" id="2_line"]
 
-[sub_resource type="Resource" id="Departure1"]
-script = ExtResource("2_line")
-line_id = &"store_departure_01"
-speaker = "Minh"
-speaker_id = &"minh"
-text = "Ấm bụng rồi."
-line_type = 1
-
 [sub_resource type="Resource" id="DepartureTime"]
 script = ExtResource("2_line")
 line_id = &"store_departure_phone"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Đã 22:17 rồi à..."
+text = "22:17 rồi à..."
 line_type = 1
 
 [sub_resource type="Resource" id="Departure3"]
@@ -31,4 +23,4 @@ line_type = 1
 script = ExtResource("1_sequence")
 dialogue_id = &"store_departure"
 playback_mode = 1
-lines = Array[ExtResource("2_line")]([SubResource("Departure1"), SubResource("DepartureTime"), SubResource("Departure3")])
+lines = Array[ExtResource("2_line")]([SubResource("DepartureTime"), SubResource("Departure3")])

@@ -68,6 +68,9 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var dt_node: Node = get_node_or_null("/root/DevTools")
+	if dt_node != null and bool(dt_node.call("is_capturing_keyboard")):
+		return
 	if _router.exiting or get_tree().paused:
 		return
 	if _router.is_modal() and _ui.is_modal_open():

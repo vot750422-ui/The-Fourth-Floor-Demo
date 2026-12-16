@@ -72,6 +72,7 @@ func _run() -> void:
 	await _test_live_npc_banter_all_four_twice()
 	await _test_directional_collisions_no_stuck()
 	await _test_full_e2e_demo_walkthrough()
+	await _test_v9_dev_tools_and_gate()
 
 	CheckpointManager.clear_checkpoint()
 	if FileAccess.file_exists("user://test_settings.cfg"):
@@ -119,7 +120,6 @@ func _test_dialogue_resources() -> void:
 	var paths: Array[String] = [
 		"res://data/dialogues/store_opening_narration.tres",
 		"res://data/dialogues/store_study_writing.tres",
-		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
 		"res://data/dialogues/store_checkout.tres",
@@ -144,7 +144,6 @@ func _test_no_early_lore_in_store_demo() -> void:
 	for path: String in [
 		"res://data/dialogues/store_opening_narration.tres",
 		"res://data/dialogues/store_study_writing.tres",
-		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
 		"res://data/dialogues/store_checkout.tres",
@@ -456,7 +455,6 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	for cin_path: String in [
 		"res://data/dialogues/store_opening_narration.tres",
 		"res://data/dialogues/store_study_writing.tres",
-		"res://data/dialogues/store_study.tres",
 		"res://data/dialogues/store_study_pov.tres",
 		"res://data/dialogues/store_hunger.tres",
 		"res://data/dialogues/store_checkout.tres",
@@ -468,7 +466,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	var pov_only := load("res://data/dialogues/store_study_pov.tres") as DialogueSequence
 	_chk(pov_only != null and pov_only.lines.size() == 3, "store_study_pov.tres contains ONLY the 3 thoughts (hunger line split out)")
 	var hung_seq := load("res://data/dialogues/store_hunger.tres") as DialogueSequence
-	_chk(hung_seq != null and hung_seq.lines.size() == 1 and hung_seq.lines[0].text == "Đói rồi. Làm ly mì đã.", "store_hunger.tres owns standalone line 'Đói rồi. Làm ly mì đã.'")
+	_chk(hung_seq != null and hung_seq.lines.size() == 1 and hung_seq.lines[0].text == "Đói rồi. Đi mua mì thôi.", "store_hunger.tres owns standalone line 'Đói rồi. Đi mua mì thôi.'")
 
 	# Comma pause verification on DialogueBox
 	var comma_test_scene := load("res://scenes/main/main.tscn") as PackedScene
@@ -575,22 +573,26 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	var timings: Dictionary = story.call("get_measured_timings")
 	var pre_blk: float = float(timings.get("pre_black_end_sec", 0.0)) - float(timings.get("start_sec", 0.0))
 	var narr_dur: float = float(timings.get("narr_end_sec", 0.0)) - float(timings.get("pre_black_end_sec", 0.0))
+	var pen_blk_dur: float = float(timings.get("pen_black_end_sec", 0.0)) - float(timings.get("pen_black_start_sec", 0.0))
+	var fade_in_dur: float = float(timings.get("fade_in_end_sec", 0.0)) - float(timings.get("pen_black_end_sec", 0.0))
 	var write_dur: float = float(timings.get("writing_end_sec", 0.0)) - float(timings.get("fade_in_end_sec", 0.0))
 	var stop_dur: float = float(timings.get("pen_stop_end_sec", 0.0)) - float(timings.get("writing_end_sec", 0.0))
 	var th3_dur: float = float(timings.get("thoughts_end_sec", 0.0)) - float(timings.get("pen_stop_end_sec", 0.0))
 	var hung_stand_dur: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("thoughts_end_sec", 0.0))
 	var open_total: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("start_sec", 0.0))
-	print("V8_OPEN_MEASURED pre_black=%.2fs narr=%.2fs write=%.2fs pen_stop=%.2fs 3th=%.2fs hung_stand=%.2fs total=%.2fs" % [
-		pre_blk, narr_dur, write_dur, stop_dur, th3_dur, hung_stand_dur, open_total
+	print("V9_OPEN_MEASURED pre_black=%.2fs narr=%.2fs pen_blk=%.2fs fade=%.2fs write=%.2fs pen_stop=%.2fs 3th=%.2fs hung_stand=%.2fs total=%.2fs" % [
+		pre_blk, narr_dur, pen_blk_dur, fade_in_dur, write_dur, stop_dur, th3_dur, hung_stand_dur, open_total
 	])
 
 	_chk(player.movement_enabled, "Opening cinematic reaches free exploration automatically without any E press")
 	_chk(pre_blk >= 2.85 and pre_blk <= 3.35, "Opening pre-black lasts ~3.0s (got %.2fs)" % pre_blk)
-	_chk(write_dur >= 12.0 and write_dur <= 15.0 and saw_writing_pause_off, "Writing beat lasts 12-15s with hand pauses (got %.2fs)" % write_dur)
+	_chk(pen_blk_dur >= 1.35 and pen_blk_dur <= 1.75, "V9 opening pen on black lasts ~1.5s (got %.2fs)" % pen_blk_dur)
+	_chk(fade_in_dur >= 3.80 and fade_in_dur <= 4.35, "V9 opening smooth POV fade-in lasts ~4.0s (got %.2fs)" % fade_in_dur)
+	_chk(write_dur >= 11.5 and write_dur <= 15.0 and saw_writing_pause_off, "Writing beat lasts 11.5-15s with hand pauses (got %.2fs)" % write_dur)
 	_chk(stop_dur >= 0.78 and stop_dur <= 1.10, "Pen-stop hold lasts 0.8-1.0s before 3 thoughts (got %.2fs)" % stop_dur)
 	_chk(th3_dur >= 10.0 and th3_dur <= 13.0, "3 Study thoughts last 10-13s (got %.2fs)" % th3_dur)
 	_chk(hung_stand_dur >= 8.0 and hung_stand_dur <= 12.0, "Separate hunger beat + stand lasts 8-12s (got %.2fs)" % hung_stand_dur)
-	_chk(open_total >= 70.0 and open_total <= 85.0, "Full opening budget Start->explore is 70-85s (got %.2fs)" % open_total)
+	_chk(open_total >= 72.0 and open_total <= 90.0, "Full V9 opening budget Start->explore is 72-90s (got %.2fs)" % open_total)
 	_chk(saw_curtain_fade_mid and not curtain.visible and saw_study_pov_visible, "Black screen fades cleanly into Study POV after narration and pen beat")
 
 	var expected_narr: Array[String] = [
@@ -606,7 +608,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 		"Chỗ này mình đổi dấu sai rồi.",
 		"Thay số vào vẫn chưa khớp.",
 		"Khoanh lại đã, mai hỏi bạn.",
-		"Phần sau làm được rồi. Làm nốt dòng này đã.",
+		"Phần sau ổn rồi. Làm nốt dòng này.",
 	]
 	var expected_minh3: Array[String] = [
 		"....",
@@ -628,7 +630,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	_chk(pre_call_pause >= 1.45 and saw_line6_silent_black_beat, "Distinct silent pause (%.2fs) holds black screen before 'Có những tiếng gọi không biến mất.'" % pre_call_pause)
 	_chk(got_texts.slice(7, 11) == expected_writing, "All 4 writing thoughts played verbatim during desk writing")
 	_chk(got_texts.slice(11, 14) == expected_minh3, "Study POV plays exact 3 Minh thoughts verbatim")
-	_chk(got_texts.size() >= 15 and got_texts[14] == "Đói rồi. Làm ly mì đã.", "Separate hunger beat plays 'Đói rồi. Làm ly mì đã.' after 3 thoughts")
+	_chk(got_texts.size() >= 15 and got_texts[14] == "Đói rồi. Đi mua mì thôi.", "Separate hunger beat plays 'Đói rồi. Đi mua mì thôi.' after 3 thoughts")
 
 	var backlog: Array = story.get_node("UI").call("get_backlog_entries")
 	_chk(backlog.size() >= 15, "Backlog captured narration + writing + 3 thoughts + hunger (%d entries)" % backlog.size())
@@ -782,7 +784,7 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 
 	# 4. Objective replaces PhoneButton during free exploration
 	_chk(not ui.get_node("RootControl/PhoneButton").visible, "PhoneButton stays permanently hidden during exploration")
-	_chk(obj_panel.visible and obj_lbl.text == "Mua 1 ly mì", "Top-left Objective shows 'Mua 1 ly mì' at NONE state (got '%s')" % obj_lbl.text)
+	_chk(obj_panel.visible and obj_lbl.text == "Mua một ly mì", "Top-left Objective shows 'Mua một ly mì' at NONE state (got '%s')" % obj_lbl.text)
 
 	# 5. Shelf ContactShadow enabled & zero FootShadow bleed behind shelf
 	for sname: String in ["DecorShelfLeft", "NoodleShelf", "DecorShelfRight", "CheckoutCounter"]:
@@ -829,7 +831,7 @@ func _test_v7_ui_ux_and_sit_stand() -> void:
 	await _wait_sec(0.06)
 	var np_host := story.get_node("InteractionHudLayer/NoodlePickerHost") as Control
 	var np_prompt := np_host.get_node("PromptDialogueBox/Margin/Lines/Text") as Label
-	_chk(np_host.visible and np_host.get_node_or_null("Panel") == null and np_prompt.text == "Mình nên ăn mì nào đây nhỉ?", "NoodlePicker removes outer panel & header and shows 'Mình nên ăn mì nào đây nhỉ?'")
+	_chk(np_host.visible and np_host.get_node_or_null("Panel") == null and np_prompt.text == "Chọn vị nào giờ?", "NoodlePicker removes outer panel & header and shows 'Chọn vị nào giờ?'")
 	var spicy_btn := np_host.get_node("ChoiceCenter/SpicyBtn") as Button
 	var chicken_btn := np_host.get_node("ChoiceCenter/ChickenBtn") as Button
 	_chk(spicy_btn.text.begins_with("▸ ") and not chicken_btn.text.contains("Esc"), "NoodlePicker shows focused ▸ cursor without Esc hint")
@@ -1042,8 +1044,8 @@ func _test_phase4_actions_npc_layers_wallet_clock() -> void:
 	_chk(st_stop["entry_id"] == &"staff_pour_stopped", "Stopped pour action triggers staff_pour_stopped reaction")
 	var st_clean: Dictionary = db.query_next_chat(&"staff", s_prep, &"noodle_cup", &"spicy", 0, {}, [&"pour_clean"])
 	_chk(st_clean["entry_id"] == &"staff_pour_clean", "Clean pour action triggers staff_pour_clean reaction")
-	var br_fast: Dictionary = db.query_next_chat(&"bar_student", s_eat, &"", &"chicken", 0, {}, [&"eat_fast"])
-	_chk(br_fast["entry_id"] == &"bar_eat_fast", "Fast eat pace unlocks bar_eat_fast reaction")
+	var br_eaten_res: Dictionary = db.query_next_chat(&"bar_student", s_eat, &"", &"chicken", 0, {})
+	_chk(br_eaten_res["entry_id"] == &"bar_eaten_1", "Post-eat bar_student uses 'Cũng muộn rồi. Mình về đây.' cleanly")
 
 	# Live wallet deduction & living clock progression
 	CheckpointManager.clear_checkpoint()
@@ -1399,12 +1401,12 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	Engine.time_scale = 1.0
 	_chk(progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED, "E2E Step 4: Hot water poured + auto thought (PREPARED)")
 
-	# 5. Auto-play Eat (90-110s including 22:17 departure) + Pause safety mid-eat
+	# 5. Interactive V9 Eat (start hold -> inhale -> eat_v9_01..07 + infinite [E] prompts -> 22:17 eat_v9_08 + phone + departure)
 	player.global_position = Vector2(484, 329)
 	await _wait_sec(0.1)
 	await _press_action("interact")
 	await _wait_sec(0.2)
-	_chk(story.call("is_eating_active"), "E2E Step 5a: Eating POV started automatically")
+	_chk(story.call("is_eating_active"), "E2E Step 5a: Eating POV started cleanly")
 	var eat_seen_texts: Array[String] = []
 	var eat_conn := func(ln: DialogueLine) -> void:
 		eat_seen_texts.append(ln.text)
@@ -1419,35 +1421,72 @@ func _test_full_e2e_demo_walkthrough() -> void:
 
 	var ff_pov := story.get_node("PovLayer/RootControl/NpcFreshFoodCustomerPov") as Sprite2D
 	var cl_pov := story.get_node("PovLayer/RootControl/NpcCoolerCustomerPov") as Sprite2D
+	var eat_hint_lbl := story.get_node("PovLayer/RootControl/EatBiteHint") as Label
 	_chk(ff_pov.visible and cl_pov.visible, "E2E Eat starts with both POV customers visible at coolers")
 
+	# Wait for WAIT_E1
+	Engine.time_scale = 8.0
 	var pw: int = 0
-	var saw_ff_move: bool = false
-	var saw_cl_move: bool = false
+	while not bool(story.call("is_waiting_eat_bite")) and pw < 240:
+		await _wait_sec(0.05)
+		pw += 1
+	_chk(bool(story.call("is_waiting_eat_bite")) and eat_hint_lbl.visible, "V9 Eat pauses cleanly at WAIT_E1 with [E] hint visible")
+	await _wait_sec(1.5)  # 1.5s real = 12s game wait -> must stay indefinitely at WAIT_E1!
+	_chk(bool(story.call("is_waiting_eat_bite")) and int(story.call("get_eat_stage")) == 7, "V9 Eat [E] prompt waits infinitely until E pressed")
+
+	# Bite #2 (press E)
+	await _press_action("interact")
+	pw = 0
+	while not bool(story.call("is_waiting_eat_bite")) and pw < 240:
+		await _wait_sec(0.05)
+		pw += 1
+	_chk(bool(story.call("is_waiting_eat_bite")) and int(story.call("get_eat_stage")) == 11, "V9 Eat advances to WAIT_E2 after Bite #2 & backpack guy step 1")
+	_chk(ff_pov.visible and ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS1, "Backpack guy moved to pos1 at WAIT_E2")
+
+	# Bite #3 (press E)
+	await _press_action("interact")
+	pw = 0
+	while not bool(story.call("is_waiting_eat_bite")) and pw < 240:
+		await _wait_sec(0.05)
+		pw += 1
+	_chk(bool(story.call("is_waiting_eat_bite")) and int(story.call("get_eat_stage")) == 17, "V9 Eat advances to WAIT_E3 after backpack guy departs & cooler girl moves to shelf")
+	_chk(not ff_pov.visible and cl_pov.visible and cl_pov.texture == AnomalyController.TEX_COOLER_POS1, "Backpack guy faded out & cooler girl is at pos1 at WAIT_E3")
+
+	# Bite #4 (press E) -> finish eat -> meal_out/meal_in -> eat_v9_08 -> 1.8s wait -> 22:17 phone -> departure -> pack -> READY_TO_LEAVE
+	await _press_action("interact")
 	Engine.time_scale = 12.0
-	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 600:
-		if ff_pov.visible and ff_pov.texture == AnomalyController.TEX_FRESHFOOD_POS1:
-			saw_ff_move = true
-		if cl_pov.visible and cl_pov.texture == AnomalyController.TEX_COOLER_POS2:
-			saw_cl_move = true
+	pw = 0
+	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)) and pw < 500:
 		await _wait_sec(0.05)
 		pw += 1
 	Engine.time_scale = 1.0
 	if dlg.line_changed.is_connected(eat_conn):
 		dlg.line_changed.disconnect(eat_conn)
-	_chk(saw_ff_move and saw_cl_move, "Customers visibly pack & walk toward aisle/exit during auto-eat")
 	_chk(not ff_pov.visible and not cl_pov.visible, "Both POV customers faded out before meal finishes")
-	_chk("Mùi cũng ổn." in eat_seen_texts and "Nóng thật. Để nguội chút." in eat_seen_texts, "Auto-eat played smell & hot thoughts")
-	_chk("Ấm bụng rồi." in eat_seen_texts and "Đã 22:17 rồi à..." in eat_seen_texts and "Thu đồ về thôi." in eat_seen_texts, "22:17 store_departure.tres played after meal")
-	_chk("Vở, bút, điện thoại… đủ rồi." in eat_seen_texts, "Auto-pack played 'Vở, bút, điện thoại… đủ rồi.'")
-	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished auto-eat + 22:17 (EATEN)")
+	var expected_v9_eat: Array[String] = [
+		"Mùi cũng ổn.",
+		"Nước dùng đậm ghê.",
+		"Mì mềm vừa.",
+		"Bài giải kia mai phải xem lại.",
+		"Anh kia chắc sắp về. Trông có vẻ mệt.",
+		"Còn vài miếng nữa thôi.",
+		"Chị ơi, tính giúp em chai này.",
+		"No quá.",
+		"22:17 rồi à...",
+		"Thu đồ về thôi.",
+		"Vở, bút, điện thoại… đủ rồi.",
+	]
+	for req_line: String in expected_v9_eat:
+		_chk(req_line in eat_seen_texts, "V9 eat played '%s'" % req_line)
+	_chk(not ("Ấm bụng rồi." in eat_seen_texts) and not ("Nóng thật. Để nguội chút." in eat_seen_texts) and not ("Em về trước nha chị." in eat_seen_texts), "V9 eat removed dropped v8 lines ('Ấm bụng rồi.', 'Nóng thật.', 'Em về trước')")
+	_chk(progress.has_completed(PrologueProgress.STORE_EATEN), "E2E Step 5b: Finished V9 eat + 22:17 (EATEN)")
 	_chk(player.movement_enabled and progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE), "E2E Step 6: Pack finished cleanly with free exploration (READY_TO_LEAVE)")
 	var timings: Dictionary = story.call("get_measured_timings")
 	var open_dur: float = float(timings.get("explore_sec", 0.0)) - float(timings.get("start_sec", 0.0))
 	var eat_dur: float = float(timings.get("eat_end_sec", 0.0)) - float(timings.get("eat_start_sec", 0.0))
 	var pack_wait: float = float(timings.get("ready_to_leave_sec", 0.0)) - float(timings.get("pack_start_sec", 0.0))
 	print("TIMINGS_MEASURED open=%.2fs eat=%.2fs pack=%.2fs" % [open_dur, eat_dur, pack_wait])
-	_chk(eat_dur >= 90.0 and eat_dur <= 110.0, "Auto-eat + 22:17 lasts 90-110s (got %.2fs)" % eat_dur)
+	_chk(eat_dur >= 30.0 and eat_dur <= 65.0, "V9 eat + 22:17 (with test wait at E1) stays well under old 105s budget (got %.2fs)" % eat_dur)
 	_chk(pack_wait > 1.0 and pack_wait < 8.5, "Pack + thought completes cleanly (pack=%.2fs)" % pack_wait)
 
 	# 7. Walk past counter & exit door -> auto thought "Thôi, về ngủ. Mai còn tiết sáng." -> minimalist ordinary store exit card
@@ -1468,4 +1507,82 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	_chk(end_sub == "22:17 · Hết bản demo cửa hàng", "E2E Step 7d: Ordinary 22:17 store demo end caption shown")
 
 	await _cleanup_node(main)
+	CheckpointManager.clear_checkpoint()
+
+
+func _test_v9_dev_tools_and_gate() -> void:
+	var dt := root.get_node_or_null("DevTools")
+	_chk(dt != null, "DevTools autoload is present")
+	if dt == null:
+		return
+	_chk(not bool(dt.call("is_dev_enabled")), "DevTools disabled cleanly by default in regular release mode")
+
+	var dp_script := load("res://scripts/dev/dev_panel.gd") as Script
+	var ov_script := load("res://scripts/dev/dev_debug_overlay.gd") as Script
+	_chk(dp_script != null and ov_script != null, "DevPanel and DevDebugOverlay scripts compile cleanly")
+
+	var test_dev_dir: String = ProjectSettings.globalize_path("user://test_dev_data")
+	dt.call("set_test_enabled", true, test_dev_dir)
+	_chk(bool(dt.call("is_dev_enabled")), "DevTools activates cleanly under dev test toggle")
+	var dp_inst: CanvasLayer = null
+	if dp_script != null:
+		dp_inst = dp_script.new() as CanvasLayer
+		root.add_child(dp_inst)
+		await _wait_sec(0.05)
+		_chk(is_instance_valid(dp_inst) and dp_inst.get_child_count() > 0, "DevPanel instantiates full UI cleanly without parse/runtime errors")
+
+	# 1. Timing override + persistence + reset
+	dt.call("set_timing", &"eat_start_hold", 0.50)
+	_chk(is_equal_approx(float(dt.call("get_timing", &"eat_start_hold", 1.0)), 0.50), "DevTools stores & returns edited timing beat")
+	dt.call("load_timing_preset")
+	_chk(is_equal_approx(float(dt.call("get_timing", &"eat_start_hold", 1.0)), 0.50), "DevTools timing preset persists cleanly to JSON")
+
+	# 2. Dialogue override + live apply on active DialogueBox + diff export + checkpoint jump
+	CheckpointManager.clear_checkpoint()
+	var gs := root.get_node("GameSettings")
+	gs.seen_epilepsy_warning = true
+	gs.set("seen_opening_intro", true)
+	gs.save_settings()
+	var main_scene := load("res://scenes/main/main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	root.add_child(main)
+	await _wait_sec(0.15)
+	main.get_node("MainMenu/RootControl/MenuPanel/Margin/LeftDock/Start").emit_signal("pressed")
+	await _wait_sec(0.15)
+
+	var story := main.get_node("SessionContainer").get_child(0)
+	var dlg := story.get_node("UI/RootControl/DialogueLayer/DialogueBox")
+	story.call("dev_jump_to", &"eat_2217")
+	await _wait_sec(0.10)
+	_chk(dlg.is_active(), "Checkpoint jump eat_2217 launches 22:17 dialogue cleanly")
+	dt.call("set_dialogue_override", &"eat_v9_08", "Minh", "No quá.", "No căng bụng rồi.", true)
+	await _wait_sec(0.05)
+	var txt_live: String = dlg.get_node("Margin/Lines/Text").text
+	_chk(txt_live == "No căng bụng rồi.", "Live dialogue override updates active DialogueBox immediately ('%s')" % txt_live)
+
+	dt.call("add_director_note", "Test note V9")
+	var md_path: String = str(dt.call("export_diff", "md"))
+	var txt_path: String = str(dt.call("export_diff", "txt"))
+	var md_body: String = FileAccess.get_file_as_string(md_path)
+	var txt_body: String = FileAccess.get_file_as_string(txt_path)
+	_chk(md_body.contains("eat_v9_08") and md_body.contains("No căng bụng rồi.") and md_body.contains("eat_start_hold"), "Exported .md diff includes dialogue override & timing override")
+	_chk(txt_body.contains("Test note V9") and txt_body.contains("0.50"), "Exported .txt diff includes director note & beat timing")
+
+	dt.call("clear_dialogue_override", &"eat_v9_08", true)
+	await _wait_sec(0.04)
+	_chk(dlg.get_node("Margin/Lines/Text").text == "No quá.", "Reverting dialogue override restores original text live")
+
+	dt.call("reset_all_timings")
+	dt.call("clear_all_dialogue_overrides")
+	dt.call("clear_director_notes")
+	if is_instance_valid(dp_inst):
+		dp_inst.queue_free()
+		await process_frame
+	await _cleanup_node(main)
+	dt.call("set_test_enabled", false, "")
+	# Clean temporary dev_data dir
+	for fn: String in ["timing_preset.json", "dialogue_overrides.json", "director_notes.json", "dev_diff_latest.md", "dev_diff_latest.txt"]:
+		var fp: String = test_dev_dir.path_join(fn)
+		if FileAccess.file_exists(fp):
+			DirAccess.remove_absolute(fp)
 	CheckpointManager.clear_checkpoint()

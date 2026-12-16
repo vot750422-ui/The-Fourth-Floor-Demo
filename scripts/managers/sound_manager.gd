@@ -60,6 +60,7 @@ const SFX_PATHS := {
 	&"type_staff": "res://assets/audio/sfx/sfx_type_staff.wav",
 	&"text_blip_breath": "res://assets/audio/sfx/sfx_text_blip_breath.wav",
 	&"stomach_rumble": "res://assets/audio/sfx/sfx_stomach_rumble.wav",
+	&"inhale": "res://assets/audio/sfx/sfx_inhale.wav",
 }
 
 const AMB_TARGET_DB := {
@@ -95,6 +96,14 @@ var _active_store_music_path: String = ""
 var _last_slurp_idx: int = -1
 var _exiting_store: bool = false
 var _amb_clock: float = 0.0
+var dev_ambience_offset_db: float = 0.0
+var dev_ambience_muted: bool = false
+var dev_speaker_offset_db: float = 0.0
+var dev_speaker_muted: bool = false
+var dev_sfx_offset_db: float = 0.0
+var dev_sfx_muted: bool = false
+var dev_type_offset_db: float = 0.0
+var dev_type_muted: bool = false
 
 
 func _ready() -> void:
@@ -165,7 +174,16 @@ func _ready() -> void:
 	_pen_player.name = "PenWritePlayer"
 	_pen_player.bus = &"SFX"
 	_pen_player.volume_db = -60.0
-	_pen_player.stream = load(SFX_PATHS[&"pen_write"]) as AudioStream
+	var pen_st: AudioStream = load(SFX_PATHS[&"pen_write"]) as AudioStream
+	if pen_st is AudioStreamWAV:
+		var pen_wav := pen_st as AudioStreamWAV
+		var p_bps: int = 2 if pen_wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+		var p_ch: int = 2 if pen_wav.stereo else 1
+		var p_samples: int = int(pen_wav.data.size() / maxi(1, p_bps * p_ch))
+		pen_wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		pen_wav.loop_begin = mini(4410, maxi(0, p_samples / 8))
+		pen_wav.loop_end = maxi(pen_wav.loop_begin + 4410, p_samples - 4410)
+	_pen_player.stream = pen_st
 	add_child(_pen_player)
 
 	for sfx_key: StringName in SFX_PATHS.keys():
@@ -247,7 +265,7 @@ func start_title_ambience() -> void:
 		_fade_player(_amb_players[key], -60.0, 0.6, false)
 	if is_instance_valid(_title_music_player) and not _title_music_player.playing:
 		_title_music_player.volume_db = -60.0
-	_fade_player(_title_music_player, TITLE_MUSIC_BASE_DB, 2.0, true)
+	_fade_player(_title_music_player, _apply_dev_speaker_db(TITLE_MUSIC_BASE_DB), 2.0, true)
 
 
 func fade_out_title_music(fade_sec: float = 1.6) -> void:
@@ -265,7 +283,7 @@ func start_opening_quiet_ambience(fade_sec: float = 1.4) -> void:
 		if is_instance_valid(p) and p.stream != null:
 			if not p.playing:
 				p.volume_db = -60.0
-			_fade_player(p, float(quiet_targets[key]), maxf(fade_sec, 0.2), true)
+			_fade_player(p, _apply_dev_amb_db(float(quiet_targets[key])), maxf(fade_sec, 0.2), true)
 
 
 func start_store_ambience(fade_sec: float = 0.9) -> void:
@@ -273,9 +291,9 @@ func start_store_ambience(fade_sec: float = 0.9) -> void:
 	_dialogue_duck_db = 0.0
 	_fade_player(_bgm_player, -60.0, 0.4, false)
 	_fade_player(_title_music_player, -60.0, 0.6, false)
-	_fade_player(_speaker_player, SPEAKER_BASE_DB, fade_sec, true)
+	_fade_player(_speaker_player, _apply_dev_speaker_db(SPEAKER_BASE_DB), fade_sec, true)
 	for key: StringName in _amb_players.keys():
-		_fade_player(_amb_players[key], float(AMB_TARGET_DB[key]), fade_sec, true)
+		_fade_player(_amb_players[key], _apply_dev_amb_db(float(AMB_TARGET_DB[key])), fade_sec, true)
 
 
 func update_store_listener_x(player_x: float, is_eating: bool = false, delta: float = 0.016) -> void:
@@ -296,27 +314,27 @@ func update_store_listener_x(player_x: float, is_eating: bool = false, delta: fl
 	var study_t: float = 1.0 - clampf(absf(player_x - 360.0) / 600.0, 0.0, 1.0)
 
 	var eat_duck: float = -3.5 if is_eating else 0.0
-	var spk_target: float = lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t) + _speaker_duck_db + _dialogue_duck_db
+	var spk_target: float = _apply_dev_speaker_db(lerpf(SPEAKER_BASE_DB - cooler_t * 1.0 + eat_duck, -28.5, exit_t) + _speaker_duck_db + _dialogue_duck_db)
 	_speaker_player.volume_db = lerpf(_speaker_player.volume_db, spk_target, 0.18)
 
 	var fridge_p: AudioStreamPlayer = _amb_players.get(&"fridge", null) as AudioStreamPlayer
 	if is_instance_valid(fridge_p) and fridge_p.playing:
-		var fr_target: float = lerpf(-25.0, -12.5, cooler_t) + breath_a
+		var fr_target: float = _apply_dev_amb_db(lerpf(-25.0, -12.5, cooler_t) + breath_a)
 		fridge_p.volume_db = lerpf(fridge_p.volume_db, fr_target, 0.18)
 
 	var fl_p: AudioStreamPlayer = _amb_players.get(&"fluorescent", null) as AudioStreamPlayer
 	if is_instance_valid(fl_p) and fl_p.playing:
-		var fl_target: float = lerpf(-22.5, -19.5, cooler_t) + breath_b * 0.6
+		var fl_target: float = _apply_dev_amb_db(lerpf(-22.5, -19.5, cooler_t) + breath_b * 0.6)
 		fl_p.volume_db = lerpf(fl_p.volume_db, fl_target, 0.18)
 
 	var ac_p: AudioStreamPlayer = _amb_players.get(&"ac", null) as AudioStreamPlayer
 	if is_instance_valid(ac_p) and ac_p.playing:
-		var ac_target: float = lerpf(-22.5, -19.0, study_t) + breath_c * 0.7
+		var ac_target: float = _apply_dev_amb_db(lerpf(-22.5, -19.0, study_t) + breath_c * 0.7)
 		ac_p.volume_db = lerpf(ac_p.volume_db, ac_target, 0.18)
 
 	var street_p: AudioStreamPlayer = _amb_players.get(&"street", null) as AudioStreamPlayer
 	if is_instance_valid(street_p) and street_p.playing:
-		var st_target: float = lerpf(-26.0, -13.5, exit_t) + breath_b * 0.5
+		var st_target: float = _apply_dev_amb_db(lerpf(-26.0, -13.5, exit_t) + breath_b * 0.5)
 		street_p.volume_db = lerpf(street_p.volume_db, st_target, 0.18)
 
 
@@ -384,23 +402,27 @@ func _fade_player(player: AudioStreamPlayer, target_db: float, dur: float, keep_
 
 
 func play_sfx(sfx_name: StringName, volume_db: float = -2.0, pitch: float = 1.0) -> void:
+	if dev_sfx_muted:
+		return
 	var st: AudioStream = _sfx_streams.get(sfx_name, null) as AudioStream
 	if st == null or _sfx_pool.is_empty():
 		return
 	var player: AudioStreamPlayer = _sfx_pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _sfx_pool.size()
 	player.stream = st
-	player.volume_db = volume_db
+	player.volume_db = _apply_dev_sfx_db(volume_db)
 	player.pitch_scale = pitch
 	player.play()
 
 
 func play_footstep(speed_ratio: float = 1.0) -> void:
+	if dev_sfx_muted:
+		return
 	if _footstep_randomizer != null and _footstep_randomizer.streams_count > 0 and not _sfx_pool.is_empty():
 		var player: AudioStreamPlayer = _sfx_pool[_pool_cursor]
 		_pool_cursor = (_pool_cursor + 1) % _sfx_pool.size()
 		player.stream = _footstep_randomizer
-		player.volume_db = -10.5
+		player.volume_db = _apply_dev_sfx_db(-10.5)
 		player.pitch_scale = clampf(0.95 + speed_ratio * 0.05, 0.88, 1.10)
 		player.play()
 		return
@@ -428,6 +450,8 @@ func play_slurp(bite_idx: int = -1) -> StringName:
 
 
 func play_type_blip(speaker_id: StringName) -> void:
+	if is_dev_type_muted():
+		return
 	var gs: Node = get_node_or_null("/root/GameSettings")
 	var vol_pct: float = 80.0
 	if gs != null:
@@ -465,7 +489,7 @@ func play_type_blip(speaker_id: StringName) -> void:
 	var st: AudioStream = _sfx_streams.get(&"text_blip_breath", null) as AudioStream
 	if st == null or _blip_pool.is_empty():
 		return
-	var vol_db: float = base_db + linear_to_db(maxf(vol_pct / 100.0, 0.01))
+	var vol_db: float = base_db + linear_to_db(maxf(vol_pct / 100.0, 0.01)) + get_dev_type_gain_db()
 	var bp: AudioStreamPlayer = _blip_pool[_blip_cursor % _blip_pool.size()]
 	_blip_cursor = (_blip_cursor + 1) % _blip_pool.size()
 	if is_instance_valid(bp):
@@ -507,7 +531,7 @@ func set_title_ambience_ducked(ducked: bool, fade_sec: float = 1.2) -> void:
 	if _exiting_store or not is_instance_valid(_title_music_player) or not _title_music_player.playing:
 		return
 	var dur: float = maxf(fade_sec, 0.1)
-	_fade_player(_title_music_player, TITLE_MUSIC_DUCKED_DB if ducked else TITLE_MUSIC_BASE_DB, dur, true)
+	_fade_player(_title_music_player, _apply_dev_speaker_db(TITLE_MUSIC_DUCKED_DB if ducked else TITLE_MUSIC_BASE_DB), dur, true)
 
 
 func set_dialogue_ducked(ducked: bool) -> void:
@@ -548,7 +572,7 @@ func start_water_pour() -> void:
 		_pour_player.play()
 	var tw: Tween = create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(_pour_player, "volume_db", -11.0, 0.10)
+	tw.tween_property(_pour_player, "volume_db", _apply_dev_sfx_db(-11.0), 0.10)
 	_tweens[_pour_player] = tw
 
 
@@ -589,7 +613,7 @@ func start_pen_write(target_db: float = -16.0, fade_in: float = 0.70) -> void:
 	_pen_player.play()
 	var tw: Tween = create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(_pen_player, "volume_db", target_db, maxf(fade_in, 0.05))
+	tw.tween_property(_pen_player, "volume_db", _apply_dev_sfx_db(target_db), maxf(fade_in, 0.05))
 	_tweens[_pen_player] = tw
 
 
@@ -663,6 +687,72 @@ func shutdown_streams() -> void:
 			bp.stream = null
 	_sfx_streams.clear()
 	_footstep_randomizer = null
+
+
+func set_dev_group_mix(group: StringName, offset_db: float, muted: bool) -> void:
+	match group:
+		&"ambience":
+			dev_ambience_offset_db = clampf(offset_db, -36.0, 12.0)
+			dev_ambience_muted = muted
+			for key: StringName in _amb_players.keys():
+				var p: AudioStreamPlayer = _amb_players[key] as AudioStreamPlayer
+				if is_instance_valid(p) and p.playing:
+					p.volume_db = _apply_dev_amb_db(float(AMB_TARGET_DB.get(key, -20.0)))
+		&"speaker":
+			dev_speaker_offset_db = clampf(offset_db, -36.0, 12.0)
+			dev_speaker_muted = muted
+			if is_instance_valid(_speaker_player) and _speaker_player.playing:
+				_speaker_player.volume_db = _apply_dev_speaker_db(SPEAKER_BASE_DB + _speaker_duck_db + _dialogue_duck_db)
+			if is_instance_valid(_title_music_player) and _title_music_player.playing:
+				_title_music_player.volume_db = _apply_dev_speaker_db(TITLE_MUSIC_BASE_DB)
+			if is_instance_valid(_bgm_player) and _bgm_player.playing:
+				_bgm_player.volume_db = _apply_dev_speaker_db(SPEAKER_BASE_DB)
+		&"sfx":
+			dev_sfx_offset_db = clampf(offset_db, -36.0, 12.0)
+			dev_sfx_muted = muted
+			if is_instance_valid(_pen_player) and _pen_player.playing:
+				_pen_player.volume_db = _apply_dev_sfx_db(-18.0)
+			if is_instance_valid(_pour_player) and _pour_player.playing:
+				_pour_player.volume_db = _apply_dev_sfx_db(-11.0)
+		&"type":
+			dev_type_offset_db = clampf(offset_db, -36.0, 12.0)
+			dev_type_muted = muted
+
+
+func reset_dev_mix() -> void:
+	set_dev_group_mix(&"ambience", 0.0, false)
+	set_dev_group_mix(&"speaker", 0.0, false)
+	set_dev_group_mix(&"sfx", 0.0, false)
+	set_dev_group_mix(&"type", 0.0, false)
+
+
+func get_dev_mix_snapshot() -> Dictionary:
+	return {
+		"ambience_db": dev_ambience_offset_db, "ambience_muted": dev_ambience_muted,
+		"speaker_db": dev_speaker_offset_db, "speaker_muted": dev_speaker_muted,
+		"sfx_db": dev_sfx_offset_db, "sfx_muted": dev_sfx_muted,
+		"type_db": dev_type_offset_db, "type_muted": dev_type_muted,
+	}
+
+
+func get_dev_type_gain_db() -> float:
+	return -80.0 if dev_type_muted else dev_type_offset_db
+
+
+func is_dev_type_muted() -> bool:
+	return dev_type_muted
+
+
+func _apply_dev_amb_db(base_db: float) -> float:
+	return -80.0 if dev_ambience_muted else clampf(base_db + dev_ambience_offset_db, -80.0, 0.0)
+
+
+func _apply_dev_speaker_db(base_db: float) -> float:
+	return -80.0 if dev_speaker_muted else clampf(base_db + dev_speaker_offset_db, -80.0, 0.0)
+
+
+func _apply_dev_sfx_db(base_db: float) -> float:
+	return -80.0 if dev_sfx_muted else clampf(base_db + dev_sfx_offset_db, -80.0, 0.0)
 
 
 func _exit_tree() -> void:

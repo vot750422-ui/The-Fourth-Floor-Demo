@@ -349,7 +349,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.90, 0.94, 0.98, 1)
 theme_override_fonts/font = ExtResource("7_sans_reg")
 theme_override_font_sizes/font_size = 10
-text = "Trò chơi có ánh sáng đèn huỳnh quang ban đêm.\nBạn có thể bật chế độ Giảm chớp sáng ngay bên dưới hoặc trong Cài đặt."
+text = "Trò chơi có ánh sáng đèn huỳnh quang ban đêm.\nBạn có thể bật Giảm chớp sáng bên dưới hoặc trong Cài đặt."
 horizontal_alignment = 1
 autowrap_mode = 3
 

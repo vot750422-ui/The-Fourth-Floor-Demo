@@ -30,7 +30,6 @@ const POS_COOLER_2: Vector2 = Vector2(305.33334, 28.666666)    # 960p: (458, 43)
 var receipt_printed: bool = false
 var crossing_car_done: bool = false
 var phantom_door_done: bool = false
-var staff_repeat_dialogue: DialogueSequence
 var _freshfood_tween: Tween
 var _cooler_tween: Tween
 var _freshfood_stage: int = 0
@@ -38,7 +37,7 @@ var _cooler_stage: int = 0
 
 
 func _init() -> void:
-	_build_staff_repeat_dialogue()
+	pass
 
 
 func reset() -> void:
@@ -59,18 +58,12 @@ func cancel_departures() -> void:
 	_cooler_tween = null
 
 
-func _build_staff_repeat_dialogue() -> void:
-	var line := DialogueLine.new()
-	line.line_id = &"store_checkout_repeat"
-	line.speaker = "Nhân viên"
-	line.speaker_id = &"staff"
-	line.text = "Đũa với giấy ăn chị để ngay hũ cạnh quầy nhé."
-	line.line_type = DialogueLine.LineType.SPOKEN
-	line.silent_typewriter = true
-	var seq := DialogueSequence.new()
-	seq.dialogue_id = &"store_checkout_repeat"
-	seq.lines = Array([line], TYPE_OBJECT, &"Resource", DialogueLine)
-	staff_repeat_dialogue = seq
+func get_freshfood_stage() -> int:
+	return _freshfood_stage
+
+
+func get_cooler_stage() -> int:
+	return _cooler_stage
 
 
 func check_crossing_beats(
@@ -127,7 +120,7 @@ func step_freshfood_to_pos2(store_area: Node2D, pov: PovController) -> void:
 	_freshfood_tween.tween_property(spr, "modulate:a", 1.0, CROSSFADE_HALF_SEC)
 
 
-func depart_freshfood(store_area: Node2D, pov: PovController) -> void:
+func depart_freshfood(store_area: Node2D, pov: PovController, fade_sec: float = DEPART_FADE_SEC) -> void:
 	if _freshfood_stage >= 3 or not is_instance_valid(store_area) or pov == null:
 		return
 	var spr: Sprite2D = pov.get_customer_sprite(&"freshfood")
@@ -139,10 +132,11 @@ func depart_freshfood(store_area: Node2D, pov: PovController) -> void:
 		pov.set_customer_pose(&"freshfood", TEX_FRESHFOOD_POS2, POS_FRESHFOOD_2, 3)
 		spr.modulate.a = 1.0
 	_freshfood_stage = 3
+	var dur: float = maxf(fade_sec, 0.05)
 	_play_door_exit_sfx(store_area, -18.0)
-	_fade_world_customer(store_area, "Furnishings/NpcFreshFoodCustomer", DEPART_FADE_SEC)
+	_fade_world_customer(store_area, "Furnishings/NpcFreshFoodCustomer", dur)
 	_freshfood_tween = store_area.create_tween()
-	_freshfood_tween.tween_property(spr, "modulate:a", 0.0, DEPART_FADE_SEC)
+	_freshfood_tween.tween_property(spr, "modulate:a", 0.0, dur)
 	_freshfood_tween.tween_callback(spr.hide)
 
 
@@ -168,7 +162,7 @@ func step_cooler_to_pos2(store_area: Node2D, pov: PovController) -> void:
 	_cooler_tween.tween_property(spr, "modulate:a", 1.0, CROSSFADE_HALF_SEC)
 
 
-func depart_cooler(store_area: Node2D, pov: PovController) -> void:
+func depart_cooler(store_area: Node2D, pov: PovController, fade_sec: float = DEPART_FADE_SEC, play_door_sfx: bool = true) -> void:
 	if _cooler_stage >= 3 or not is_instance_valid(store_area) or pov == null:
 		return
 	var spr: Sprite2D = pov.get_customer_sprite(&"cooler")
@@ -180,10 +174,12 @@ func depart_cooler(store_area: Node2D, pov: PovController) -> void:
 		pov.set_customer_pose(&"cooler", TEX_COOLER_POS2, POS_COOLER_2, 3)
 		spr.modulate.a = 1.0
 	_cooler_stage = 3
-	_play_door_exit_sfx(store_area, -16.5)
-	_fade_world_customer(store_area, "Furnishings/NpcCoolerCustomer", DEPART_FADE_SEC)
+	var dur: float = maxf(fade_sec, 0.05)
+	if play_door_sfx:
+		_play_door_exit_sfx(store_area, -16.5)
+	_fade_world_customer(store_area, "Furnishings/NpcCoolerCustomer", dur)
 	_cooler_tween = store_area.create_tween()
-	_cooler_tween.tween_property(spr, "modulate:a", 0.0, DEPART_FADE_SEC)
+	_cooler_tween.tween_property(spr, "modulate:a", 0.0, dur)
 	_cooler_tween.tween_callback(spr.hide)
 
 

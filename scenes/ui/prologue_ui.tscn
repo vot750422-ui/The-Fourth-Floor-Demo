@@ -76,7 +76,7 @@ offset_bottom = 36.0
 mouse_filter = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 11
-text = "Điện thoại"
+text = ""
 
 [node name="ObjectivePanel" type="PanelContainer" parent="RootControl"]
 visible = false
@@ -92,7 +92,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.91, 0.96, 0.99, 0.96)
 theme_override_fonts/font = ExtResource("6_sans")
 theme_override_font_sizes/font_size = 10
-text = "Mua 1 ly mì"
+text = "Mua một ly mì"
 
 [node name="ThoughtBark" parent="RootControl" instance=ExtResource("3_bark")]
 visible = false
@@ -322,7 +322,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.72, 0.78, 0.88)
 theme_override_fonts/font = ExtResource("4_mono")
 theme_override_font_sizes/font_size = 10
-text = "Chưa có dòng thoại nào trong phiên này."
+text = "Chưa có thoại trong phiên này."
 
 [node name="BacklogText" type="Label" parent="BacklogLayer/BacklogOverlay/Center/BacklogPanel/Margin/Col/BacklogScroll/Entries"]
 visible = false

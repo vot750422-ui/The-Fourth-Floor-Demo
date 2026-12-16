@@ -57,6 +57,20 @@ func bind(pov_root: Control, ui_layer: PrologueUI) -> void:
 		_freshfood_default_tex = _npc_freshfood.texture
 	_flicker = pov_root.get_node("CoolerFlicker")
 	_eat_hint = pov_root.get_node("EatBiteHint")
+	if is_instance_valid(_eat_hint):
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.03, 0.05, 0.09, 0.88)
+		sb.border_width_left = 1
+		sb.border_width_top = 1
+		sb.border_width_right = 1
+		sb.border_width_bottom = 1
+		sb.border_color = Color(0.42, 0.84, 0.96, 0.92)
+		sb.set_corner_radius_all(2)
+		sb.content_margin_left = 7.0
+		sb.content_margin_right = 7.0
+		sb.content_margin_top = 2.0
+		sb.content_margin_bottom = 2.0
+		_eat_hint.add_theme_stylebox_override("normal", sb)
 	_init_steam_wisps()
 
 
@@ -170,6 +184,7 @@ func get_eat_anim_timer() -> float:
 
 func set_bite_hint_visible(vis: bool) -> void:
 	if is_instance_valid(_eat_hint):
+		_eat_hint.text = "[E]" if vis else ""
 		_eat_hint.visible = vis
 
 
@@ -232,6 +247,8 @@ func process_ambient(pose_elapsed: float, study_writing: bool) -> void:
 		if not red_f and cycle > 4.35 and cycle < 4.48:
 			flicker_alpha = 0.075
 		_flicker.color.a = flicker_alpha
+	if is_instance_valid(_eat_hint) and _eat_hint.visible:
+		_eat_hint.modulate.a = 0.78 + 0.22 * (0.5 + 0.5 * sin(pose_elapsed * 4.2))
 	if is_instance_valid(_steam_overlay):
 		_steam_overlay.visible = (mode == &"eat" and steam_strength > 0.01)
 		if _steam_overlay.visible:
@@ -249,12 +266,17 @@ func step_eat_bite(delta: float) -> bool:
 	## Advances bite animation frames; returns true when bite completes.
 	if not _eat_anim_playing:
 		return false
+	var target_dur: float = EAT_BITE_DURATION
+	var dt_node: Node = null if not is_instance_valid(_root) else _root.get_node_or_null("/root/DevTools")
+	if dt_node != null and dt_node.has_method("get_timing"):
+		target_dur = maxf(0.20, float(dt_node.call("get_timing", &"eat_bite_dur", EAT_BITE_DURATION)))
+	var dur_scale: float = target_dur / EAT_BITE_DURATION
 	_eat_anim_timer += delta
-	var eat_t: float = minf(_eat_anim_timer, EAT_BITE_DURATION)
+	var eat_t: float = minf(_eat_anim_timer, target_dur)
 	var acc: float = 0.0
 	var frame_idx: int = 0
 	for idx: int in range(EAT_FRAME_DURATIONS.size()):
-		acc += EAT_FRAME_DURATIONS[idx]
+		acc += EAT_FRAME_DURATIONS[idx] * dur_scale
 		if eat_t < acc:
 			frame_idx = idx
 			break
@@ -262,11 +284,13 @@ func step_eat_bite(delta: float) -> bool:
 		_eat_hands.frame = frame_idx
 	if is_instance_valid(_chicken_overlay) and _chicken_overlay.visible:
 		_chicken_overlay.frame = frame_idx
-	if _eat_anim_timer >= EAT_BITE_DURATION:
+	if _eat_anim_timer >= target_dur:
 		_eat_anim_playing = false
 		_eat_anim_timer = 0.0
 		if is_instance_valid(_eat_hands):
 			_eat_hands.frame = 0
+		if is_instance_valid(_chicken_overlay):
+			_chicken_overlay.frame = 0
 		return true
 	return false
 

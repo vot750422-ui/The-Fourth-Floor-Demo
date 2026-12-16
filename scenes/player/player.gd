@@ -27,13 +27,15 @@ var _turn_pause: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
+	var dt_node: Node = get_node_or_null("/root/DevTools")
+	var dev_blocked: bool = dt_node != null and (bool(dt_node.call("is_frozen")) or bool(dt_node.call("is_capturing_keyboard")))
 	_apply_planar_collision()
 	if not planar_movement_enabled:
 		if not is_on_floor():
 			velocity += get_gravity() * delta
 
 		var direction: float = 0.0
-		if movement_enabled:
+		if movement_enabled and not dev_blocked:
 			direction = Input.get_axis("move_left", "move_right")
 
 		velocity.x = move_toward(velocity.x, direction * move_speed, (ACCEL_RATE if not is_zero_approx(direction) else DECEL_RATE) * delta)
@@ -51,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		# 2D Planar 4-directional movement with smooth accel/decel and turn-before-move beat
 		var input_vec := Vector2.ZERO
-		if movement_enabled:
+		if movement_enabled and not dev_blocked:
 			var h := Input.get_axis("move_left", "move_right")
 			var v := Input.get_axis("move_up", "move_down")
 			input_vec = Vector2(h, v)

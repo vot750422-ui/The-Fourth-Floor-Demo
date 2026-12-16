@@ -76,6 +76,7 @@ Pack C — OpenGameArt "100 CC0 SFX"
 - sfx/sfx_water_drip.wav      | Unused in store demo (reserved CC0) | CC0 1.0
 - sfx/sfx_fluorescent_pop.wav | Title elevator flicker electrical buzz (used softly on title) | Team The Fourth Floor | CC0 1.0
 - sfx/sfx_elevator_ding.wav   | Unused in store demo (reserved CC0) | CC0 1.0
+- sfx/sfx_inhale.wav          | Soft 0.900s cup-noodle aroma inhale (44.1 kHz 16-bit mono WAV, peak -9.00 dBFS) | Team The Fourth Floor | CC0 1.0
 
 -------------------------------------------------------------------------------
 5. VERIFIED FIELD & FOLEY RECORDINGS (SOUND V5)

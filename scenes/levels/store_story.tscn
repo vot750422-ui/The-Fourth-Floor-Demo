@@ -2,7 +2,6 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/store_graybox.tscn" id="1_base"]
 [ext_resource type="Script" uid="uid://jfv5y7hqsp8a" path="res://scenes/levels/store_story.gd" id="2_story"]
-[ext_resource type="Resource" uid="uid://b1pvcsurt06tu" path="res://data/dialogues/store_study.tres" id="3_study"]
 [ext_resource type="Resource" uid="uid://64hsr7x2i8c6" path="res://data/dialogues/store_hunger.tres" id="4_hunger"]
 [ext_resource type="Resource" uid="uid://dl0a7geceuky1" path="res://data/dialogues/store_checkout.tres" id="5_checkout"]
 [ext_resource type="Resource" uid="uid://bspjh7pgy8a57" path="res://data/dialogues/store_departure.tres" id="6_departure"]
@@ -71,7 +70,6 @@ shadow_offset = Vector2(0, 2)
 script = ExtResource("2_story")
 opening_narration_dialogue = ExtResource("8_open_narr")
 study_writing_dialogue = ExtResource("9_study_writing")
-study_dialogue = ExtResource("3_study")
 study_pov_dialogue = ExtResource("7_study_pov")
 hunger_dialogue = ExtResource("4_hunger")
 checkout_dialogue = ExtResource("5_checkout")
@@ -141,10 +139,10 @@ horizontal_alignment = 1
 visible = false
 
 [node name="Title" parent="TestOverlay" index="1"]
-text = "P7.3 / CỬA HÀNG · OPENING CINEMATIC BLOCKOUT"
+text = ""
 
 [node name="Controls" parent="TestOverlay" index="2"]
-text = "A/D hoặc ←/→: đi   |   E: tương tác   |   E/Enter: đọc thoại   |   Esc: menu"
+text = ""
 
 [node name="FeedbackPanel" parent="TestOverlay" index="3"]
 anchors_preset = 12
@@ -210,13 +208,7 @@ offset_right = 330.0
 offset_bottom = 166.0
 theme_override_colors/font_color = Color(0.23, 0.31, 0.38, 1)
 theme_override_font_sizes/font_size = 12
-text = "BÀI TẬP
-
-1. Chứng minh...
-__________________
-__________________
-
-2. Tìm điều kiện..."
+text = ""
 
 [node name="DrinkCan" type="ColorRect" parent="PovLayer/RootControl" index="2" unique_id=1801587748]
 visible = false
@@ -404,7 +396,7 @@ offset_right = 160.0
 offset_bottom = 34.0
 theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 12
-text = "POV · MẶT BÀN"
+text = ""
 
 [node name="EatBiteHint" type="Label" parent="PovLayer/RootControl" unique_id=1981144123]
 visible = false
@@ -424,7 +416,7 @@ theme_override_colors/font_color = Color(0.9, 0.96, 1, 0.92)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.92)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 11
-text = "[E] Gắp mì"
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -633,7 +625,7 @@ text = "Minh"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.97, 0.99, 1)
 theme_override_font_sizes/font_size = 11
-text = "Mình nên ăn mì nào đây nhỉ?"
+text = "Chọn vị nào giờ?"
 
 [node name="PourHudPanel" type="PanelContainer" parent="InteractionHudLayer" index="1" unique_id=195501210]
 visible = false
@@ -690,7 +682,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_picker")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.58, 0.95, 0.78, 1)
 theme_override_font_sizes/font_size = 11
-text = "POS · Đang quét mã..."
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
