@@ -195,12 +195,21 @@ func set_objective_visible(vis: bool) -> void:
 			_objective_panel.reset_size()
 
 
-func update_objective_text(noodle_state: int, ready_to_leave: bool) -> void:
+func update_objective_text(
+		noodle_state: int,
+		ready_to_leave: bool,
+		trash_taken: bool = false,
+		trash_disposed: bool = false
+) -> void:
 	if not is_instance_valid(_objective_label):
 		return
 	var next_txt: String = "Mua một ly mì"
-	if ready_to_leave:
+	if ready_to_leave and trash_disposed:
 		next_txt = "Ra khỏi cửa hàng"
+	elif ready_to_leave and trash_taken:
+		next_txt = "Bỏ rác vào thùng"
+	elif ready_to_leave:
+		next_txt = "Dọn ly mì & lon nước"
 	elif noodle_state >= PrologueProgress.NoodleState.EATEN:
 		next_txt = "Thu đồ rồi về"
 	elif noodle_state == PrologueProgress.NoodleState.PREPARED:

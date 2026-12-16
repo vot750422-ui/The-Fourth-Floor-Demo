@@ -8,7 +8,7 @@ script = ExtResource("2_line")
 line_id = &"store_checkout_01"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Cho em tính ly này ạ."
+text = "Cho em tính tiền nha."
 pause_before = 0.15
 hold_extra = 0.1
 
@@ -26,7 +26,7 @@ script = ExtResource("2_line")
 line_id = &"store_checkout_03"
 speaker = "Minh"
 speaker_id = &"minh"
-text = "Dạ, em cảm ơn."
+text = "Em cảm ơn."
 pause_before = 0.2
 hold_extra = 0.2
 

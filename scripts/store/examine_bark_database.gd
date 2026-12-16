@@ -150,7 +150,7 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 					"id": "examine_wc_pre",
 					"min_state": none, "max_state": PrologueProgress.NoodleState.PREPARED, "visit": 0,
 					"lines": [
-						"Cửa khóa rồi. Chắc đang lau dọn.",
+						"Mình không muốn đi vệ sinh.",
 						"Trong đó tối om.",
 					],
 				},
@@ -186,7 +186,7 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"id": "examine_snack",
 					"min_state": none, "max_state": ate, "visit": 0,
-					"lines": ["Mấy gói snack bị xô lệch."],
+					"lines": ["Mình không cần nước tăng lực."],
 				},
 			]
 		&"store_examine_cooler":
@@ -212,7 +212,7 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"id": "examine_drink",
 					"min_state": none, "max_state": ate, "visit": 0,
-					"lines": ["Mình không cần nước tăng lực."],
+					"lines": ["Ở đây có đủ loại cơm hộp và kimbap. Có cả snack nữa."],
 				},
 			]
 		&"store_examine_freshfood":
@@ -235,7 +235,7 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 					"min_state": none, "max_state": PrologueProgress.NoodleState.PREPARED, "visit": 0,
 					"lines": [
 						"Kính tủ hấp mờ hết rồi.",
-						"Bánh bao còn nóng chắc.",
+						"Bánh bao còn nóng.",
 					],
 				},
 			]

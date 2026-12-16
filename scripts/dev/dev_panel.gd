@@ -16,7 +16,8 @@ const CHECKPOINTS: Array[Dictionary] = [
 	{"id": &"eat_wait_e2", "label": "Ăn — Chờ [E] #2"},
 	{"id": &"eat_wait_e3", "label": "Ăn — Chờ [E] #3"},
 	{"id": &"eat_2217", "label": "Ăn — 22:17"},
-	{"id": &"pack", "label": "Thu đồ / Rời tiệm"},
+	{"id": &"pack", "label": "Thu đồ (Bàn)"},
+	{"id": &"trash_done", "label": "Bỏ rác xong"},
 ]
 
 var _view_mode: PanelViewMode = PanelViewMode.BADGE
@@ -109,10 +110,22 @@ func is_text_input_focused() -> bool:
 	return _main_panel.is_ancestor_of(fo) and (fo is TextEdit or fo is LineEdit)
 
 
+func _release_text_focus() -> void:
+	if not is_text_input_focused():
+		return
+	var fo: Control = get_viewport().gui_get_focus_owner()
+	if is_instance_valid(fo):
+		fo.release_focus()
+
+
 func _input(event: InputEvent) -> void:
 	var dt: Node = _dt()
 	if dt == null or not bool(dt.call("is_dev_enabled")):
 		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and is_text_input_focused():
+		var fo_m: Control = get_viewport().gui_get_focus_owner()
+		if is_instance_valid(fo_m) and not fo_m.get_global_rect().has_point(get_viewport().get_mouse_position()):
+			fo_m.release_focus()
 	if _dragging_panel != null and is_instance_valid(_dragging_panel):
 		if event is InputEventMouseMotion:
 			get_viewport().set_input_as_handled()
@@ -122,7 +135,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_dragging_panel = null
 			return
-	if event is InputEventKey and event.pressed and not event.echo():
+	if event is InputEventKey and event.pressed and not event.is_echo():
 		var ke := event as InputEventKey
 		var in_text: bool = is_text_input_focused()
 		if ke.keycode == KEY_F1 or (ke.keycode == KEY_QUOTELEFT and not in_text):
@@ -225,6 +238,8 @@ func _toggle_open_close() -> void:
 
 func _apply_view_mode(vm: PanelViewMode) -> void:
 	_view_mode = vm
+	if vm != PanelViewMode.EXPANDED:
+		_release_text_focus()
 	_badge_btn.visible = (vm == PanelViewMode.BADGE)
 	_compact_panel.visible = (vm == PanelViewMode.COMPACT_BAR)
 	_main_panel.visible = (vm == PanelViewMode.EXPANDED)
@@ -434,6 +449,7 @@ func _build_ui() -> void:
 	)
 	_quick_hold_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var qprev := _mk_btn("◀ Trước", func() -> void:
+		_release_text_focus()
 		var dt_qp: Node = _dt()
 		if dt_qp != null:
 			var ok_qp: bool = bool(dt_qp.call("rewind_dialogue"))
@@ -441,6 +457,7 @@ func _build_ui() -> void:
 	)
 	qprev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var qnext := _mk_btn("Tiếp ▶", func() -> void:
+		_release_text_focus()
 		var dt_qn: Node = _dt()
 		if dt_qn != null:
 			dt_qn.call("advance_held_dialogue")
@@ -496,6 +513,7 @@ func _build_ui() -> void:
 
 
 func _select_tab(idx: int) -> void:
+	_release_text_focus()
 	_active_tab = idx
 	for i: int in range(_tab_bodies.size()):
 		_tab_bodies[i].visible = (i == idx)
@@ -573,17 +591,20 @@ func _build_tab_dialogue() -> Control:
 	row.add_theme_constant_override("separation", 3)
 	row.add_child(_mk_btn("Áp dụng", _on_apply_dialogue_pressed))
 	row.add_child(_mk_btn("◀ Trước", func() -> void:
+		_release_text_focus()
 		var dt_dp: Node = _dt()
 		if dt_dp != null:
 			var ok_dp: bool = bool(dt_dp.call("rewind_dialogue"))
 			_flash_status("◀ Lùi câu trước" if ok_dp else "Đã ở câu đầu / không có câu trước")
 	))
 	row.add_child(_mk_btn("Tiếp ▶", func() -> void:
+		_release_text_focus()
 		var dt: Node = _dt()
 		if dt != null:
 			dt.call("advance_held_dialogue")
 	))
 	row.add_child(_mk_btn("Lặp (F8)", func() -> void:
+		_release_text_focus()
 		var dt: Node = _dt()
 		if dt != null:
 			dt.call("replay_active_line")
@@ -695,11 +716,13 @@ func _build_tab_jump() -> Control:
 	var ctrl_row := HBoxContainer.new()
 	ctrl_row.add_theme_constant_override("separation", 3)
 	ctrl_row.add_child(_mk_btn("Skip Beat (F6)", func() -> void:
+		_release_text_focus()
 		var dt: Node = _dt()
 		if dt != null:
 			dt.call("skip_current_beat")
 	))
 	ctrl_row.add_child(_mk_btn("Gắp mì [E]", func() -> void:
+		_release_text_focus()
 		var dt: Node = _dt()
 		if dt != null:
 			dt.call("trigger_eat_bite")
@@ -997,6 +1020,7 @@ func _on_apply_choice_pressed(which: String) -> void:
 		new_txt,
 		true
 	)
+	_release_text_focus()
 	_flash_status("Đã lưu lựa chọn %s: %s" % [which.to_upper(), cid])
 
 
@@ -1031,6 +1055,7 @@ func _on_apply_dialogue_pressed() -> void:
 		_flash_status("Đã áp & lưu thoại: " + lid)
 	elif not applied_any:
 		_flash_status("Không có dòng thoại nào đang chạy để sửa")
+	_release_text_focus()
 
 
 func _on_revert_dialogue_pressed() -> void:
@@ -1040,10 +1065,12 @@ func _on_revert_dialogue_pressed() -> void:
 	var info: Dictionary = dt.call("get_current_line_info") as Dictionary
 	var lid: String = str(info.get("line_id", ""))
 	if lid.is_empty():
+		_release_text_focus()
 		return
 	_editing_dirty = false
 	dt.call("clear_dialogue_override", StringName(lid), true)
 	_dlg_edit.text = str(info.get("original", ""))
+	_release_text_focus()
 	_flash_status("Đã hoàn tác câu gốc: " + lid)
 
 
@@ -1053,9 +1080,11 @@ func _on_add_note_pressed() -> void:
 		return
 	var txt: String = _dlg_note_edit.text.strip_edges()
 	if txt.is_empty():
+		_release_text_focus()
 		return
 	dt.call("add_director_note", txt)
 	_dlg_note_edit.clear()
+	_release_text_focus()
 	_flash_status("Đã lưu ghi chú đạo diễn")
 
 
@@ -1199,7 +1228,7 @@ func _update_telemetry() -> void:
 			str(tel.get("clock", "-")), str(tel.get("line_id", "-"))
 		])
 		lines.append("Minh: %s" % str(tel.get("player", "-")))
-		lines.append("POV Index -> Anh balo: stage=%d | Cô gái: stage=%d" % [
+		lines.append("POV Index -> Anh trai đeo balo: stage=%d | Cô gái tóc nâu: stage=%d" % [
 			int(tel.get("pov_ff_idx", -1)), int(tel.get("pov_cl_idx", -1))
 		])
 		var npcs: Variant = tel.get("npcs", [])

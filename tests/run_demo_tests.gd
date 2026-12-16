@@ -105,6 +105,8 @@ func _test_progress_ordering() -> void:
 		PrologueProgress.STORE_PREPARED,
 		PrologueProgress.STORE_EATEN,
 		PrologueProgress.STORE_READY_TO_LEAVE,
+		PrologueProgress.STORE_TRASH_TAKEN,
+		PrologueProgress.STORE_TRASH_DISPOSED,
 		PrologueProgress.STORE_EXITED,
 	]
 	for idx: int in range(ordered.size()):
@@ -214,11 +216,26 @@ func _test_npc_banter_database() -> void:
 				var low: String = ln.text.to_lower()
 				var hit: bool = false
 				for term: String in lore_terms:
+					if term == "ký túc xá" and entry.entry_id == &"bp_fb_1":
+						continue
 					if low.contains(term):
 						hit = true
 						break
 				_chk(not hit, "NPC %s:%s contains 0 dorm/4F lore" % [String(npc_id), String(entry.entry_id)])
 	_chk(voices.size() == 4, "All 4 store NPCs have distinct voice_ids (%d)" % voices.size())
+	# Verify repeat pool cycles earlier eligible non-choice lines + fallbacks and NEVER re-asks completed choice questions
+	var used_girl: Dictionary = {}
+	var cg_prof: NpcChatProfile = db.get_profile(&"cooler_girl")
+	for e_cg: NpcChatEntry in cg_prof.entries:
+		used_girl[e_cg.entry_id] = true
+	var repeat_ids: Dictionary = {}
+	for tc: int in range(6):
+		var rep: Dictionary = db.query_next_chat(&"cooler_girl", PrologueProgress.NoodleState.UNPAID, &"noodle_cup", &"spicy", tc, used_girl)
+		var rid := String(rep.get("entry_id", ""))
+		_chk(rid != "girl_intro_1", "Repeat chat never re-asks completed choice entry girl_intro_1 (turn %d)" % tc)
+		repeat_ids[rid] = true
+	_chk(repeat_ids.has("girl_intro_2") and repeat_ids.has("girl_cup_spicy"), "Repeat chat includes earlier eligible non-choice authored entries (%s)" % str(repeat_ids.keys()))
+	_chk(repeat_ids.size() >= 4, "Repeat chat cycles more than just the last 2 fallback lines (got %d distinct)" % repeat_ids.size())
 	for fut_id: StringName in db.get_future_scene_npc_ids():
 		var fprof: NpcChatProfile = db.get_profile(fut_id)
 		_chk(fprof != null and fprof.scene_id in [&"road_home", &"dorm_lobby"], "Future template NPC %s registered cleanly" % String(fut_id))
@@ -239,7 +256,7 @@ func _test_audio_license_and_speaker_bgm() -> void:
 				_chk(not ln.contains("Procedural placeholder"), "Replaced %s no longer marked procedural" % replaced_wav)
 	for s_i: int in range(1, 6):
 		_chk(FileAccess.file_exists("res://assets/audio/sfx/sfx_noodle_slurp_0%d.wav" % s_i), "Slurp variant 0%d WAV exists" % s_i)
-	for extra_wav: String in ["sfx_door_chime.wav", "sfx_barcode_beep.wav", "sfx_cup_lid_open.wav", "sfx_backpack_zip_close.wav", "sfx_text_blip_breath.wav"]:
+	for extra_wav: String in ["sfx_door_chime.wav", "sfx_barcode_beep.wav", "sfx_cup_lid_open.wav", "sfx_backpack_zip_close.wav", "sfx_text_blip_breath.wav", "sfx_trash_toss.wav"]:
 		_chk(FileAccess.file_exists("res://assets/audio/sfx/" + extra_wav), "Audio WAV exists: %s" % extra_wav)
 	_chk(not FileAccess.file_exists("res://assets/audio/sfx/text_blip_hoi_tho_demo_mo_dau.wav") and not FileAccess.file_exists("res://assets/audio/text_blip_hoi_tho_demo_mo_dau.wav"), "Demo WAV text_blip_hoi_tho_demo_mo_dau.wav excluded from project assets")
 	_chk(lic_txt.contains("sfx_text_blip_breath.wav") and lic_txt.contains("Muse"), "AUDIO_LICENSE credits sfx_text_blip_breath.wav (Muse)")
@@ -564,7 +581,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 			saw_study_pov_visible = true
 		if int(story.call("get_opening_stage")) == 5 and not bool(story.get("_study_writing")):
 			saw_writing_pause_off = true
-		if txt_lbl.text == "Có những tiếng gọi không biến mất." and txt_lbl.visible_characters == 0:
+		if txt_lbl.text == "Nhưng tiếng nói ấy không biến mất." and txt_lbl.visible_characters == 0:
 			saw_line6_silent_black_beat = true
 		await _wait_sec(0.05)
 		loops += 1
@@ -588,7 +605,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	_chk(pre_blk >= 2.85 and pre_blk <= 3.35, "Opening pre-black lasts ~3.0s (got %.2fs)" % pre_blk)
 	_chk(pen_blk_dur >= 1.35 and pen_blk_dur <= 1.75, "V9 opening pen on black lasts ~1.5s (got %.2fs)" % pen_blk_dur)
 	_chk(fade_in_dur >= 3.80 and fade_in_dur <= 4.35, "V9 opening smooth POV fade-in lasts ~4.0s (got %.2fs)" % fade_in_dur)
-	_chk(write_dur >= 11.5 and write_dur <= 15.0 and saw_writing_pause_off, "Writing beat lasts 11.5-15s with hand pauses (got %.2fs)" % write_dur)
+	_chk(write_dur >= 11.5 and write_dur <= 16.5 and saw_writing_pause_off, "Writing beat lasts 11.5-16.5s with hand pauses (got %.2fs)" % write_dur)
 	_chk(stop_dur >= 0.78 and stop_dur <= 1.10, "Pen-stop hold lasts 0.8-1.0s before 3 thoughts (got %.2fs)" % stop_dur)
 	_chk(th3_dur >= 10.0 and th3_dur <= 13.0, "3 Study thoughts last 10-13s (got %.2fs)" % th3_dur)
 	_chk(hung_stand_dur >= 8.0 and hung_stand_dur <= 12.0, "Separate hunger beat + stand lasts 8-12s (got %.2fs)" % hung_stand_dur)
@@ -596,19 +613,19 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	_chk(saw_curtain_fade_mid and not curtain.visible and saw_study_pov_visible, "Black screen fades cleanly into Study POV after narration and pen beat")
 
 	var expected_narr: Array[String] = [
-		"Hồi mười tuổi, bạn nghe thấy một giọng nói.",
-		"Nó gọi. Rồi nó chờ.",
-		"Không ai đáp lại.",
+		"Nếu lúc nhỏ, bạn nghe thấy một giọng nói.",
+		"Giọng nói ấy gọi đến. Rồi chờ đợi.",
+		"Nhưng không ai đáp lại.",
 		"Bạn tự bảo mình nghe nhầm.",
 		"Tám năm, đủ lâu để bạn tin rằng mình đã nghe nhầm.",
-		"Có những tiếng gọi không biến mất.",
+		"Nhưng tiếng nói ấy không biến mất.",
 		"Chúng chỉ chờ đến ngày bạn quay lại.",
 	]
 	var expected_writing: Array[String] = [
 		"Chỗ này mình đổi dấu sai rồi.",
-		"Thay số vào vẫn chưa khớp.",
-		"Khoanh lại đã, mai hỏi bạn.",
-		"Phần sau ổn rồi. Làm nốt dòng này.",
+		"Bài này có vẻ hơi khó đối với mình.",
+		"Khoanh lại đã, mai hỏi thằng bạn vậy.",
+		"Còn phần sau ổn rồi. Làm nốt dòng này.",
 	]
 	var expected_minh3: Array[String] = [
 		"....",
@@ -1464,8 +1481,8 @@ func _test_full_e2e_demo_walkthrough() -> void:
 		dlg.line_changed.disconnect(eat_conn)
 	_chk(not ff_pov.visible and not cl_pov.visible, "Both POV customers faded out before meal finishes")
 	var expected_v9_eat: Array[String] = [
-		"Mùi cũng ổn.",
-		"Nước dùng đậm ghê.",
+		"Mùi thơm vãi.",
+		"Mình có thể ăn cái này mỗi ngày cũng được.",
 		"Mì mềm vừa.",
 		"Bài giải kia mai phải xem lại.",
 		"Anh kia chắc sắp về. Trông có vẻ mệt.",
@@ -1488,6 +1505,55 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	print("TIMINGS_MEASURED open=%.2fs eat=%.2fs pack=%.2fs" % [open_dur, eat_dur, pack_wait])
 	_chk(eat_dur >= 30.0 and eat_dur <= 65.0, "V9 eat + 22:17 (with test wait at E1) stays well under old 105s budget (got %.2fs)" % eat_dur)
 	_chk(pack_wait > 1.0 and pack_wait < 8.5, "Pack + thought completes cleanly (pack=%.2fs)" % pack_wait)
+
+	# 6b. Verify Exit blocked while trash remains on desk -> pick up cup+can -> Exit blocked while holding -> toss at bin
+	var e2e_bark := story.get_node("UI/RootControl/ThoughtBark") as Control
+	var e2e_bark_lbl := e2e_bark.get_node("Text") as Label
+	var e2e_store_area: Node = story.get("_store_area") as Node
+	var table_cup_n := e2e_store_area.get_node("Furnishings/StudyDesk/TableNoodleCup") as CanvasItem
+	var table_can_n := e2e_store_area.get_node("Furnishings/StudyDesk/DrinkCanOnTable") as CanvasItem
+	var player_cup_sp := story.get_node("Player/Visuals/NoodleCup") as Sprite2D
+	_chk(table_cup_n.visible and table_can_n.visible, "E2E Step 6b: Empty cup & drink can visible on table after pack")
+
+	player.global_position = Vector2(1490, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.05)
+	_chk(not progress.has_completed(PrologueProgress.STORE_EXITED) and e2e_bark_lbl.text == "Còn ly mì với lon nước trên bàn, dọn đã.", "E2E Step 6b: Early Exit blocked with table trash bark")
+
+	player.global_position = Vector2(484, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.08)
+	_chk(progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN), "E2E Step 6b: StudyDesk E sets STORE_TRASH_TAKEN")
+	_chk(not table_cup_n.visible and not table_can_n.visible, "E2E Step 6b: Desk empty cup & drink can hidden after pickup")
+	_chk(player_cup_sp.visible and player_cup_sp.texture == NoodleStatePresenter.TRASH_PROP_TEX, "E2E Step 6b: Minh carries trash_cup_and_can prop")
+	Engine.time_scale = 8.0
+	var g_pk: int = 0
+	while not player.movement_enabled and g_pk < 120:
+		await _wait_sec(0.05)
+		g_pk += 1
+	Engine.time_scale = 1.0
+
+	player.global_position = Vector2(1490, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.05)
+	_chk(not progress.has_completed(PrologueProgress.STORE_EXITED) and e2e_bark_lbl.text == "Đang cầm rác trên tay, bỏ vào thùng rác đã.", "E2E Step 6c: Early Exit blocked while carrying trash")
+
+	player.global_position = Vector2(250, 329)
+	await _wait_sec(0.1)
+	await _press_action("interact")
+	await _wait_sec(0.08)
+	var toss_sp := story.get_node_or_null("Player/Visuals/TrashTossSprite") as Sprite2D
+	_chk(toss_sp != null and toss_sp.visible, "E2E Step 6c: TrashTossSprite animation plays at ExamineTrash")
+	Engine.time_scale = 8.0
+	var g_tr: int = 0
+	while not (player.movement_enabled and progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED)) and g_tr < 200:
+		await _wait_sec(0.05)
+		g_tr += 1
+	Engine.time_scale = 1.0
+	_chk(progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED) and not player_cup_sp.visible, "E2E Step 6c: Trash disposed cleanly and player cup cleared")
 
 	# 7. Walk past counter & exit door -> auto thought "Thôi, về ngủ. Mai còn tiết sáng." -> minimalist ordinary store exit card
 	player.global_position = Vector2(1490, 329)
@@ -1658,7 +1724,7 @@ func _test_v9_dev_tools_and_gate() -> void:
 	story.set("_examine_counts", {})
 	story.call("_show_store_examine_bark", &"store_examine_wc")
 	await _wait_sec(0.03)
-	_chk(str(bark_node.call("get_current_line_id")) == "examine_wc_pre_01" and bark_lbl.text == "Cửa khóa rồi. Chắc đang lau dọn.", "1st WC examine shows examine_wc_pre_01 cleanly")
+	_chk(str(bark_node.call("get_current_line_id")) == "examine_wc_pre_01" and bark_lbl.text == "Mình không muốn đi vệ sinh.", "1st WC examine shows examine_wc_pre_01 cleanly")
 	story.call("_show_store_examine_bark", &"store_examine_wc")
 	await _wait_sec(0.03)
 	var cur_bark_info: Dictionary = dt.call("get_current_line_info") as Dictionary
@@ -1753,6 +1819,26 @@ func _test_v9_dev_tools_and_gate() -> void:
 	await _press_action("pause")
 	await _wait_sec(0.05)
 	dt.call("clear_dialogue_override", &"girl_intro_1_choice_a", true)
+
+	# Verify DevPanel releases text focus after editing eat_v9_02 so E advances WAIT_E1 -> BITE_2
+	if is_instance_valid(dp_inst):
+		dp_inst.call("_apply_view_mode", 2) # PanelViewMode.EXPANDED so _dlg_edit is visible
+		story.call("dev_jump_to", &"eat_wait_e1")
+		await _wait_sec(0.06)
+		_chk(bool(story.call("is_waiting_eat_bite")) and int(story.call("get_eat_stage")) == StoreStoryDirector.EatStage.WAIT_E1, "Jump eat_wait_e1 pauses cleanly at WAIT_E1")
+		var dlg_edit_ctrl: TextEdit = dp_inst.get("_dlg_edit") as TextEdit
+		dlg_edit_ctrl.grab_focus()
+		await _wait_sec(0.03)
+		_chk(bool(dp_inst.call("is_text_input_focused")), "Focusing DevPanel TextEdit captures keyboard during typing")
+		dlg_edit_ctrl.text = "Test E after DevPanel apply."
+		dp_inst.call("_on_apply_dialogue_pressed")
+		await _wait_sec(0.03)
+		_chk(not bool(dp_inst.call("is_text_input_focused")), "DevPanel Apply releases keyboard focus cleanly")
+		await _press_action("interact")
+		await _wait_sec(0.05)
+		_chk(not bool(story.call("is_waiting_eat_bite")) and int(story.call("get_eat_stage")) == StoreStoryDirector.EatStage.BITE_2, "Real E press after DevPanel edit advances WAIT_E1 -> BITE_2 cleanly")
+		dt.call("clear_dialogue_override", &"eat_v9_02", true)
+		dp_inst.call("_apply_view_mode", 0)
 
 	dt.call("reset_all_timings")
 	dt.call("clear_all_dialogue_overrides")

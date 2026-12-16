@@ -10,6 +10,8 @@ const CUP_EMPTY_TEX: Texture2D = preload("res://assets/props/noodle_cup_empty_2d
 const BACKPACK_SIDE_TEX: Texture2D = preload("res://assets/sprites/characters/minh_backpack_side.png")
 const BACKPACK_BACK_TEX: Texture2D = preload("res://assets/sprites/characters/minh_backpack_back.png")
 const BACKPACK_FRONT_TEX: Texture2D = preload("res://assets/sprites/characters/minh_backpack_front.png")
+const TRASH_PROP_TEX: Texture2D = preload("res://assets/props/trash_cup_and_can.png")
+const TOSS_TRASH_SHEET_TEX: Texture2D = preload("res://assets/sprites/characters/minh_toss_trash_sheet.png")
 const STANDING_SPRITE_POSITION: Vector2 = Vector2(0, -59)
 
 var _player: CharacterBody2D
@@ -20,6 +22,7 @@ var _frustrated_sprite: Sprite2D
 var _eat_sprite: Sprite2D
 var _cup: Sprite2D
 var _backpack: Sprite2D
+var _toss_sprite: Sprite2D
 var _pour_stream: Sprite2D
 var _empty_cup: Sprite2D
 
@@ -33,8 +36,34 @@ func bind(story_root: Node2D) -> void:
 	_eat_sprite = story_root.get_node("Player/Visuals/SeatedPose/EatSprite")
 	_cup = story_root.get_node("Player/Visuals/NoodleCup")
 	_backpack = story_root.get_node("Player/Visuals/Backpack")
+	var visuals := story_root.get_node("Player/Visuals")
+	_toss_sprite = visuals.get_node_or_null("TrashTossSprite") as Sprite2D
+	if _toss_sprite == null:
+		_toss_sprite = Sprite2D.new()
+		_toss_sprite.name = "TrashTossSprite"
+		_toss_sprite.texture = TOSS_TRASH_SHEET_TEX
+		_toss_sprite.hframes = 4
+		_toss_sprite.frame = 0
+		_toss_sprite.position = STANDING_SPRITE_POSITION
+		_toss_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_toss_sprite.z_index = 2
+		_toss_sprite.hide()
+		visuals.add_child(_toss_sprite)
 	_pour_stream = story_root.get_node("Player/Visuals/PourStream")
 	_empty_cup = story_root.get_node("EmptyCup")
+
+
+func set_trash_toss_frame(active: bool, frame_idx: int = 0) -> void:
+	if is_instance_valid(_toss_sprite):
+		_toss_sprite.visible = active
+		_toss_sprite.frame = clampi(frame_idx, 0, 3)
+	if is_instance_valid(_standing_sprite):
+		_standing_sprite.visible = not active and (not is_instance_valid(_seated_pose) or not _seated_pose.visible)
+	if active:
+		if is_instance_valid(_cup):
+			_cup.hide()
+		if is_instance_valid(_backpack):
+			_backpack.hide()
 
 
 func set_seated(seated: bool) -> void:
@@ -81,6 +110,8 @@ func update_pour_stream_anim(clock: float) -> void:
 
 
 func reset_standing_visual() -> void:
+	if is_instance_valid(_toss_sprite):
+		_toss_sprite.hide()
 	_standing_sprite.scale = Vector2.ONE
 	_standing_sprite.position = STANDING_SPRITE_POSITION
 
@@ -97,16 +128,22 @@ func refresh_cup_and_belongings(
 		return
 	var state: PrologueProgress.NoodleState = progress.get_noodle_state()
 	var has_cup: bool = state > PrologueProgress.NoodleState.NONE and state < PrologueProgress.NoodleState.EATEN
+	var trash_taken: bool = progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN) or presentation == &"trash_pick"
+	var trash_disposed: bool = progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED) or presentation == &"trash_toss"
+	var carrying_trash: bool = trash_taken and not trash_disposed
 	var on_table: bool = presentation == &"eat" or fade_purpose in [&"meal_out", &"meal_in"]
 	var table_cup: Sprite2D = store_area.get_node("Furnishings/StudyDesk/TableNoodleCup")
 	if state == PrologueProgress.NoodleState.EATEN:
-		table_cup.visible = true
+		table_cup.visible = not trash_taken
 		table_cup.texture = CUP_EMPTY_TEX
 	else:
 		table_cup.visible = has_cup and on_table
 		table_cup.texture = CUP_OPEN_TEX
+	var table_can: Node = store_area.get_node_or_null("Furnishings/StudyDesk/DrinkCanOnTable")
+	if table_can is CanvasItem:
+		(table_can as CanvasItem).visible = not trash_taken
 	_player.idle_holding_enabled = (
-		has_cup and not on_table
+		((has_cup and not on_table) or carrying_trash)
 		and _standing_sprite.visible
 	)
 	var cup_tint := Color(0.92, 1.0, 0.56, 1.0) if progress.selected_noodle_flavor == &"chicken" else Color.WHITE
@@ -138,14 +175,24 @@ func sync_facing_overlays(
 
 	var state: PrologueProgress.NoodleState = progress.get_noodle_state()
 	var has_cup: bool = state > PrologueProgress.NoodleState.NONE and state < PrologueProgress.NoodleState.EATEN
+	var trash_taken: bool = progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN) or presentation == &"trash_pick"
+	var trash_disposed: bool = progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED) or presentation == &"trash_toss"
+	var carrying_trash: bool = trash_taken and not trash_disposed
 	var on_table: bool = presentation == &"eat" or fade_purpose in [&"meal_out", &"meal_in"]
 	var cup_tint := Color(0.92, 1.0, 0.56, 1.0) if progress.selected_noodle_flavor == &"chicken" else Color.WHITE
 	if is_instance_valid(_cup):
-		_cup.visible = has_cup and not on_table and _standing_sprite.visible and _player.facing_dir != &"up"
-		_cup.texture = CUP_OPEN_TEX if state == PrologueProgress.NoodleState.PREPARED or presentation == &"pour" else CUP_CLOSED_TEX
-		_cup.position = Vector2(21.0, -76.0 + bob_y) if _player.facing_dir == &"right" else Vector2(0.0, -68.0 + bob_y)
-		_cup.z_index = 2
-		_cup.modulate = cup_tint
+		if carrying_trash:
+			_cup.visible = _standing_sprite.visible and _player.facing_dir != &"up"
+			_cup.texture = TRASH_PROP_TEX
+			_cup.position = Vector2(21.0, -76.0 + bob_y) if _player.facing_dir == &"right" else Vector2(0.0, -68.0 + bob_y)
+			_cup.z_index = 2
+			_cup.modulate = Color.WHITE
+		else:
+			_cup.visible = has_cup and not on_table and _standing_sprite.visible and _player.facing_dir != &"up"
+			_cup.texture = CUP_OPEN_TEX if state == PrologueProgress.NoodleState.PREPARED or presentation == &"pour" else CUP_CLOSED_TEX
+			_cup.position = Vector2(21.0, -76.0 + bob_y) if _player.facing_dir == &"right" else Vector2(0.0, -68.0 + bob_y)
+			_cup.z_index = 2
+			_cup.modulate = cup_tint
 
 	var ready: bool = progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE) or presentation == &"pack_equipped"
 	if is_instance_valid(_backpack):

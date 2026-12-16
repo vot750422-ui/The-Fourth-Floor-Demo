@@ -13,10 +13,12 @@ const STORE_PAID: StringName = &"store_paid"
 const STORE_PREPARED: StringName = &"store_prepared"
 const STORE_EATEN: StringName = &"store_eaten"
 const STORE_READY_TO_LEAVE: StringName = &"store_ready_to_leave"
+const STORE_TRASH_TAKEN: StringName = &"store_trash_taken"
+const STORE_TRASH_DISPOSED: StringName = &"store_trash_disposed"
 const STORE_EXITED: StringName = &"store_exited"
 const STORE_STEPS: Array[StringName] = [
 	STORE_INTRO_DONE, STORE_NOODLES_TAKEN, STORE_PAID, STORE_PREPARED,
-	STORE_EATEN, STORE_READY_TO_LEAVE, STORE_EXITED,
+	STORE_EATEN, STORE_READY_TO_LEAVE, STORE_TRASH_TAKEN, STORE_TRASH_DISPOSED, STORE_EXITED,
 ]
 
 enum NoodleState { NONE, UNPAID, PAID, PREPARED, EATEN }

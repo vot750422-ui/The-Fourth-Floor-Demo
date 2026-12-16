@@ -11,6 +11,7 @@ const POUR_GRACE_TIME: float = 0.14
 const MEAL_DARK_HOLD_TIME: float = 1.50
 const PHONE_TABLE_LIT_DELAY: float = 0.55
 const POS_SCAN_DURATION: float = 0.50
+const TRASH_TOSS_DURATION: float = 1.05
 const STAND_UP_TARGET_OFFSET: Vector2 = Vector2(-46.0, 14.0)
 const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 
@@ -118,6 +119,9 @@ var _pour_stream_started: bool = false
 var _pack_zip_played: bool = false
 var _stand_scrape_played: bool = false
 var _pos_scan_left: float = 0.0
+var _trash_toss_active: bool = false
+var _trash_toss_t: float = 0.0
+var _trash_toss_sfx_played: bool = false
 
 @onready var _standing_sprite: AnimatedSprite2D = $Player/Visuals/Sprite2D
 @onready var _pose_note: Label = $Player/PoseNote
@@ -277,6 +281,8 @@ func _process(delta: float) -> void:
 			_play_dialogue(PrologueSequence.STORE_CHECKOUT, _build_dynamic_checkout_dialogue())
 	if _pour_active:
 		_process_interactive_pour(delta)
+	if _trash_toss_active:
+		_process_trash_toss(delta)
 	if is_instance_valid(_player):
 		var sm_lis: Node = get_node_or_null("/root/SoundManager")
 		if sm_lis != null and sm_lis.has_method("update_store_listener_x"):
@@ -596,6 +602,10 @@ func _build_action_tags() -> Array[StringName]:
 
 func _build_stage_label() -> String:
 	var clk: String = _get_current_clock_str()
+	if _progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED):
+		return "%s — Chuẩn bị ra về" % clk
+	if _progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN):
+		return "%s — Đang cầm ly mì & lon nước" % clk
 	if _progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE):
 		return "%s — Sau khi ăn mì" % clk
 	match _progress.get_noodle_state():
@@ -661,6 +671,15 @@ func _on_dialogue_finished(dialogue_id: StringName) -> void:
 		_measured_timings["ready_to_leave_sec"] = _game_clock
 		_commit_and_release(PrologueProgress.STORE_READY_TO_LEAVE)
 		return
+	if _active_story_sequence == &"store_trash_pick" and dialogue_id == &"store_trash_pick":
+		_active_story_sequence = &""
+		save_checkpoint_now()
+		_release_story()
+		return
+	if _active_story_sequence == &"store_trash_done" and dialogue_id == &"store_trash_done":
+		_active_story_sequence = &""
+		_commit_and_release(PrologueProgress.STORE_TRASH_DISPOSED)
+		return
 	if _active_story_sequence == &"store_exit_thought" and dialogue_id == &"store_exit_thought":
 		_active_story_sequence = &""
 		_finish_store_exit_fade()
@@ -702,7 +721,9 @@ func apply_checkpoint(data: Dictionary) -> void:
 	_eat_elapsed = 0.0
 	_eat_flags.clear()
 	_post_eat_phone_wait_left = 0.0
-	_post_eat_phone_wait_left = 0.0
+	_trash_toss_active = false
+	_trash_toss_t = 0.0
+	_trash_toss_sfx_played = false
 	_intro_ambience_started = true
 	_transition.set_manual_blackout(0.0)
 	if is_instance_valid(_opening_curtain):
@@ -755,6 +776,7 @@ func apply_checkpoint(data: Dictionary) -> void:
 		_ui.restore_backlog_entries(b_var as Array)
 	_pov_ctrl.hide_pov()
 	_set_seated(false)
+	_props_ctrl.set_trash_toss_frame(false, 0)
 	_props_ctrl.reset_standing_visual()
 	_standing_sprite.play(&"idle_right")
 	_player.global_position = Vector2(float(data.get("player_x", 544.0)), float(data.get("player_y", 329.0)))
@@ -836,6 +858,12 @@ func _release_story() -> void:
 		_ui.call("set_objective_visible", true)
 
 
+func _sync_interaction_permission() -> void:
+	super._sync_interaction_permission()
+	if _eat_active or _intro_active or _pour_active or _trash_toss_active:
+		_sensor.interaction_enabled = false
+
+
 func _restore_exploration() -> void:
 	super._restore_exploration()
 	if _router.is_explore() and is_instance_valid(_player) and _player.movement_enabled \
@@ -857,18 +885,26 @@ func _refresh_store() -> void:
 	var state: PrologueProgress.NoodleState = _progress.get_noodle_state()
 	_refresh_noodle_cup()
 	var ready: bool = _progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE)
+	var trash_taken: bool = _progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN)
+	var trash_disposed: bool = _progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED)
 	var cooler_npc_vis: bool = _is_world_npc_visible("Furnishings/NpcCoolerCustomer")
 	var fresh_npc_vis: bool = _is_world_npc_visible("Furnishings/NpcFreshFoodCustomer")
 	_set_action_label("Noodles", "Chọn mì" if state == PrologueProgress.NoodleState.NONE else "Đã chọn mì")
 	_set_action_label("Checkout", "Thanh toán" if state == PrologueProgress.NoodleState.UNPAID else "Nói chuyện")
 	_set_action_label("HotWater", "Trụng mì" if state == PrologueProgress.NoodleState.PAID else "Trạm nước nóng")
-	_set_action_label("StudyDesk", "Ngồi ăn" if state == PrologueProgress.NoodleState.PREPARED else "Bàn học")
+	var desk_label: String = "Bàn học"
+	if state == PrologueProgress.NoodleState.PREPARED:
+		desk_label = "Ngồi ăn"
+	elif ready and not trash_taken:
+		desk_label = "Dọn rác"
+	_set_action_label("StudyDesk", desk_label)
+	_set_action_label("ExamineTrash", "Bỏ rác" if (trash_taken and not trash_disposed) else "Thùng phân loại")
 	_set_action_label("ExamineBarNpc", "Nói chuyện")
 	_set_action_label("ExamineCooler", "Nói chuyện" if cooler_npc_vis else "Tủ nước lạnh")
 	_set_action_label("ExamineFreshFood", "Nói chuyện" if fresh_npc_vis else "Tủ đồ ăn nhanh")
-	_set_action_label("Exit", "Ra ngoài" if ready else "Kiểm tra cửa")
+	_set_action_label("Exit", "Ra ngoài" if trash_disposed else "Kiểm tra cửa")
 	if is_instance_valid(_ui) and _ui.has_method("update_objective_text"):
-		_ui.call("update_objective_text", int(state), ready)
+		_ui.call("update_objective_text", int(state), ready, trash_taken, trash_disposed)
 	if is_instance_valid(_ui) and _ui.has_method("update_phone_state"):
 		_ui.update_phone_state(
 			int(state),
@@ -1044,6 +1080,8 @@ func _commit_and_release(step_id: StringName) -> void:
 			PrologueProgress.STORE_PAID,
 			PrologueProgress.STORE_PREPARED,
 			PrologueProgress.STORE_READY_TO_LEAVE,
+			PrologueProgress.STORE_TRASH_TAKEN,
+			PrologueProgress.STORE_TRASH_DISPOSED,
 	]:
 		save_checkpoint_now()
 	_release_story()
@@ -1129,6 +1167,8 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 func _on_interaction_requested(target: Interactable) -> void:
 	if _router.exiting or get_tree().paused or not _router.is_explore():
 		return
+	if _eat_active or _intro_active or _pour_active or _trash_toss_active:
+		return
 	if not _player.movement_enabled or not is_instance_valid(target):
 		return
 	if target.is_queued_for_deletion() or target != _sensor.get_current_target():
@@ -1145,7 +1185,7 @@ func _on_interaction_requested(target: Interactable) -> void:
 	if String(target.interaction_id).begins_with("store_examine_"):
 		target.flash_prompt()
 		if _progress.get_noodle_state() == PrologueProgress.NoodleState.PREPARED:
-			_ui.show_thought_bark("Đang cầm mì nóng. Về bàn đã.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_hot_noodle", "Minh (vật thể)")
+			_ui.show_thought_bark("Lại chỗ bàn học ngồi ăn thôi.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_hot_noodle", "Minh (vật thể)")
 			return
 		if target.interaction_id == &"store_examine_bar_npc":
 			_start_npc_banter(&"bar_student", target)
@@ -1156,6 +1196,12 @@ func _on_interaction_requested(target: Interactable) -> void:
 		if target.interaction_id == &"store_examine_freshfood" and _is_world_npc_visible("Furnishings/NpcFreshFoodCustomer"):
 			_start_npc_banter(&"backpack_guy", target)
 			return
+		if target.interaction_id == &"store_examine_trash" and _progress.can_complete(PrologueProgress.STORE_TRASH_DISPOSED):
+			if not target.interact():
+				return
+			_interactions.record()
+			_start_trash_toss()
+			return
 		_show_store_examine_bark(target.interaction_id)
 		return
 	var step_id: StringName = &""
@@ -1163,14 +1209,21 @@ func _on_interaction_requested(target: Interactable) -> void:
 		&"store_noodles": step_id = PrologueProgress.STORE_NOODLES_TAKEN
 		&"store_checkout": step_id = PrologueProgress.STORE_PAID
 		&"store_hot_water": step_id = PrologueProgress.STORE_PREPARED
-		&"store_desk": step_id = PrologueProgress.STORE_EATEN
+		&"store_desk": step_id = PrologueProgress.STORE_TRASH_TAKEN if _progress.can_complete(PrologueProgress.STORE_TRASH_TAKEN) else PrologueProgress.STORE_EATEN
 		&"store_exit": step_id = PrologueProgress.STORE_EXITED
 	if not _progress.can_complete(step_id):
 		_feedback.text = ""
 		target.flash_prompt()
-		if target.interaction_id == &"store_exit" and _progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID:
-			_ui.show_thought_bark("Chưa trả tiền ly mì.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_unpaid_exit", "Minh (vật thể)")
-			return
+		if target.interaction_id == &"store_exit":
+			if _progress.get_noodle_state() == PrologueProgress.NoodleState.UNPAID:
+				_ui.show_thought_bark("Chưa trả tiền ly mì.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_unpaid_exit", "Minh (vật thể)")
+				return
+			if _progress.has_completed(PrologueProgress.STORE_READY_TO_LEAVE) and not _progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN):
+				_ui.show_thought_bark("Còn ly mì với lon nước trên bàn, dọn đã.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_trash_table", "Minh (vật thể)")
+				return
+			if _progress.has_completed(PrologueProgress.STORE_TRASH_TAKEN) and not _progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED):
+				_ui.show_thought_bark("Đang cầm rác trên tay, bỏ vào thùng rác đã.", _player.get_node("DialogueAnchor"), -1.0, &"bark_block_trash_holding", "Minh (vật thể)")
+				return
 		if target.interaction_id == &"store_checkout":
 			_start_npc_banter(&"staff", target)
 			return
@@ -1188,6 +1241,15 @@ func _on_interaction_requested(target: Interactable) -> void:
 			_start_interactive_pour()
 		PrologueProgress.STORE_EATEN:
 			_start_interactive_eat()
+		PrologueProgress.STORE_TRASH_TAKEN:
+			if not _progress.complete_step(PrologueProgress.STORE_TRASH_TAKEN):
+				_fail_story("Không thể ghi nhận việc dọn ly mì và lon nước.")
+				return
+			_playtest_log.record_phase(PrologueProgress.STORE_TRASH_TAKEN, _get_current_clock_str(), _game_clock)
+			_refresh_store()
+			_play_auto_dialogue_now(&"store_trash_pick", _build_single_thought_seq(
+				&"store_trash_pick", &"store_trash_pick_01", "Cầm ly mì với lon nước bỏ vào thùng rác đã.", 0.12, 1.35, 0.28
+			))
 		PrologueProgress.STORE_EXITED:
 			_play_auto_dialogue_now(&"store_exit_thought", _build_single_thought_seq(
 				&"store_exit_thought", &"store_exit_01", "Thôi, về ngủ. Mai còn tiết sáng.", 0.10, 0.90, 0.30
@@ -1345,11 +1407,11 @@ func _process_eat_timeline(delta: float) -> void:
 		EatStage.INHALE:
 			if _eat_stage_t >= _dt_time(&"eat_inhale", 0.90):
 				_enter_eat_stage(EatStage.DLG_01)
-				_show_eat_v9_line(&"eat_v9_01", "Mùi cũng ổn.")
+				_show_eat_v9_line(&"eat_v9_01", "Mùi thơm vãi.")
 		EatStage.BITE_1:
 			if bite_finished or not _pov_ctrl.is_bite_playing():
 				_enter_eat_stage(EatStage.DLG_02)
-				_show_eat_v9_line(&"eat_v9_02", "Nước dùng đậm ghê.")
+				_show_eat_v9_line(&"eat_v9_02", "Mình có thể ăn cái này mỗi ngày cũng được.")
 		EatStage.PAUSE_BEFORE_E1:
 			if _eat_stage_t >= _dt_time(&"eat_pause_before_e1", 1.00):
 				_measured_timings["eat_e1_shown_sec"] = _game_clock
@@ -1407,7 +1469,7 @@ func _on_eat_dialogue_finished(dialogue_id: StringName) -> void:
 		&"eat_v9_06_seq":
 			_anomalies.step_cooler_to_pos2(_store_area, _pov_ctrl)
 			_enter_eat_stage(EatStage.DLG_07)
-			_show_eat_v9_line(&"eat_v9_07", "Chị ơi, tính giúp em chai này.", "Cô gái tủ nước", &"cooler_girl", DialogueLine.LineType.SPOKEN, 0.16, 0.90, 0.35)
+			_show_eat_v9_line(&"eat_v9_07", "Chị ơi, tính giúp em chai này.", "Cô gái tóc nâu", &"cooler_girl", DialogueLine.LineType.SPOKEN, 0.16, 0.90, 0.35)
 		&"eat_v9_07_seq":
 			var cl_fade: float = _dt_time(&"eat_cl_depart_fade", 1.00)
 			_anomalies.depart_cooler(_store_area, _pov_ctrl, cl_fade, false)
@@ -1677,6 +1739,43 @@ func _cancel_incomplete_pour() -> void:
 	_ui.show_thought_bark("Chưa đầy vạch. Giữ E thêm chút nữa.", _player.get_node("DialogueAnchor"), -1.0, &"bark_pour_incomplete", "Minh (vật thể)")
 
 
+func _start_trash_toss() -> void:
+	_lock_story()
+	_presentation = &"trash_toss"
+	_trash_toss_active = true
+	_trash_toss_t = 0.0
+	_trash_toss_sfx_played = false
+	_router.context = SessionInputRouter.InputContext.SCRIPTED
+	_player.global_position = Vector2(280.0, 326.0)
+	_player.facing_dir = &"right"
+	_player.get_node("Visuals").scale.x = -1.0
+	_props_ctrl.set_trash_toss_frame(true, 0)
+
+
+func _process_trash_toss(delta: float) -> void:
+	_trash_toss_t += delta
+	var frm: int = 0
+	if _trash_toss_t >= 0.78:
+		frm = 3
+	elif _trash_toss_t >= 0.52:
+		frm = 2
+	elif _trash_toss_t >= 0.24:
+		frm = 1
+	_props_ctrl.set_trash_toss_frame(true, frm)
+	if not _trash_toss_sfx_played and _trash_toss_t >= 0.52:
+		_trash_toss_sfx_played = true
+		_play_sfx(&"trash_toss", -6.0, 1.0)
+	if _trash_toss_t >= TRASH_TOSS_DURATION:
+		_trash_toss_active = false
+		_trash_toss_t = 0.0
+		_props_ctrl.set_trash_toss_frame(false, 0)
+		_presentation = &""
+		_standing_sprite.play(&"idle_right")
+		_play_auto_dialogue_now(&"store_trash_done", _build_single_thought_seq(
+			&"store_trash_done", &"store_trash_done_01", "Xong. Sạch sẽ rồi.", 0.10, 0.95, 0.25
+		))
+
+
 func _restart_story() -> void:
 	if _router.exiting:
 		return
@@ -1726,6 +1825,10 @@ func _restart_story() -> void:
 		_pos_badge.hide()
 	_meal_dark_hold_left = 0.0
 	_phone_table_lit_timer = 0.0
+	_trash_toss_active = false
+	_trash_toss_t = 0.0
+	_trash_toss_sfx_played = false
+	_props_ctrl.set_trash_toss_frame(false, 0)
 	_examine_counts.clear()
 	_npc_talk_counts.clear()
 	_npc_used_entries.clear()
@@ -1752,6 +1855,9 @@ func _fail_story(reason: String) -> void:
 	_active_story_sequence = &""
 	_fade_purpose = &""
 	_eat_active = false
+	_trash_toss_active = false
+	_trash_toss_t = 0.0
+	_props_ctrl.set_trash_toss_frame(false, 0)
 	_sequence.cancel()
 	_transition.cancel()
 	_lock_story()
@@ -1804,6 +1910,9 @@ func dev_get_live_state() -> Dictionary:
 	elif _presentation == &"departure":
 		beat_name = "Ăn:22:17"
 		timer_val = _post_eat_phone_wait_left if _post_eat_phone_wait_left > 0.0 else _phone_table_lit_timer
+	elif _trash_toss_active:
+		beat_name = "Bỏ rác"
+		timer_val = _trash_toss_t
 	elif not _active_story_sequence.is_empty():
 		beat_name = String(_active_story_sequence)
 	var line_id_str: String = "-"
@@ -1816,9 +1925,9 @@ func dev_get_live_state() -> Dictionary:
 	if is_instance_valid(_store_area):
 		var defs: Array[Array] = [
 			["Nhân viên", "Furnishings/StaffCounter"],
-			["Cô gái tủ nước", "Furnishings/NpcCoolerCustomer"],
-			["Anh balo", "Furnishings/NpcFreshFoodCustomer"],
-			["Cậu tai nghe", "Furnishings/WindowBarCounter/NpcBarStudentBody"],
+			["Cô gái tóc nâu", "Furnishings/NpcCoolerCustomer"],
+			["Anh trai đeo balo", "Furnishings/NpcFreshFoodCustomer"],
+			["Anh bạn đeo tai nghe", "Furnishings/WindowBarCounter/NpcBarStudentBody"],
 		]
 		for d: Array in defs:
 			var n: Node2D = _store_area.get_node_or_null(str(d[1])) as Node2D
@@ -1873,6 +1982,9 @@ func dev_skip_current_beat() -> void:
 		return
 	if _phone_table_lit_timer > 0.0:
 		_phone_table_lit_timer = 0.01
+	if _trash_toss_active:
+		_trash_toss_t = TRASH_TOSS_DURATION
+		return
 
 
 func _dev_enter_eat_dialogue(target: EatStage) -> void:
@@ -1901,9 +2013,9 @@ func _dev_enter_eat_dialogue(target: EatStage) -> void:
 	_enter_eat_stage(target)
 	match target:
 		EatStage.DLG_01:
-			_show_eat_v9_line(&"eat_v9_01", "Mùi cũng ổn.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+			_show_eat_v9_line(&"eat_v9_01", "Mùi thơm vãi.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
 		EatStage.DLG_02:
-			_show_eat_v9_line(&"eat_v9_02", "Nước dùng đậm ghê.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+			_show_eat_v9_line(&"eat_v9_02", "Mình có thể ăn cái này mỗi ngày cũng được.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
 		EatStage.DLG_03:
 			_show_eat_v9_line(&"eat_v9_03", "Mì mềm vừa.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
 		EatStage.DLG_04:
@@ -1913,7 +2025,7 @@ func _dev_enter_eat_dialogue(target: EatStage) -> void:
 		EatStage.DLG_06:
 			_show_eat_v9_line(&"eat_v9_06", "Còn vài miếng nữa thôi.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
 		EatStage.DLG_07:
-			_show_eat_v9_line(&"eat_v9_07", "Chị ơi, tính giúp em chai này.", "Cô gái tủ nước", &"cooler_girl", DialogueLine.LineType.SPOKEN, 0.05, 0.90, 0.35)
+			_show_eat_v9_line(&"eat_v9_07", "Chị ơi, tính giúp em chai này.", "Cô gái tóc nâu", &"cooler_girl", DialogueLine.LineType.SPOKEN, 0.05, 0.90, 0.35)
 
 
 func dev_prev_dialogue() -> bool:
@@ -2076,6 +2188,10 @@ func _dev_reset_for_jump() -> void:
 	_pov_ctrl.set_bite_hint_visible(false)
 	_pov_ctrl.hide_pov()
 	_anomalies.cancel_departures()
+	_trash_toss_active = false
+	_trash_toss_t = 0.0
+	_trash_toss_sfx_played = false
+	_props_ctrl.set_trash_toss_frame(false, 0)
 	_props_ctrl.set_pour_stream_visible(false)
 	_props_ctrl.reset_standing_visual()
 	var sm: Node = get_node_or_null("/root/SoundManager")
@@ -2094,6 +2210,8 @@ func _dev_set_steps_through(target_idx: int) -> void:
 		PrologueProgress.STORE_PREPARED,
 		PrologueProgress.STORE_EATEN,
 		PrologueProgress.STORE_READY_TO_LEAVE,
+		PrologueProgress.STORE_TRASH_TAKEN,
+		PrologueProgress.STORE_TRASH_DISPOSED,
 	]
 	for i: int in range(mini(target_idx + 1, ordered.size())):
 		_progress._completed_steps.append(ordered[i])
@@ -2207,6 +2325,14 @@ func dev_jump_to(checkpoint_id: StringName) -> void:
 			_clock_minutes = 22 * 60 + 17
 			_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, false)
 			_player.global_position = _marker(&"StandAfterHunger")
+			_set_seated(false)
+			_standing_sprite.play(&"idle_right")
+			_release_story()
+		&"trash_done":
+			_dev_set_steps_through(7)
+			_clock_minutes = 22 * 60 + 17
+			_anomalies.set_store_customers_visible(_store_area, _pov_ctrl, false)
+			_player.global_position = Vector2(280.0, 326.0)
 			_set_seated(false)
 			_standing_sprite.play(&"idle_right")
 			_release_story()

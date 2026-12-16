@@ -30,7 +30,7 @@ const TIMING_DEFS: Array[Dictionary] = [
 	{"key": &"eat_bite_dur", "default": 1.72, "min": 0.3, "max": 5.0, "step": 0.05, "label": "Ăn: Thời lượng gắp 1 nĩa"},
 	{"key": &"eat_pause_before_e1", "default": 1.00, "min": 0.0, "max": 10.0, "step": 0.1, "label": "Ăn #4: Nghỉ -> hiện [E] #1"},
 	{"key": &"eat_ff_depart_wait", "default": 1.40, "min": 0.0, "max": 10.0, "step": 0.1, "label": "Ăn #7: Chờ anh balo về"},
-	{"key": &"eat_ff_depart_fade", "default": 1.00, "min": 0.1, "max": 5.0, "step": 0.1, "label": "Ăn #7: Anh balo mờ mất"},
+	{"key": &"eat_ff_depart_fade", "default": 1.00, "min": 0.1, "max": 5.0, "step": 0.1, "label": "Ăn #7: Anh trai đeo balo mờ mất"},
 	{"key": &"eat_cl_pos1_settle", "default": 0.35, "min": 0.0, "max": 5.0, "step": 0.05, "label": "Ăn #8: Cô gái sang kệ -> [E]"},
 	{"key": &"eat_cl_depart_fade", "default": 1.00, "min": 0.1, "max": 5.0, "step": 0.1, "label": "Ăn #10: Cô gái mờ mất"},
 	{"key": &"eat_post_cl_hold", "default": 1.00, "min": 0.0, "max": 10.0, "step": 0.1, "label": "Ăn #11: Dừng -> tối màn hình"},

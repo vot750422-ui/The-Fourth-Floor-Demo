@@ -61,6 +61,7 @@ const SFX_PATHS := {
 	&"text_blip_breath": "res://assets/audio/sfx/sfx_text_blip_breath.wav",
 	&"stomach_rumble": "res://assets/audio/sfx/sfx_stomach_rumble.wav",
 	&"inhale": "res://assets/audio/sfx/sfx_inhale.wav",
+	&"trash_toss": "res://assets/audio/sfx/sfx_trash_toss.wav",
 }
 
 const AMB_TARGET_DB := {
