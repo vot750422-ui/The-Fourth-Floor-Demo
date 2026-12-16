@@ -12,6 +12,7 @@ const MEAL_DARK_HOLD_TIME: float = 1.50
 const PHONE_TABLE_LIT_DELAY: float = 0.55
 const POS_SCAN_DURATION: float = 0.50
 const TRASH_TOSS_DURATION: float = 1.05
+const EXIT_FADE_OUT_DURATION: float = 2.0
 const STAND_UP_TARGET_OFFSET: Vector2 = Vector2(-46.0, 14.0)
 const STAFF_ANCHOR_OFFSET: Vector2 = Vector2(0.0, -108.0)
 
@@ -1087,11 +1088,11 @@ func _commit_and_release(step_id: StringName) -> void:
 	_release_story()
 
 
-func _start_fade(purpose: StringName, fade_out: bool) -> void:
+func _start_fade(purpose: StringName, fade_out: bool, duration_sec: float = -1.0) -> void:
 	_ui.hide_thought_bark()
 	_lock_story()
 	_fade_purpose = purpose
-	if not _transition.fade_in_place(fade_out):
+	if not _transition.fade_in_place(fade_out, duration_sec):
 		_fail_story("Không thể chuyển sáng tối trong cửa hàng.")
 
 
@@ -1152,16 +1153,10 @@ func _on_story_fade_finished(faded_out: bool) -> void:
 			if faded_out:
 				_fade_purpose = &""
 				_clock.hide()
-				_hook_image.hide()
-				_hook_msg.hide()
-				_ending_title.text = "THE FOURTH FLOOR"
-				_ending_text.text = "22:17 · Hết bản demo cửa hàng"
-				_ending_text.show()
-				_ending_menu.show()
-				_ending.show()
-				var rb: Button = _ending_menu.get_node_or_null("Lines/Restart") as Button
-				if rb != null:
-					rb.grab_focus()
+				_ending.hide()
+				_ending_menu.hide()
+				CheckpointManager.clear_checkpoint()
+				_on_title_requested()
 
 
 func _on_interaction_requested(target: Interactable) -> void:
@@ -1631,7 +1626,7 @@ func _finish_store_exit_fade() -> void:
 	var sm_exit_fade: Node = get_node_or_null("/root/SoundManager")
 	if sm_exit_fade != null:
 		sm_exit_fade.call("fade_out_store_exit")
-	_start_fade(&"demo_end_out", true)
+	_start_fade(&"demo_end_out", true, EXIT_FADE_OUT_DURATION)
 
 
 func _start_checkout_scan() -> void:

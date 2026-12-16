@@ -339,7 +339,7 @@ func _test_audio_license_and_speaker_bgm() -> void:
 		var db_door: float = float(sm.call("get_speaker_music_volume_db"))
 		_chk(db_door < db_inside - 3.0, "Speaker music attenuates near store exit (%.2f -> %.2f dB)" % [db_inside, db_door])
 		sm.call("fade_out_store_exit")
-		await _wait_sec(1.1)
+		await _wait_sec(1.7)
 		_chk(not bool(sm.call("is_speaker_music_playing")), "Speaker music stops after exiting store")
 
 
@@ -613,7 +613,7 @@ func _test_v6_opening_cinematic_and_breath_typewriter() -> void:
 	_chk(saw_curtain_fade_mid and not curtain.visible and saw_study_pov_visible, "Black screen fades cleanly into Study POV after narration and pen beat")
 
 	var expected_narr: Array[String] = [
-		"Nếu lúc nhỏ, bạn nghe thấy một giọng nói.",
+		"Lúc nhỏ, bạn nghe thấy một giọng nói.",
 		"Giọng nói ấy gọi đến. Rồi chờ đợi.",
 		"Nhưng không ai đáp lại.",
 		"Bạn tự bảo mình nghe nhầm.",
@@ -1555,22 +1555,36 @@ func _test_full_e2e_demo_walkthrough() -> void:
 	Engine.time_scale = 1.0
 	_chk(progress.has_completed(PrologueProgress.STORE_TRASH_DISPOSED) and not player_cup_sp.visible, "E2E Step 6c: Trash disposed cleanly and player cup cleared")
 
-	# 7. Walk past counter & exit door -> auto thought "Thôi, về ngủ. Mai còn tiết sáng." -> minimalist ordinary store exit card
+	# 7. Walk past counter & exit door -> auto thought "Thôi, về ngủ. Mai còn tiết sáng." -> 2.0s fade-out -> return straight to Title (no completion card)
 	player.global_position = Vector2(1490, 329)
 	await _wait_sec(0.12)
 	await _press_action("interact")
+	var fade_anim := story.get_node("TransitionController/FadeAnimation") as AnimationPlayer
+	var completion_center := story.get_node("CompletionLayer/RootControl/Center") as Control
+	var saw_store_exited: bool = false
+	var saw_completion_card: bool = false
+	var saw_slow_exit_fade: bool = false
+	var exit_fade_started_msec: int = 0
 	Engine.time_scale = 8.0
 	var g_ex: int = 0
-	while not story.get_node("CompletionLayer/RootControl/Center").visible and g_ex < 200:
+	var main_menu := main.get_node("MainMenu") as CanvasLayer
+	while not main_menu.visible and g_ex < 260:
+		if is_instance_valid(progress) and progress.has_completed(PrologueProgress.STORE_EXITED):
+			saw_store_exited = true
+			if exit_fade_started_msec == 0:
+				exit_fade_started_msec = Time.get_ticks_msec()
+		if is_instance_valid(completion_center) and completion_center.visible:
+			saw_completion_card = true
+		if is_instance_valid(fade_anim) and fade_anim.is_playing() and fade_anim.current_animation == &"fade_out" and fade_anim.speed_scale <= 0.20:
+			saw_slow_exit_fade = true
 		await _wait_sec(0.05)
 		g_ex += 1
 	Engine.time_scale = 1.0
-	var end_title: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Title").text
-	var end_sub: String = story.get_node("CompletionLayer/RootControl/Center/Lines/Text").text
-	_chk(progress.has_completed(PrologueProgress.STORE_EXITED), "E2E Step 7a: STORE_EXITED recorded")
-	_chk(story.get_node("CompletionLayer/RootControl/Center").visible and end_title == "THE FOURTH FLOOR", "E2E Step 7b: Minimalist THE FOURTH FLOOR ending reached")
-	_chk(not story.get_node("CompletionLayer/RootControl/HookImage").visible and not story.get_node("CompletionLayer/RootControl/HookMessage").visible, "E2E Step 7c: No 4th-floor elevator hook or strange message")
-	_chk(end_sub == "22:17 · Hết bản demo cửa hàng", "E2E Step 7d: Ordinary 22:17 store demo end caption shown")
+	_chk(saw_store_exited, "E2E Step 7a: STORE_EXITED recorded")
+	_chk(not saw_completion_card, "E2E Step 7b: CompletionLayer card never shown after store exit")
+	_chk(saw_slow_exit_fade, "E2E Step 7c: Exit triggers 2.0s slow fade-out (speed_scale <= 0.20)")
+	_chk(main_menu.visible and main.get_node("SessionContainer").get_child_count() == 0, "E2E Step 7d: Smooth fade-out returns straight to Title Screen cleanly")
+	_chk(not CheckpointManager.has_checkpoint(), "E2E Step 7e: Checkpoint cleared upon returning to Title after exit")
 
 	await _cleanup_node(main)
 	CheckpointManager.clear_checkpoint()

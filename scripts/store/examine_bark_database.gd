@@ -178,7 +178,7 @@ static func _get_entries_for_id(interaction_id: StringName) -> Array[Dictionary]
 				{
 					"id": "examine_trash_ate",
 					"min_state": ate, "max_state": ate, "visit": 0,
-					"lines": ["Có mấy ly mì giấy người ta vừa bỏ vào."],
+					"lines": ["Có mấy ly mì và lon nước trong đó."],
 				},
 			]
 		&"store_examine_snack_shelf":

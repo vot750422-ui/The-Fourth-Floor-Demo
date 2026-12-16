@@ -357,9 +357,9 @@ func _get_amb_db(key: StringName) -> float:
 func fade_out_store_exit() -> void:
 	_exiting_store = true
 	stop_water_pour()
-	_fade_player(_speaker_player, -60.0, 0.85, false)
+	_fade_player(_speaker_player, -60.0, 1.50, false)
 	for key: StringName in [&"fridge", &"fluorescent", &"ac", &"street"]:
-		_fade_player(_amb_players[key], -60.0, 1.05 if key == &"street" else 0.75, false)
+		_fade_player(_amb_players[key], -60.0, 1.80 if key == &"street" else 1.40, false)
 
 
 func drop_fridge_hum(fade_sec: float = 1.2) -> void:
@@ -583,16 +583,16 @@ func set_water_pour_progress(p: float) -> void:
 
 
 func play_door_chime(chime_db: float = -10.0, slide_db: float = -14.0, slide_delay_sec: float = 0.05) -> void:
-	play_sfx(&"door_chime", chime_db, 1.0)
+	play_sfx(&"door_chime", chime_db, 0.78)
 	if slide_delay_sec > 0.005:
 		var tw_slide: Tween = create_tween()
 		tw_slide.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		tw_slide.tween_interval(clampf(slide_delay_sec, 0.01, 0.08))
 		tw_slide.tween_callback(func() -> void:
-			play_sfx(&"door_slide", slide_db, 1.0)
+			play_sfx(&"door_slide", slide_db, 0.60)
 		)
 	else:
-		play_sfx(&"door_slide", slide_db, 1.0)
+		play_sfx(&"door_slide", slide_db, 0.60)
 	if is_instance_valid(_speaker_duck_tween):
 		_speaker_duck_tween.kill()
 	_speaker_duck_db = -1.8

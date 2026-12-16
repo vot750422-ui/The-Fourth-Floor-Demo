@@ -67,13 +67,14 @@ func is_busy() -> bool:
 	return _phase != Phase.IDLE
 
 
-func fade_in_place(fade_out: bool) -> bool:
+func fade_in_place(fade_out: bool, duration_sec: float = -1.0) -> bool:
 	if is_busy() or get_tree().paused or not is_instance_valid(current_area):
 		return false
 	_physics_before_transition = _player.is_physics_processing()
 	_phase = Phase.LOCAL_OUT if fade_out else Phase.LOCAL_IN
 	_overlay.color.a = 0.0 if fade_out else 1.0
 	_overlay.show()
+	_animation.speed_scale = (0.3 / duration_sec) if duration_sec > 0.0 else 1.0
 	_animation.play(&"fade_out" if fade_out else &"fade_in")
 	return true
 
@@ -116,6 +117,7 @@ func request_transition(area_id: StringName, entry_id: StringName) -> bool:
 	_sensor.set_interaction_root(null)
 	_overlay.color.a = 0.0
 	_overlay.show()
+	_animation.speed_scale = 1.0
 	_animation.play(&"fade_out")
 	return true
 
@@ -123,6 +125,7 @@ func request_transition(area_id: StringName, entry_id: StringName) -> bool:
 func cancel() -> void:
 	# Called before leaving the session; no completion signal can restore gameplay.
 	_animation.stop()
+	_animation.speed_scale = 1.0
 	if is_instance_valid(_pending_area):
 		_pending_area.free()
 	_pending_area = null
@@ -200,6 +203,7 @@ func _enter_area(entry_id: StringName) -> void:
 func _on_animation_finished(animation_name: StringName) -> void:
 	if get_tree().paused:
 		return
+	_animation.speed_scale = 1.0
 	if _phase == Phase.LOCAL_OUT and animation_name == &"fade_out":
 		_overlay.color.a = 1.0
 		_phase = Phase.IDLE

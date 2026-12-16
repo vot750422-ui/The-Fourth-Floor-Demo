@@ -188,15 +188,15 @@ func _build_store_profiles() -> void:
 			_mk_line("st_pc", "Nhân viên", &"staff", "Đủ vạch rồi đó em. Đậy nắp chờ mì chín nha."),
 		], &"pour_clean"),
 		_mk_entry("staff_cup_1", &"staff", &"store", s_paid, s_prep, &"noodle_cup", &"", 0, [
-			_mk_line("st_3a", "Nhân viên", &"staff", "Đũa và giấy ăn ở đằng kia nhé."),
+			_mk_line("st_3a", "Nhân viên", &"staff", "Máy nước nóng, đũa và giấy ăn ở đằng kia nhé."),
 		]),
 		_mk_entry("staff_eaten_1", &"staff", &"store", s_eaten, s_eaten, &"", &"", 0, [
-			_mk_line("st_5a", "Nhân viên", &"staff", "Xong rồi hả em? Đồ trên bàn nhớ lấy nha."),
+			_mk_line("st_5a", "Nhân viên", &"staff", "Kiểm tra kĩ, đừng để quên đồ gì nha."),
 		]),
 	]
 	staff.fallback_lines = [
 		_mk_line("st_fb_0", "Nhân viên", &"staff", "Cần thêm giấy ăn không?"),
-		_mk_line("st_fb_1", "Nhân viên", &"staff", "Cảm ơn em nha."),
+		_mk_line("st_fb_1", "Nhân viên", &"staff", "Em về cẩn thận."),
 	]
 	_profiles[&"staff"] = staff
 
@@ -300,7 +300,7 @@ func _build_store_profiles() -> void:
 		_mk_line("br_3c", "Anh bạn đeo tai nghe", &"bar_student", "Cậu cũng ăn loại mì này à, có lẽ mình cũng nên ăn gì đó."),
 	])
 	var b4 := _mk_entry("bar_eaten_1", &"bar_student", &"store", s_eaten, s_eaten, &"", &"", 0, [
-		_mk_line("br_4a", "Anh bạn đeo tai nghe", &"bar_student", "Cũng muộn rồi. Mình về đây."),
+		_mk_line("br_4a", "Anh bạn đeo tai nghe", &"bar_student", "Cũng muộn rồi. chắc mình cũng nên về thôi."),
 	])
 	bar.entries = [b1, b2, b2_life, b3_spicy, b3_chicken, b4]
 	bar.fallback_lines = [
