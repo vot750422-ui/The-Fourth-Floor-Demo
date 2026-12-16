@@ -14,6 +14,7 @@ enum PresentationMode { SPOKEN_BAR, THOUGHT_FLOAT, STAFF_BUBBLE, POV_SUBTITLE, B
 var _sequence: DialogueSequence
 var _playback_mode: DialogueSequence.PlaybackMode = DialogueSequence.PlaybackMode.INTERACTIVE
 var _line_index: int = -1
+var _base_line_count: int = 0
 var _anchor: Node2D
 var _bottom_mode: bool = false
 var _mode: PresentationMode = PresentationMode.SPOKEN_BAR
@@ -202,7 +203,7 @@ func set_bottom_mode(enabled: bool) -> void:
 		_update_position()
 
 
-func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false) -> bool:
+func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false, start_index: int = 0) -> bool:
 	if get_tree().paused or is_active() or sequence == null:
 		return false
 	var error: String = sequence.get_validation_error()
@@ -215,7 +216,8 @@ func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, 
 	cloned.lines = sequence.lines.duplicate()
 	_sequence = cloned
 	_playback_mode = cloned.playback_mode
-	_line_index = 0
+	_base_line_count = cloned.lines.size()
+	_line_index = clampi(start_index, 0, maxi(0, _base_line_count - 1))
 	_npc_entry = npc_entry
 	_choice_resolved = (npc_entry == null or npc_entry.choice_a_label.is_empty())
 	_optional_flavor = optional_flavor
@@ -321,6 +323,7 @@ func _clear_dialogue_state() -> void:
 	_sequence = null
 	_playback_mode = DialogueSequence.PlaybackMode.INTERACTIVE
 	_line_index = -1
+	_base_line_count = 0
 	_typing = false
 	_punct_pause_left = 0.0
 	_line_hold_extra = 0.0
@@ -629,6 +632,25 @@ func dev_skip_current_line() -> void:
 	if _typing:
 		finish_typing()
 	_advance_internal()
+
+
+func can_dev_prev_line() -> bool:
+	return is_active() and _line_index > 0
+
+
+func dev_prev_line() -> bool:
+	if not is_active() or _line_index <= 0:
+		return false
+	_line_index -= 1
+	if _choice_resolved and _npc_entry != null and not _npc_entry.choice_a_label.is_empty() and _line_index < _base_line_count:
+		var trimmed: Array[DialogueLine] = []
+		for i: int in range(mini(_base_line_count, _sequence.lines.size())):
+			trimmed.append(_sequence.lines[i])
+		_sequence.lines = trimmed
+		_choice_resolved = false
+	_show_line()
+	_pre_pause_left = 0.0
+	return true
 
 
 func _is_auto_advance_enabled() -> bool:

@@ -177,12 +177,12 @@ func _render_active_tab() -> void:
 			_content_text.text = _phone_photo_caption
 
 
-func show_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false) -> bool:
+func show_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, optional_flavor: bool = false, start_index: int = 0) -> bool:
 	if get_tree().paused or is_modal_open():
 		return false
 	hide_thought_bark()
 	set_objective_visible(false)
-	if not _dialogue_box.start_dialogue(sequence, npc_entry, optional_flavor):
+	if not _dialogue_box.start_dialogue(sequence, npc_entry, optional_flavor, start_index):
 		return false
 	_dialogue_layer.show()
 	return true

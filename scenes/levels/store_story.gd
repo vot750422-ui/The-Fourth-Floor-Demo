@@ -1851,6 +1851,166 @@ func dev_skip_current_beat() -> void:
 		_phone_table_lit_timer = 0.01
 
 
+func _dev_enter_eat_dialogue(target: EatStage) -> void:
+	_pov_ctrl.reset_eat_anim()
+	_pov_ctrl.set_bite_hint_visible(false)
+	_pov_ctrl.show_pov(&"eat", _progress.selected_noodle_flavor, true)
+	var ff_st: int = 0
+	var cl_st: int = 0
+	match target:
+		EatStage.DLG_01, EatStage.DLG_02, EatStage.DLG_03:
+			ff_st = 0
+			cl_st = 0
+		EatStage.DLG_04:
+			ff_st = 1
+			cl_st = 0
+		EatStage.DLG_05:
+			ff_st = 2
+			cl_st = 0
+		EatStage.DLG_06:
+			ff_st = 3
+			cl_st = 1
+		EatStage.DLG_07:
+			ff_st = 3
+			cl_st = 2
+	_anomalies.dev_set_customer_stages(_store_area, _pov_ctrl, ff_st, cl_st)
+	_enter_eat_stage(target)
+	match target:
+		EatStage.DLG_01:
+			_show_eat_v9_line(&"eat_v9_01", "Mùi cũng ổn.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+		EatStage.DLG_02:
+			_show_eat_v9_line(&"eat_v9_02", "Nước dùng đậm ghê.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+		EatStage.DLG_03:
+			_show_eat_v9_line(&"eat_v9_03", "Mì mềm vừa.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+		EatStage.DLG_04:
+			_show_eat_v9_line(&"eat_v9_04", "Bài giải kia mai phải xem lại.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+		EatStage.DLG_05:
+			_show_eat_v9_line(&"eat_v9_05", "Anh kia chắc sắp về. Trông có vẻ mệt.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+		EatStage.DLG_06:
+			_show_eat_v9_line(&"eat_v9_06", "Còn vài miếng nữa thôi.", "Minh", &"minh", DialogueLine.LineType.THOUGHT, 0.05)
+		EatStage.DLG_07:
+			_show_eat_v9_line(&"eat_v9_07", "Chị ơi, tính giúp em chai này.", "Cô gái tủ nước", &"cooler_girl", DialogueLine.LineType.SPOKEN, 0.05, 0.90, 0.35)
+
+
+func dev_prev_dialogue() -> bool:
+	if _router.exiting or get_tree().paused:
+		return false
+	if _ui.is_dialogue_active():
+		var dlg_box: Node = _ui.get_node_or_null("RootControl/DialogueLayer/DialogueBox")
+		if is_instance_valid(dlg_box) and dlg_box.has_method("dev_prev_line") and bool(dlg_box.call("dev_prev_line")):
+			return true
+	if _intro_active:
+		match _opening_stage:
+			OpeningStage.HUNGER_DIALOGUE, OpeningStage.HUNGER_PAUSE:
+				_ui.force_close_dialogue()
+				_opening_stage = OpeningStage.MINH_DIALOGUE
+				_intro_stage_t = 0.0
+				_intro_rumble_played = false
+				_study_writing = false
+				_presentation = &"study"
+				_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
+				if is_instance_valid(_opening_curtain):
+					_opening_curtain.color.a = 0.0
+					_opening_curtain.hide()
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				return _ui.show_dialogue(study_pov_dialogue, null, false, maxi(0, study_pov_dialogue.lines.size() - 1))
+			OpeningStage.MINH_DIALOGUE, OpeningStage.PEN_STOP_PAUSE:
+				_ui.force_close_dialogue()
+				_opening_stage = OpeningStage.WRITING_HOLD
+				_intro_stage_t = 9.7
+				_intro_writing_phase = 4
+				_intro_page_played = true
+				_study_writing = true
+				_presentation = &"study"
+				_pov_ctrl.show_pov(&"study", _progress.selected_noodle_flavor, true)
+				if is_instance_valid(_opening_curtain):
+					_opening_curtain.color.a = 0.0
+					_opening_curtain.hide()
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				return _ui.show_dialogue(study_writing_dialogue, null, false, maxi(0, study_writing_dialogue.lines.size() - 1))
+			OpeningStage.WRITING_HOLD, OpeningStage.FADE_IN_POV, OpeningStage.BLACK_PEN:
+				var sm_prev_pen: Node = get_node_or_null("/root/SoundManager")
+				if sm_prev_pen != null:
+					sm_prev_pen.call("stop_pen_write", 0.05)
+				_study_writing = false
+				_ui.force_close_dialogue()
+				_opening_stage = OpeningStage.NARRATION
+				_intro_stage_t = 0.0
+				if is_instance_valid(_opening_curtain):
+					_opening_curtain.color.a = 1.0
+					_opening_curtain.show()
+				_router.context = SessionInputRouter.InputContext.DIALOGUE
+				return _ui.show_dialogue(opening_narration_dialogue, null, false, maxi(0, opening_narration_dialogue.lines.size() - 1))
+		return false
+	if _eat_active:
+		var prev_stage: EatStage = EatStage.NONE
+		match _eat_stage:
+			EatStage.POST_CL_HOLD, EatStage.CL_DEPART_FADE:
+				prev_stage = EatStage.DLG_07
+			EatStage.DLG_07:
+				prev_stage = EatStage.DLG_06
+			EatStage.DLG_06, EatStage.BITE_4, EatStage.WAIT_E3, EatStage.CL_POS1_SETTLE, EatStage.FF_DEPART_FADE, EatStage.FF_DEPART_WAIT:
+				prev_stage = EatStage.DLG_05
+			EatStage.DLG_05, EatStage.BITE_3, EatStage.WAIT_E2:
+				prev_stage = EatStage.DLG_04
+			EatStage.DLG_04:
+				prev_stage = EatStage.DLG_03
+			EatStage.DLG_03, EatStage.BITE_2, EatStage.WAIT_E1, EatStage.PAUSE_BEFORE_E1:
+				prev_stage = EatStage.DLG_02
+			EatStage.DLG_02, EatStage.BITE_1:
+				prev_stage = EatStage.DLG_01
+			_:
+				return false
+		_ui.force_close_dialogue()
+		_dev_enter_eat_dialogue(prev_stage)
+		return true
+	if _meal_dark_hold_left > 0.0 or _fade_purpose in [&"meal_out", &"meal_in"]:
+		_transition.cancel()
+		_transition.set_manual_blackout(0.0)
+		_fade_purpose = &""
+		_meal_dark_hold_left = 0.0
+		_progress._completed_steps.erase(PrologueProgress.STORE_EATEN)
+		_progress._completed_steps.erase(PrologueProgress.STORE_READY_TO_LEAVE)
+		_presentation = &"eat"
+		_eat_active = true
+		_clock_minutes = 21 * 60 + 55
+		_clock.show()
+		if _atmo != null and _atmo.has_method("set_night_stage"):
+			_atmo.call("set_night_stage", &"eating")
+		_refresh_store()
+		_dev_enter_eat_dialogue(EatStage.DLG_07)
+		return true
+	if _presentation == &"departure":
+		if _active_story_sequence == &"eat_v9_08_seq":
+			_ui.force_close_dialogue()
+			_progress._completed_steps.erase(PrologueProgress.STORE_EATEN)
+			_progress._completed_steps.erase(PrologueProgress.STORE_READY_TO_LEAVE)
+			_active_story_sequence = &""
+			_post_eat_phone_wait_left = 0.0
+			_phone_table_lit_timer = 0.0
+			_presentation = &"eat"
+			_eat_active = true
+			_clock_minutes = 21 * 60 + 55
+			_clock.show()
+			if _atmo != null and _atmo.has_method("set_night_stage"):
+				_atmo.call("set_night_stage", &"eating")
+			_refresh_store()
+			_dev_enter_eat_dialogue(EatStage.DLG_07)
+			return true
+		_sequence.cancel()
+		_ui.force_close_dialogue()
+		_active_story_sequence = &""
+		_post_eat_phone_wait_left = 0.0
+		_phone_table_lit_timer = 0.0
+		_clock.show()
+		_pov_ctrl.show_pov(&"after_eat", _progress.selected_noodle_flavor, true)
+		_play_auto_dialogue_now(&"eat_v9_08_seq", _build_single_thought_seq(
+			&"eat_v9_08_seq", &"eat_v9_08", "No quá.", 0.05, 0.88, 0.45
+		))
+		return true
+	return false
+
+
 func _dev_reset_for_jump() -> void:
 	_opening_stage = OpeningStage.NONE
 	_intro_active = false

@@ -209,6 +209,42 @@ func set_store_customers_visible(store_area: Node2D, pov: PovController, show_cu
 		pov.set_customers_visible(show_customers)
 
 
+func dev_set_customer_stages(store_area: Node2D, pov: PovController, ff_stage: int, cl_stage: int) -> void:
+	set_store_customers_visible(store_area, pov, true)
+	var ff_clamped: int = clampi(ff_stage, 0, 3)
+	var cl_clamped: int = clampi(cl_stage, 0, 3)
+	_freshfood_stage = ff_clamped
+	_cooler_stage = cl_clamped
+	if pov != null:
+		var ff_spr: Sprite2D = pov.get_customer_sprite(&"freshfood")
+		if is_instance_valid(ff_spr):
+			if ff_clamped == 1:
+				pov.set_customer_pose(&"freshfood", TEX_FRESHFOOD_POS1, POS_FRESHFOOD_1, 3)
+			elif ff_clamped == 2:
+				pov.set_customer_pose(&"freshfood", TEX_FRESHFOOD_POS2, POS_FRESHFOOD_2, 3)
+			elif ff_clamped >= 3:
+				ff_spr.hide()
+				ff_spr.modulate.a = 0.0
+		var cl_spr: Sprite2D = pov.get_customer_sprite(&"cooler")
+		if is_instance_valid(cl_spr):
+			if cl_clamped == 1:
+				pov.set_customer_pose(&"cooler", TEX_COOLER_POS1, POS_COOLER_1, 3)
+			elif cl_clamped == 2:
+				pov.set_customer_pose(&"cooler", TEX_COOLER_POS2, POS_COOLER_2, 3)
+			elif cl_clamped >= 3:
+				cl_spr.hide()
+				cl_spr.modulate.a = 0.0
+	if is_instance_valid(store_area):
+		var ff_world: Node = store_area.get_node_or_null("Furnishings/NpcFreshFoodCustomer")
+		if ff_world is CanvasItem:
+			(ff_world as CanvasItem).visible = ff_clamped < 3
+			(ff_world as CanvasItem).modulate.a = 1.0 if ff_clamped < 3 else 0.0
+		var cl_world: Node = store_area.get_node_or_null("Furnishings/NpcCoolerCustomer")
+		if cl_world is CanvasItem:
+			(cl_world as CanvasItem).visible = cl_clamped < 3
+			(cl_world as CanvasItem).modulate.a = 1.0 if cl_clamped < 3 else 0.0
+
+
 func _step_freshfood_to_pos1(store_area: Node2D, pov: PovController) -> void:
 	if _freshfood_stage >= 1:
 		return

@@ -1583,6 +1583,54 @@ func _test_v9_dev_tools_and_gate() -> void:
 	dt.call("advance_held_dialogue")
 	await _wait_sec(0.05)
 	_chk(not dlg.is_active(), "advance_held_dialogue cleanly steps past held line")
+
+	# 3. Rewind dialogue inside multi-line DialogueBox, across Opening stages, across Eat V9, and from 22:17 back to Eat
+	var progress_dev := story.get("_progress") as PrologueProgress
+	dt.call("toggle_hold_dialogue") # turn OFF temporarily to allow fast skip from opening black
+	story.call("dev_jump_to", &"opening")
+	story.set("_intro_stage_t", 99.0) # immediately trigger NARRATION line 0
+	await _wait_sec(0.08)
+	dt.call("toggle_hold_dialogue") # re-enable hold so NARRATION line 0/1 stay
+	var line0_id: String = str(dt.call("get_current_line_info").get("line_id", ""))
+	dt.call("advance_held_dialogue")
+	await _wait_sec(0.04)
+	var line1_id: String = str(dt.call("get_current_line_info").get("line_id", ""))
+	_chk(not line0_id.is_empty() and line1_id != line0_id, "Narration advances from line 0 (%s) to line 1 (%s)" % [line0_id, line1_id])
+	var ok_rev_in_seq: bool = bool(dt.call("rewind_dialogue"))
+	await _wait_sec(0.04)
+	var back0_id: String = str(dt.call("get_current_line_info").get("line_id", ""))
+	_chk(ok_rev_in_seq and back0_id == line0_id, "rewind_dialogue steps back inside multi-line DialogueBox (%s -> %s)" % [line1_id, back0_id])
+
+	# Cross-stage Opening rewind: writing line 0 -> NARRATION last line
+	story.call("dev_jump_to", &"writing")
+	await _wait_sec(0.06)
+	var ok_rev_open: bool = bool(dt.call("rewind_dialogue"))
+	await _wait_sec(0.05)
+	var narr_seq: DialogueSequence = story.get("opening_narration_dialogue") as DialogueSequence
+	var narr_last_id: String = "" if narr_seq == null or narr_seq.lines.is_empty() else String(narr_seq.lines[narr_seq.lines.size() - 1].line_id)
+	var cur_open_back: String = str(dt.call("get_current_line_info").get("line_id", ""))
+	_chk(ok_rev_open and int(story.call("get_opening_stage")) == StoreStoryDirector.OpeningStage.NARRATION and cur_open_back == narr_last_id, "rewind_dialogue crosses back from WRITING_HOLD to NARRATION last line (%s)" % cur_open_back)
+
+	# Cross-stage Eat V9 rewind: WAIT_E2 -> DLG_04 -> DLG_03
+	story.call("dev_jump_to", &"eat_wait_e2")
+	await _wait_sec(0.05)
+	var ok_rev_e2: bool = bool(dt.call("rewind_dialogue"))
+	await _wait_sec(0.05)
+	var live_e2: Dictionary = story.call("dev_get_live_state") as Dictionary
+	_chk(ok_rev_e2 and int(story.call("get_eat_stage")) == StoreStoryDirector.EatStage.DLG_04 and str(live_e2.get("line_id", "")) == "eat_v9_04" and int(live_e2.get("pov_ff_idx", -1)) == 1 and int(live_e2.get("pov_cl_idx", -1)) == 0, "rewind_dialogue from WAIT_E2 lands on DLG_04 with freshfood pos1")
+	var ok_rev_dlg4: bool = bool(dt.call("rewind_dialogue"))
+	await _wait_sec(0.05)
+	var live_d4: Dictionary = story.call("dev_get_live_state") as Dictionary
+	_chk(ok_rev_dlg4 and int(story.call("get_eat_stage")) == StoreStoryDirector.EatStage.DLG_03 and str(live_d4.get("line_id", "")) == "eat_v9_03" and int(live_d4.get("pov_ff_idx", -1)) == 0 and int(live_d4.get("pov_cl_idx", -1)) == 0, "rewind_dialogue from DLG_04 lands on DLG_03 with customers reset")
+
+	# Post-eat 22:17 rewind: eat_2217 (eat_v9_08) -> EatStage.DLG_07 (eat_v9_07) & uncomplete STORE_EATEN
+	story.call("dev_jump_to", &"eat_2217")
+	await _wait_sec(0.06)
+	var ok_rev_2217: bool = bool(dt.call("rewind_dialogue"))
+	await _wait_sec(0.06)
+	var live_2217: Dictionary = story.call("dev_get_live_state") as Dictionary
+	_chk(ok_rev_2217 and bool(story.call("is_eating_active")) and int(story.call("get_eat_stage")) == StoreStoryDirector.EatStage.DLG_07 and str(live_2217.get("line_id", "")) == "eat_v9_07" and progress_dev != null and not progress_dev.has_completed(PrologueProgress.STORE_EATEN), "rewind_dialogue from 22:17 restores DLG_07 & clears STORE_EATEN cleanly")
+
 	dt.call("toggle_hold_dialogue")
 
 	dt.call("reset_all_timings")

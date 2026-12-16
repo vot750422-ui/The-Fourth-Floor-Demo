@@ -411,6 +411,17 @@ func advance_held_dialogue() -> void:
 	skip_current_beat()
 
 
+func rewind_dialogue() -> bool:
+	var box: Node = get_active_dialogue_box()
+	if is_instance_valid(box) and bool(box.call("is_active")):
+		if box.has_method("dev_prev_line") and bool(box.call("dev_prev_line")):
+			return true
+	var story: Node = get_active_story()
+	if is_instance_valid(story) and story.has_method("dev_prev_dialogue"):
+		return bool(story.call("dev_prev_dialogue"))
+	return false
+
+
 func toggle_debug_overlay() -> bool:
 	dev_show_debug_overlay = not dev_show_debug_overlay
 	state_changed.emit()
