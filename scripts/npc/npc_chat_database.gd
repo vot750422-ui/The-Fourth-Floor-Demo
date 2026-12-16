@@ -65,6 +65,8 @@ func query_next_chat(
 			score += 2
 		if entry.talk_count_min > 0:
 			score += 2
+		if not entry.choice_a_label.is_empty() and noodle_state < PrologueProgress.NoodleState.EATEN:
+			score += 12
 		if score > best_score:
 			best_score = score
 			best_entry = entry

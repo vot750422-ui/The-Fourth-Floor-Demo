@@ -1691,6 +1691,69 @@ func _test_v9_dev_tools_and_gate() -> void:
 
 	dt.call("toggle_hold_dialogue")
 
+	# 5. DevPanel overflow + drag clamping, NPC ESC keeping choice entry, & live editing Choice A/B
+	if is_instance_valid(dp_inst):
+		dp_inst.call("_apply_view_mode", 2) # PanelViewMode.EXPANDED
+		await _wait_sec(0.05)
+		var dp_main: Control = dp_inst.get("_main_panel") as Control
+		_chk(dp_main.size.x <= 306.0, "DevPanel expanded width stays bounded cleanly (got %.1f)" % dp_main.size.x)
+		var pos_mid: Vector2 = dp_inst.call("dev_drag_panel_to", Vector2(100.0, 40.0))
+		_chk(pos_mid.is_equal_approx(Vector2(100.0, 40.0)), "dev_drag_panel_to places DevPanel cleanly at requested pos")
+		var pos_clamp: Vector2 = dp_inst.call("dev_drag_panel_to", Vector2(999.0, 999.0))
+		_chk(pos_clamp.x + dp_main.size.x <= 640.0 and pos_clamp.y + dp_main.size.y <= 360.0, "dev_drag_panel_to clamps DevPanel inside 640x360 viewport (pos=%s size=%s)" % [pos_clamp, dp_main.size])
+		dp_inst.call("_apply_view_mode", 0) # PanelViewMode.BADGE
+
+	# Verify NpcChatDatabase prioritizes unfinished choice questions even while holding spicy noodle cup
+	var db_prio := NpcChatDatabase.new()
+	var res_prio: Dictionary = db_prio.query_next_chat(&"cooler_girl", PrologueProgress.NoodleState.UNPAID, &"noodle_cup", &"spicy", 0, {})
+	_chk(res_prio.get("entry_id", &"") == &"girl_intro_1", "Unused choice entry girl_intro_1 takes priority over flavor reaction while holding noodle cup")
+
+	# Verify ESC before picking a choice does NOT consume the NPC choice question
+	story.call("dev_jump_to", &"explore")
+	await _wait_sec(0.08)
+	var player_npc: CharacterBody2D = story.get_node("Player") as CharacterBody2D
+	player_npc.global_position = Vector2(708, 329)
+	await _wait_sec(0.08)
+	await _press_action("interact")
+	await _wait_sec(0.06)
+	_chk(dlg.is_active() and str(dt.call("get_current_line_info").get("line_id", "")) == "gl_1a", "1st talk to cooler_girl opens choice question gl_1a")
+	await _press_action("pause")
+	await _wait_sec(0.06)
+	_chk(not root.get_tree().paused and not dlg.is_active() and player_npc.movement_enabled, "ESC cancels cooler_girl choice question cleanly without pause")
+
+	# Return to cooler_girl -> MUST re-ask girl_intro_1 with 2 choices
+	await _press_action("interact")
+	await _wait_sec(0.06)
+	_chk(dlg.is_active() and str(dt.call("get_current_line_info").get("line_id", "")) == "gl_1a", "Returning after ESC re-asks unfinished choice question gl_1a")
+	dlg.finish_typing()
+	await _wait_sec(0.04)
+	_chk(bool(dlg.call("has_active_choices")), "2-choice prompt appears on returned cooler_girl talk")
+	var ch_info: Dictionary = dt.call("get_current_choices_info") as Dictionary
+	_chk(str(ch_info.get("choice_a_id", "")) == "girl_intro_1_choice_a" and str(ch_info.get("choice_b_id", "")) == "girl_intro_1_choice_b", "DevTools tracks Choice A & B ids while choices are visible")
+
+	var orig_ca: String = str(ch_info.get("choice_a_orig", ""))
+	dt.call("set_dialogue_override", &"girl_intro_1_choice_a", "Lựa chọn A (girl_intro_1)", orig_ca, "Uống nước suối cho dễ ngủ.", true)
+	await _wait_sec(0.03)
+	var btn_a: Button = dlg.get_node("ChoicePanel/Margin/ChoiceBox/ChoiceA") as Button
+	_chk(btn_a.text.contains("Uống nước suối cho dễ ngủ."), "Live Choice A override updates button text immediately ('%s')" % btn_a.text)
+	var ch_md_path: String = str(dt.call("export_diff", "md"))
+	var ch_md_body: String = FileAccess.get_file_as_string(ch_md_path)
+	_chk(ch_md_body.contains("girl_intro_1_choice_a") and ch_md_body.contains("Uống nước suối cho dễ ngủ."), "Exported .md diff includes edited Choice A override")
+
+	# Complete Choice A + response -> next talk must advance to girl_intro_2
+	btn_a.emit_signal("pressed")
+	await _wait_sec(0.05)
+	while dlg.is_active():
+		dlg.finish_typing()
+		await _press_action("dialogue_advance")
+		await _wait_sec(0.05)
+	await _press_action("interact")
+	await _wait_sec(0.06)
+	_chk(dlg.is_active() and str(dt.call("get_current_line_info").get("line_id", "")) == "gl_2a", "After completing choice question, next talk advances to girl_intro_2 (gl_2a)")
+	await _press_action("pause")
+	await _wait_sec(0.05)
+	dt.call("clear_dialogue_override", &"girl_intro_1_choice_a", true)
+
 	dt.call("reset_all_timings")
 	dt.call("clear_all_dialogue_overrides")
 	dt.call("clear_director_notes")

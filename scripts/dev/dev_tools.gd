@@ -3,6 +3,7 @@ extends Node
 ## live telemetry, audio group mix, and diff export. Disabled in regular release builds.
 
 signal active_line_changed(info: Dictionary)
+signal active_choices_changed(info: Dictionary)
 signal panel_toggled(opened: bool)
 signal state_changed
 
@@ -55,6 +56,7 @@ var _active_story: WeakRef = weakref(null)
 var _active_dialogue_box: WeakRef = weakref(null)
 var _active_thought_bark: WeakRef = weakref(null)
 var _current_line_info: Dictionary = {}
+var _current_choices_info: Dictionary = {}
 var _panel: CanvasLayer = null
 
 
@@ -254,6 +256,15 @@ func get_current_line_info() -> Dictionary:
 	return _current_line_info.duplicate()
 
 
+func notify_active_choices(info: Dictionary) -> void:
+	_current_choices_info = info.duplicate()
+	active_choices_changed.emit(_current_choices_info.duplicate())
+
+
+func get_current_choices_info() -> Dictionary:
+	return _current_choices_info.duplicate()
+
+
 func has_dialogue_override(line_id: StringName) -> bool:
 	return _dialogue_overrides.has(String(line_id))
 
@@ -281,6 +292,13 @@ func set_dialogue_override(line_id: StringName, speaker: String, original_text: 
 	if _current_line_info.get("line_id", "") == key:
 		_current_line_info["applied"] = new_text
 		active_line_changed.emit(_current_line_info.duplicate())
+	elif not _current_choices_info.is_empty():
+		if key == str(_current_choices_info.get("choice_a_id", "")):
+			_current_choices_info["choice_a_applied"] = new_text
+			active_choices_changed.emit(_current_choices_info.duplicate())
+		elif key == str(_current_choices_info.get("choice_b_id", "")):
+			_current_choices_info["choice_b_applied"] = new_text
+			active_choices_changed.emit(_current_choices_info.duplicate())
 	if apply_live:
 		_apply_live_text_to_active_presenter(key, new_text)
 	state_changed.emit()
@@ -293,21 +311,33 @@ func clear_dialogue_override(line_id: StringName, apply_live: bool = true) -> vo
 	var orig: String = str((_dialogue_overrides[key] as Dictionary).get("original", ""))
 	_dialogue_overrides.erase(key)
 	save_dialogue_overrides()
-	if _current_line_info.get("line_id", "") == key and not orig.is_empty():
+	var is_cur_line: bool = _current_line_info.get("line_id", "") == key and not orig.is_empty()
+	var is_cur_choice_a: bool = not _current_choices_info.is_empty() and key == str(_current_choices_info.get("choice_a_id", "")) and not orig.is_empty()
+	var is_cur_choice_b: bool = not _current_choices_info.is_empty() and key == str(_current_choices_info.get("choice_b_id", "")) and not orig.is_empty()
+	if is_cur_line:
 		_current_line_info["applied"] = orig
 		active_line_changed.emit(_current_line_info.duplicate())
-		if apply_live:
-			_apply_live_text_to_active_presenter(key, orig)
+	elif is_cur_choice_a:
+		_current_choices_info["choice_a_applied"] = orig
+		active_choices_changed.emit(_current_choices_info.duplicate())
+	elif is_cur_choice_b:
+		_current_choices_info["choice_b_applied"] = orig
+		active_choices_changed.emit(_current_choices_info.duplicate())
+	if apply_live and (is_cur_line or is_cur_choice_a or is_cur_choice_b):
+		_apply_live_text_to_active_presenter(key, orig)
 	state_changed.emit()
 
 
 func _apply_live_text_to_active_presenter(key: String, text_val: String) -> void:
 	var box: Node = get_active_dialogue_box()
-	if is_instance_valid(box) and bool(box.call("is_active")) and box.has_method("get_current_line_info"):
-		var binfo: Dictionary = box.call("get_current_line_info") as Dictionary
-		if str(binfo.get("line_id", "")) == key and box.has_method("apply_live_text_override"):
-			box.call("apply_live_text_override", text_val)
+	if is_instance_valid(box) and bool(box.call("is_active")):
+		if box.has_method("apply_live_choice_override") and bool(box.call("apply_live_choice_override", key, text_val)):
 			return
+		if box.has_method("get_current_line_info"):
+			var binfo: Dictionary = box.call("get_current_line_info") as Dictionary
+			if str(binfo.get("line_id", "")) == key and box.has_method("apply_live_text_override"):
+				box.call("apply_live_text_override", text_val)
+				return
 	var bark: Node = get_active_thought_bark()
 	if is_instance_valid(bark) and bark.has_method("get_current_line_id") and String(bark.call("get_current_line_id")) == key:
 		if bark.has_method("apply_live_text_override"):

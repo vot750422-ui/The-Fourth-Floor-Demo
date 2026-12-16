@@ -103,6 +103,7 @@ var _phone_table_lit_timer: float = 0.0
 var _examine_counts: Dictionary[StringName, int] = {}
 var _npc_talk_counts: Dictionary = {}
 var _npc_used_entries: Dictionary = {}
+var _pending_npc_banter: Dictionary = {}
 var _eat_active: bool = false
 var _eat_bites_done: int = 0
 var _game_clock: float = 0.0
@@ -664,6 +665,20 @@ func _on_dialogue_finished(dialogue_id: StringName) -> void:
 		_active_story_sequence = &""
 		_finish_store_exit_fade()
 		return
+	if not _pending_npc_banter.is_empty() and dialogue_id == _pending_npc_banter.get("entry_id", &""):
+		var pending: Dictionary = _pending_npc_banter.duplicate()
+		_pending_npc_banter.clear()
+		var dlg_box: Node = _ui.get_node_or_null("RootControl/DialogueLayer/DialogueBox")
+		var was_cancelled: bool = (
+			is_instance_valid(dlg_box)
+			and dlg_box.has_method("was_last_dialogue_cancelled")
+			and bool(dlg_box.call("was_last_dialogue_cancelled"))
+		)
+		if not was_cancelled:
+			var p_npc: StringName = pending["npc_id"]
+			_npc_talk_counts[p_npc] = int(_npc_talk_counts.get(p_npc, 0)) + 1
+			if not bool(pending.get("is_fallback", false)):
+				_npc_used_entries[pending["entry_id"]] = true
 	super._on_dialogue_finished(dialogue_id)
 	if not _ui.is_dialogue_active() and _atmo != null and _atmo.has_method("set_talking_npc"):
 		_atmo.call("set_talking_npc", &"")
@@ -701,6 +716,7 @@ func apply_checkpoint(data: Dictionary) -> void:
 	_fade_purpose = &""
 	_presentation = &""
 	_study_writing = false
+	_pending_npc_banter.clear()
 	_sequence.cancel()
 	_transition.cancel()
 	if is_instance_valid(_ui) and _ui.has_method("force_close_dialogue"):
@@ -1203,9 +1219,6 @@ func _start_npc_banter(npc_id: StringName, _target: Interactable) -> void:
 	)
 	if res.is_empty():
 		return
-	_npc_talk_counts[npc_id] = talk_cnt + 1
-	if not bool(res.get("is_fallback", false)):
-		_npc_used_entries[res["entry_id"]] = true
 
 	var anchor_pos: Vector2 = _marker(&"StaffPosition") + STAFF_ANCHOR_OFFSET
 	match npc_id:
@@ -1232,7 +1245,14 @@ func _start_npc_banter(npc_id: StringName, _target: Interactable) -> void:
 	_ui.set_dialogue_anchor(_staff_anchor)
 	var seq := res.get("sequence") as DialogueSequence
 	var entry := res.get("entry") as NpcChatEntry
-	if not start_dialogue(seq, entry, true):
+	if start_dialogue(seq, entry, true):
+		_pending_npc_banter = {
+			"npc_id": npc_id,
+			"entry_id": res["entry_id"],
+			"is_fallback": bool(res.get("is_fallback", false)),
+		}
+	else:
+		_pending_npc_banter.clear()
 		if _atmo != null and _atmo.has_method("set_talking_npc"):
 			_atmo.call("set_talking_npc", &"")
 
@@ -1709,6 +1729,7 @@ func _restart_story() -> void:
 	_examine_counts.clear()
 	_npc_talk_counts.clear()
 	_npc_used_entries.clear()
+	_pending_npc_banter.clear()
 	_anomalies.reset()
 	_ui.hide_thought_bark()
 	_pov_ctrl.hide_pov()
@@ -2035,6 +2056,7 @@ func _dev_reset_for_jump() -> void:
 	_active_story_sequence = &""
 	_fade_purpose = &""
 	_presentation = &""
+	_pending_npc_banter.clear()
 	_ending.hide()
 	_ending_menu.hide()
 	_pour_hud.hide()

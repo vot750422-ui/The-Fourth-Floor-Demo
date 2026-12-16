@@ -26,6 +26,15 @@ var _status_flash_t: float = 0.0
 var _telemetry_accum: float = 0.0
 var _editing_dirty: bool = false
 var _last_loaded_line_id: String = ""
+var _choice_a_dirty: bool = false
+var _choice_b_dirty: bool = false
+var _last_loaded_choice_entry: String = ""
+var _dragging_panel: Control = null
+var _drag_offset: Vector2 = Vector2.ZERO
+var _has_custom_main_pos: bool = false
+var _custom_main_pos: Vector2 = Vector2(332.0, 4.0)
+var _has_custom_compact_pos: bool = false
+var _custom_compact_pos: Vector2 = Vector2(162.0, 4.0)
 
 var _root: Control
 var _badge_btn: Button
@@ -42,6 +51,10 @@ var _status_lbl: Label
 var _dlg_id_lbl: Label
 var _dlg_orig_lbl: Label
 var _dlg_edit: TextEdit
+var _choices_box: VBoxContainer
+var _choice_a_edit: LineEdit
+var _choice_b_row: HBoxContainer
+var _choice_b_edit: LineEdit
 var _dlg_note_edit: LineEdit
 var _dlg_overrides_box: VBoxContainer
 
@@ -77,6 +90,7 @@ func _ready() -> void:
 	var dt: Node = _dt()
 	if dt != null:
 		dt.active_line_changed.connect(_on_active_line_changed)
+		dt.active_choices_changed.connect(_on_active_choices_changed)
 		dt.state_changed.connect(_refresh_controls_from_state)
 	_apply_view_mode(PanelViewMode.BADGE)
 	_refresh_controls_from_state()
@@ -99,6 +113,15 @@ func _input(event: InputEvent) -> void:
 	var dt: Node = _dt()
 	if dt == null or not bool(dt.call("is_dev_enabled")):
 		return
+	if _dragging_panel != null and is_instance_valid(_dragging_panel):
+		if event is InputEventMouseMotion:
+			get_viewport().set_input_as_handled()
+			_set_panel_drag_position(_dragging_panel, get_viewport().get_mouse_position() - _drag_offset)
+			return
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not (event as InputEventMouseButton).pressed:
+			get_viewport().set_input_as_handled()
+			_dragging_panel = null
+			return
 	if event is InputEventKey and event.pressed and not event.echo():
 		var ke := event as InputEventKey
 		var in_text: bool = is_text_input_focused()
@@ -215,11 +238,60 @@ func _reposition_dock() -> void:
 	if is_instance_valid(_badge_btn):
 		_badge_btn.position = Vector2(566.0, 4.0) if _dock_right else Vector2(4.0, 4.0)
 	if is_instance_valid(_compact_panel):
-		_compact_panel.position = Vector2(162.0, 4.0) if _dock_right else Vector2(4.0, 4.0)
+		_compact_panel.size = Vector2(474.0, 22.0)
+		_compact_panel.position = _custom_compact_pos if _has_custom_compact_pos else (Vector2(162.0, 4.0) if _dock_right else Vector2(4.0, 4.0))
+		_clamp_panel_to_viewport(_compact_panel)
 	if is_instance_valid(_main_panel):
-		_main_panel.position = Vector2(332.0, 4.0) if _dock_right else Vector2(4.0, 4.0)
+		_main_panel.size = Vector2(304.0, 248.0)
+		_main_panel.position = _custom_main_pos if _has_custom_main_pos else (Vector2(332.0, 4.0) if _dock_right else Vector2(4.0, 4.0))
+		_clamp_panel_to_viewport(_main_panel)
 	if is_instance_valid(_dock_btn):
 		_dock_btn.text = "◀ Trái" if _dock_right else "Phải ▶"
+
+
+func _clamp_panel_to_viewport(panel: Control) -> void:
+	if not is_instance_valid(panel):
+		return
+	if panel == _main_panel:
+		panel.size = Vector2(304.0, clampf(panel.size.y, 248.0, 352.0))
+	elif panel == _compact_panel:
+		panel.size = Vector2(474.0, 22.0)
+	var vp_size: Vector2 = Vector2(640.0, 360.0)
+	if get_viewport() != null:
+		var vr: Vector2 = get_viewport().get_visible_rect().size
+		if vr.x > 0.0 and vr.y > 0.0:
+			vp_size = vr
+	var max_x: float = maxf(0.0, vp_size.x - panel.size.x)
+	var max_y: float = maxf(0.0, vp_size.y - panel.size.y)
+	panel.position = Vector2(clampf(panel.position.x, 0.0, max_x), clampf(panel.position.y, 0.0, max_y)).round()
+
+
+func _set_panel_drag_position(panel: Control, raw_pos: Vector2) -> void:
+	panel.position = raw_pos
+	_clamp_panel_to_viewport(panel)
+	if panel == _main_panel:
+		_has_custom_main_pos = true
+		_custom_main_pos = panel.position
+	elif panel == _compact_panel:
+		_has_custom_compact_pos = true
+		_custom_compact_pos = panel.position
+
+
+func _on_drag_handle_gui_input(event: InputEvent, target_panel: Control) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			_dragging_panel = target_panel
+			_drag_offset = get_viewport().get_mouse_position() - target_panel.position
+			get_viewport().set_input_as_handled()
+		elif _dragging_panel == target_panel:
+			_dragging_panel = null
+			get_viewport().set_input_as_handled()
+
+
+func dev_drag_panel_to(pos: Vector2) -> Vector2:
+	_set_panel_drag_position(_main_panel, pos)
+	return _main_panel.position
 
 
 func _build_ui() -> void:
@@ -264,13 +336,21 @@ func _build_ui() -> void:
 
 	# Compact bar (when collapsed to strip)
 	_compact_panel = PanelContainer.new()
+	_compact_panel.custom_minimum_size = Vector2(474.0, 22.0)
 	_compact_panel.size = Vector2(474.0, 22.0)
+	_compact_panel.clip_contents = true
 	_compact_panel.add_theme_stylebox_override("panel", panel_sb)
 	var crow := HBoxContainer.new()
 	crow.add_theme_constant_override("separation", 4)
 	_compact_panel.add_child(crow)
 	_compact_lbl = Label.new()
+	_compact_lbl.custom_minimum_size = Vector2(40.0, 0.0)
 	_compact_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_compact_lbl.clip_text = true
+	_compact_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_compact_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_compact_lbl.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_compact_lbl.gui_input.connect(_on_drag_handle_gui_input.bind(_compact_panel))
 	_compact_lbl.add_theme_font_size_override("font_size", 9)
 	_compact_lbl.add_theme_color_override("font_color", Color(0.90, 0.96, 1.0))
 	crow.add_child(_compact_lbl)
@@ -299,9 +379,11 @@ func _build_ui() -> void:
 	crow.add_child(hide_btn)
 	_root.add_child(_compact_panel)
 
-	# Expanded main panel: 304x244 so bottom 112px is always free for DialogueBox
+	# Expanded main panel: 304x248 so bottom 108px is always free for DialogueBox
 	_main_panel = PanelContainer.new()
-	_main_panel.size = Vector2(304.0, 244.0)
+	_main_panel.custom_minimum_size = Vector2(304.0, 248.0)
+	_main_panel.size = Vector2(304.0, 248.0)
+	_main_panel.clip_contents = true
 	_main_panel.add_theme_stylebox_override("panel", panel_sb)
 	_root.add_child(_main_panel)
 
@@ -309,18 +391,29 @@ func _build_ui() -> void:
 	vbox.add_theme_constant_override("separation", 3)
 	_main_panel.add_child(vbox)
 
-	# Header bar
+	# Header bar (draggable)
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 3)
+	hdr.mouse_filter = Control.MOUSE_FILTER_STOP
+	hdr.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	hdr.gui_input.connect(_on_drag_handle_gui_input.bind(_main_panel))
 	vbox.add_child(hdr)
 	_header_lbl = Label.new()
+	_header_lbl.custom_minimum_size = Vector2(40.0, 0.0)
 	_header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_lbl.clip_text = true
+	_header_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_header_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_header_lbl.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_header_lbl.gui_input.connect(_on_drag_handle_gui_input.bind(_main_panel))
 	_header_lbl.add_theme_font_size_override("font_size", 9)
 	_header_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.35, 1.0))
-	_header_lbl.text = "DEV V9 | ..."
+	_header_lbl.text = "⠿ DEV V9 | ..."
 	hdr.add_child(_header_lbl)
 	_dock_btn = _mk_btn("◀ Trái", func() -> void:
 		_dock_right = not _dock_right
+		_has_custom_main_pos = false
+		_has_custom_compact_pos = false
 		_reposition_dock()
 	)
 	var min_btn := _mk_btn("Thu", func() -> void: _apply_view_mode(PanelViewMode.COMPACT_BAR))
@@ -391,6 +484,9 @@ func _build_ui() -> void:
 		body_host.add_child(tb)
 
 	_status_lbl = Label.new()
+	_status_lbl.custom_minimum_size = Vector2(40.0, 0.0)
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_lbl.add_theme_font_size_override("font_size", 8)
 	_status_lbl.add_theme_color_override("font_color", Color(0.62, 0.80, 0.86, 0.95))
 	_status_lbl.text = "F1/` mở · F10 giữ · Backspace lùi · Space/F6 tiếp · F7 dừng · F8 lặp"
@@ -414,12 +510,16 @@ func _build_tab_dialogue() -> Control:
 	v.add_theme_constant_override("separation", 3)
 
 	_dlg_id_lbl = Label.new()
+	_dlg_id_lbl.custom_minimum_size = Vector2(40.0, 0.0)
+	_dlg_id_lbl.clip_text = true
+	_dlg_id_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_dlg_id_lbl.add_theme_font_size_override("font_size", 9)
 	_dlg_id_lbl.add_theme_color_override("font_color", Color(0.70, 0.94, 0.82))
 	_dlg_id_lbl.text = "ID: (chưa có thoại đang chạy)"
 	v.add_child(_dlg_id_lbl)
 
 	_dlg_orig_lbl = Label.new()
+	_dlg_orig_lbl.custom_minimum_size = Vector2(40.0, 0.0)
 	_dlg_orig_lbl.add_theme_font_size_override("font_size", 8)
 	_dlg_orig_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.82))
 	_dlg_orig_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -427,11 +527,47 @@ func _build_tab_dialogue() -> Control:
 	v.add_child(_dlg_orig_lbl)
 
 	_dlg_edit = TextEdit.new()
-	_dlg_edit.custom_minimum_size = Vector2(0.0, 44.0)
+	_dlg_edit.custom_minimum_size = Vector2(0.0, 36.0)
 	_dlg_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_dlg_edit.add_theme_font_size_override("font_size", 10)
 	_dlg_edit.text_changed.connect(func() -> void: _editing_dirty = true)
 	v.add_child(_dlg_edit)
+
+	_choices_box = VBoxContainer.new()
+	_choices_box.add_theme_constant_override("separation", 2)
+	_choices_box.hide()
+	var ch_hdr := Label.new()
+	ch_hdr.add_theme_font_size_override("font_size", 8)
+	ch_hdr.add_theme_color_override("font_color", Color(0.98, 0.84, 0.35))
+	ch_hdr.text = "Sửa lựa chọn (tự lưu vào Diff):"
+	_choices_box.add_child(ch_hdr)
+	var row_a := HBoxContainer.new()
+	row_a.add_theme_constant_override("separation", 3)
+	var lbl_a := Label.new()
+	lbl_a.add_theme_font_size_override("font_size", 8)
+	lbl_a.text = "A:"
+	_choice_a_edit = LineEdit.new()
+	_choice_a_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_choice_a_edit.add_theme_font_size_override("font_size", 9)
+	_choice_a_edit.text_changed.connect(func(_t: String) -> void: _choice_a_dirty = true)
+	row_a.add_child(lbl_a)
+	row_a.add_child(_choice_a_edit)
+	row_a.add_child(_mk_btn("Lưu A", _on_apply_choice_pressed.bind("a")))
+	_choices_box.add_child(row_a)
+	_choice_b_row = HBoxContainer.new()
+	_choice_b_row.add_theme_constant_override("separation", 3)
+	var lbl_b := Label.new()
+	lbl_b.add_theme_font_size_override("font_size", 8)
+	lbl_b.text = "B:"
+	_choice_b_edit = LineEdit.new()
+	_choice_b_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_choice_b_edit.add_theme_font_size_override("font_size", 9)
+	_choice_b_edit.text_changed.connect(func(_t: String) -> void: _choice_b_dirty = true)
+	_choice_b_row.add_child(lbl_b)
+	_choice_b_row.add_child(_choice_b_edit)
+	_choice_b_row.add_child(_mk_btn("Lưu B", _on_apply_choice_pressed.bind("b")))
+	_choices_box.add_child(_choice_b_row)
+	v.add_child(_choices_box)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
@@ -472,6 +608,7 @@ func _build_tab_dialogue() -> Control:
 	v.add_child(list_hdr)
 
 	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
 	_dlg_overrides_box = VBoxContainer.new()
@@ -502,6 +639,7 @@ func _build_tab_timings() -> Control:
 	v.add_child(top)
 
 	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
 	var list := VBoxContainer.new()
@@ -711,9 +849,11 @@ func _build_tab_inspect() -> Control:
 		v.add_child(r)
 
 	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
 	_telemetry_lbl = Label.new()
+	_telemetry_lbl.custom_minimum_size = Vector2(40.0, 0.0)
 	_telemetry_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_telemetry_lbl.add_theme_font_size_override("font_size", 8)
 	_telemetry_lbl.add_theme_color_override("font_color", Color(0.86, 0.92, 0.96))
@@ -805,25 +945,92 @@ func _on_active_line_changed(info: Dictionary) -> void:
 		_dlg_edit.text = str(info.get("applied", ""))
 
 
+func _on_active_choices_changed(info: Dictionary) -> void:
+	if not is_instance_valid(_choices_box):
+		return
+	var entry_id: String = str(info.get("entry_id", ""))
+	if entry_id.is_empty():
+		_choices_box.hide()
+		_last_loaded_choice_entry = ""
+		_choice_a_dirty = false
+		_choice_b_dirty = false
+		return
+	if entry_id != _last_loaded_choice_entry:
+		_last_loaded_choice_entry = entry_id
+		_choice_a_dirty = false
+		_choice_b_dirty = false
+	_choices_box.show()
+	if is_instance_valid(_choice_a_edit) and not _choice_a_dirty:
+		_choice_a_edit.text = str(info.get("choice_a_applied", ""))
+	var bid: String = str(info.get("choice_b_id", ""))
+	if is_instance_valid(_choice_b_row):
+		_choice_b_row.visible = not bid.is_empty()
+	if is_instance_valid(_choice_b_edit) and not _choice_b_dirty and not bid.is_empty():
+		_choice_b_edit.text = str(info.get("choice_b_applied", ""))
+
+
+func _on_apply_choice_pressed(which: String) -> void:
+	var dt: Node = _dt()
+	if dt == null:
+		return
+	var cinfo: Dictionary = dt.call("get_current_choices_info") as Dictionary
+	if cinfo.is_empty():
+		_flash_status("Không có lựa chọn nào đang hiện")
+		return
+	var entry_id: String = str(cinfo.get("entry_id", ""))
+	var cid: String = str(cinfo.get("choice_%s_id" % which, ""))
+	var orig: String = str(cinfo.get("choice_%s_orig" % which, ""))
+	if cid.is_empty():
+		return
+	var new_txt: String = (_choice_a_edit.text if which == "a" else _choice_b_edit.text).strip_edges()
+	if new_txt.is_empty():
+		new_txt = orig
+	if which == "a":
+		_choice_a_dirty = false
+	else:
+		_choice_b_dirty = false
+	dt.call(
+		"set_dialogue_override",
+		StringName(cid),
+		"Lựa chọn %s (%s)" % [which.to_upper(), entry_id],
+		orig,
+		new_txt,
+		true
+	)
+	_flash_status("Đã lưu lựa chọn %s: %s" % [which.to_upper(), cid])
+
+
 func _on_apply_dialogue_pressed() -> void:
 	var dt: Node = _dt()
 	if dt == null:
 		return
+	var applied_any: bool = false
 	var info: Dictionary = dt.call("get_current_line_info") as Dictionary
 	var lid: String = str(info.get("line_id", ""))
-	if lid.is_empty():
+	if not lid.is_empty():
+		_editing_dirty = false
+		dt.call(
+			"set_dialogue_override",
+			StringName(lid),
+			str(info.get("speaker", "")),
+			str(info.get("original", "")),
+			_dlg_edit.text,
+			true
+		)
+		applied_any = true
+	if is_instance_valid(_choices_box) and _choices_box.visible:
+		var cinfo: Dictionary = dt.call("get_current_choices_info") as Dictionary
+		if not cinfo.is_empty():
+			if _choice_a_dirty or (is_instance_valid(_choice_a_edit) and _choice_a_edit.text != str(cinfo.get("choice_a_applied", ""))):
+				_on_apply_choice_pressed("a")
+				applied_any = true
+			if is_instance_valid(_choice_b_row) and _choice_b_row.visible and (_choice_b_dirty or (is_instance_valid(_choice_b_edit) and _choice_b_edit.text != str(cinfo.get("choice_b_applied", "")))):
+				_on_apply_choice_pressed("b")
+				applied_any = true
+	if applied_any and not lid.is_empty():
+		_flash_status("Đã áp & lưu thoại: " + lid)
+	elif not applied_any:
 		_flash_status("Không có dòng thoại nào đang chạy để sửa")
-		return
-	_editing_dirty = false
-	dt.call(
-		"set_dialogue_override",
-		StringName(lid),
-		str(info.get("speaker", "")),
-		str(info.get("original", "")),
-		_dlg_edit.text,
-		true
-	)
-	_flash_status("Đã áp & lưu thoại: " + lid)
 
 
 func _on_revert_dialogue_pressed() -> void:
@@ -867,6 +1074,8 @@ func _refresh_controls_from_state() -> void:
 	var info: Dictionary = dt.call("get_current_line_info") as Dictionary
 	if not info.is_empty():
 		_on_active_line_changed(info)
+	if dt.has_method("get_current_choices_info"):
+		_on_active_choices_changed(dt.call("get_current_choices_info") as Dictionary)
 	if is_instance_valid(_dlg_overrides_box):
 		for ch: Node in _dlg_overrides_box.get_children():
 			ch.queue_free()
@@ -883,6 +1092,9 @@ func _refresh_controls_from_state() -> void:
 				var rec: Dictionary = ov[k] as Dictionary
 				var row := HBoxContainer.new()
 				var lb := Label.new()
+				lb.custom_minimum_size = Vector2(40.0, 0.0)
+				lb.clip_text = true
+				lb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				lb.add_theme_font_size_override("font_size", 8)
 				lb.text = "%s -> %s" % [k, str(rec.get("override", "")).left(32)]
@@ -975,9 +1187,11 @@ func _update_telemetry() -> void:
 		" [ĐÓNG BĂNG]" if bool(tel.get("frozen", false)) else "",
 	]
 	if is_instance_valid(_compact_lbl) and _compact_panel.visible:
-		_compact_lbl.text = summary_line
+		_compact_lbl.text = "⠿ " + summary_line
+		_clamp_panel_to_viewport(_compact_panel)
 	if is_instance_valid(_header_lbl) and _main_panel.visible:
-		_header_lbl.text = summary_line
+		_header_lbl.text = "⠿ " + summary_line
+		_clamp_panel_to_viewport(_main_panel)
 	if is_instance_valid(_telemetry_lbl) and _main_panel.visible and _active_tab == 3:
 		var lines: Array[String] = []
 		lines.append("Beat: %s (t=%.2fs) | Clock: %s | Line: %s" % [

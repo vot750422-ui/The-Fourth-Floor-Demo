@@ -42,6 +42,11 @@ var _window_focused: bool = true
 var _empty_style := StyleBoxEmpty.new()
 var _choice_a_raw: String = ""
 var _choice_b_raw: String = ""
+var _choice_a_orig: String = ""
+var _choice_b_orig: String = ""
+var _choice_a_id: StringName = &""
+var _choice_b_id: StringName = &""
+var _last_dialogue_was_cancelled: bool = false
 var _current_line_id: StringName = &""
 var _current_speaker_name: String = ""
 var _current_original_text: String = ""
@@ -220,6 +225,11 @@ func start_dialogue(sequence: DialogueSequence, npc_entry: NpcChatEntry = null, 
 	_line_index = clampi(start_index, 0, maxi(0, _base_line_count - 1))
 	_npc_entry = npc_entry
 	_choice_resolved = (npc_entry == null or npc_entry.choice_a_label.is_empty())
+	_last_dialogue_was_cancelled = false
+	_choice_a_orig = ""
+	_choice_b_orig = ""
+	_choice_a_id = &""
+	_choice_b_id = &""
 	_optional_flavor = optional_flavor
 	if _optional_flavor:
 		add_to_group(&"optional_npc_banter")
@@ -284,9 +294,14 @@ func cancel_optional_dialogue() -> void:
 	if not is_active() or not _optional_flavor:
 		return
 	var finished_id: StringName = _sequence.dialogue_id
+	_last_dialogue_was_cancelled = true
 	_clear_dialogue_state()
 	hide()
 	dialogue_finished.emit(finished_id)
+
+
+func was_last_dialogue_cancelled() -> bool:
+	return _last_dialogue_was_cancelled
 
 
 func advance(from_player_input: bool = true) -> void:
@@ -331,8 +346,15 @@ func _clear_dialogue_state() -> void:
 	_npc_entry = null
 	_choice_resolved = false
 	_optional_flavor = false
+	_choice_a_orig = ""
+	_choice_b_orig = ""
+	_choice_a_id = &""
+	_choice_b_id = &""
 	if is_instance_valid(_choice_panel):
 		_choice_panel.hide()
+	var dt_clr: Node = get_node_or_null("/root/DevTools")
+	if dt_clr != null and dt_clr.has_method("notify_active_choices"):
+		dt_clr.call("notify_active_choices", {})
 	if is_in_group(&"optional_npc_banter"):
 		remove_from_group(&"optional_npc_banter")
 	_set_dialogue_ducked_safe(false)
@@ -353,13 +375,55 @@ func _maybe_show_choices() -> void:
 		return
 	if _line_index != _sequence.lines.size() - 1:
 		return
-	_choice_a_raw = _npc_entry.choice_a_label
-	_choice_b_raw = _npc_entry.choice_b_label
+	_choice_a_orig = _npc_entry.choice_a_label
+	_choice_b_orig = _npc_entry.choice_b_label
+	_choice_a_id = StringName("%s_choice_a" % String(_npc_entry.entry_id)) if not _choice_a_orig.is_empty() else &""
+	_choice_b_id = StringName("%s_choice_b" % String(_npc_entry.entry_id)) if not _choice_b_orig.is_empty() else &""
+	_choice_a_raw = _choice_a_orig
+	_choice_b_raw = _choice_b_orig
+	var dt_ch: Node = get_node_or_null("/root/DevTools")
+	if dt_ch != null and dt_ch.has_method("get_dialogue_text"):
+		if not _choice_a_id.is_empty():
+			_choice_a_raw = str(dt_ch.call("get_dialogue_text", _choice_a_id, _choice_a_orig))
+		if not _choice_b_id.is_empty():
+			_choice_b_raw = str(dt_ch.call("get_dialogue_text", _choice_b_id, _choice_b_orig))
 	_choice_b.visible = not _choice_b_raw.is_empty()
 	_choice_panel.show()
 	_choice_a.grab_focus()
 	_refresh_choice_cursors()
 	_update_position()
+	if dt_ch != null and dt_ch.has_method("notify_active_choices"):
+		dt_ch.call("notify_active_choices", get_active_choices_info())
+
+
+func get_active_choices_info() -> Dictionary:
+	if not has_active_choices() or _npc_entry == null:
+		return {}
+	return {
+		"entry_id": String(_npc_entry.entry_id),
+		"choice_a_id": String(_choice_a_id),
+		"choice_a_orig": _choice_a_orig,
+		"choice_a_applied": _choice_a_raw,
+		"choice_b_id": String(_choice_b_id),
+		"choice_b_orig": _choice_b_orig,
+		"choice_b_applied": _choice_b_raw,
+	}
+
+
+func apply_live_choice_override(choice_id: String, new_text: String) -> bool:
+	if not has_active_choices():
+		return false
+	if not _choice_a_id.is_empty() and choice_id == String(_choice_a_id):
+		_choice_a_raw = new_text
+		_refresh_choice_cursors()
+		_update_position()
+		return true
+	if not _choice_b_id.is_empty() and choice_id == String(_choice_b_id):
+		_choice_b_raw = new_text
+		_refresh_choice_cursors()
+		_update_position()
+		return true
+	return false
 
 
 func _on_choice_mouse_entered(btn: Button) -> void:
@@ -387,6 +451,9 @@ func _pick_choice(idx: int) -> void:
 		return
 	_choice_resolved = true
 	_choice_panel.hide()
+	var dt_pk: Node = get_node_or_null("/root/DevTools")
+	if dt_pk != null and dt_pk.has_method("notify_active_choices"):
+		dt_pk.call("notify_active_choices", {})
 	var sm: Node = get_node_or_null("/root/SoundManager")
 	if sm != null:
 		sm.call("play_ui_select")
@@ -487,6 +554,8 @@ func _show_line() -> void:
 	_counter.hide()
 	_hint.hide()
 	_choice_panel.hide()
+	if dt_txt != null and dt_txt.has_method("notify_active_choices"):
+		dt_txt.call("notify_active_choices", {})
 
 	_total_chars = display_text.length()
 	_char_accum = 0.0
